@@ -487,7 +487,8 @@ function byDayCard() {
   const head = `<div class="dd-row dd-head"><span></span>${cols.map(([i]) => `<b>${i}</b>`).join('')}</div>`;
   const rows = days.map(({ d, c }) => `<button class="dd-row${cmpDays.includes(d) ? ' sel' : ''}" data-day="${d}"${c ? '' : ' disabled'}><span>${esc(label(d))}</span>${cols.map(([, f, fmt], k) => (c ? `<b style="--p:${Math.round((f(c) / max[k]) * 100)}%">${fmt(f(c))}</b>` : '<b>–</b>')).join('')}</button>`).join('');
   let detail = '';
-  const sel = cmpDays.filter((d) => days.some((x) => x.d === d && x.c)).sort((a, b) => a - b);
+  cmpDays = cmpDays.filter((d) => days.some((x) => x.d === d && x.c)); // drop days that left the window
+  const sel = [...cmpDays].sort((a, b) => a - b);
   if (sel.length) {
     const stats = sel.map((d) => days.find((x) => x.d === d).c);
     const ref = sel.length === 1 ? periodStats(events, addDaysTs(today, -6), addDaysTs(today, 1), now, night) : null;
