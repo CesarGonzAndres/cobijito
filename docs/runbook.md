@@ -7,7 +7,7 @@
    - Recuperación a un punto en el tiempo (7 días): `gcloud firestore databases update --database='(default)' --enable-pitr`
    - Copia diaria con retención de 14 días: `gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14d`
    - Probar una restauración en el proyecto de pruebas antes del lanzamiento: `gcloud firestore databases restore --source-backup=... --destination-database=restore-test`
-4. **App Check**: registrar las apps (Play Integrity en Android, App Attest en iOS, reCAPTCHA Enterprise en la web), dejarlo primero en modo "monitorear" una semana, y luego "exigir" en Firestore. Después poner `ENFORCE_APP_CHECK = true` en `functions/index.js`.
+4. **App Check**: registrar las apps (Play Integrity en Android, App Attest en iOS, reCAPTCHA Enterprise en la web), dejarlo primero en modo "monitorear" una semana, y luego "exigir" en Firestore. Después poner `ENFORCE_APP_CHECK = true` en `functions/index.js`. La web ya está lista: pegar la clave de sitio de reCAPTCHA Enterprise en `appCheckSiteKey` (`public/app-config.js`). Ojo: las apps nativas aún no envían token de App Check, así que **no activar "exigir" en Firestore** hasta agregar el proveedor nativo (Play Integrity / App Attest); mientras tanto, solo "monitorear".
 5. **Autenticación**: activar protección contra enumeración de correos, política de contraseñas y límites de registro.
 6. **Errores**: crear un proyecto en Sentry y poner su clave de carga en `sentryLoaderKey` (`public/app-config.js`). Para fallos nativos, sumar Crashlytics cuando existan los archivos de Firebase.
 
