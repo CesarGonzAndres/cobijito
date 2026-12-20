@@ -67,6 +67,13 @@ async function firebaseStore() {
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'),
   ]);
   const app = initializeApp(firebaseConfig);
+  // App Check (web): off until appCheckSiteKey (reCAPTCHA Enterprise) is set in app-config.js. Native apps need their own provider.
+  if (appConfig.appCheckSiteKey && !window.Capacitor?.isNativePlatform?.()) {
+    try {
+      const AC = await import(FB + 'firebase-app-check.js');
+      AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(appConfig.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    } catch (e) { console.warn('App Check', e); }
+  }
   const auth = A.getAuth(app);
   const db = F.initializeFirestore(app, {
     localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }),
