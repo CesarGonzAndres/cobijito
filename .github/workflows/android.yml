@@ -1,5 +1,5 @@
 name: Android build
-# Debug APK (installable for testing) on every PR and manual run.
+# Debug APK (installable for testing) on PRs touching app/native files, and manual runs.
 # Signed release AAB (the file Google Play wants) is a separate job: manual run on main only, so PR code never sees secrets.
 on:
   pull_request:
@@ -36,19 +36,16 @@ jobs:
       - run: npx cap sync android
       - name: Firebase config
         env: { GSJ: '${{ secrets.GOOGLE_SERVICES_JSON }}' }
-        run: if [ -n "$GSJ" ]; then echo "$GSJ" > android/app/google-services.json; fi
+        run: test -n "$GSJ" || { echo "GOOGLE_SERVICES_JSON is required" >&2; exit 1; }; echo "$GSJ" > android/app/google-services.json
       - name: Release AAB (signed)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          SP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_android.injected.signing.store.password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_android.injected.signing.key.alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_android.injected.signing.key.password: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
         run: |
           echo "$KS_B64" | base64 -d > app/release.keystore
-          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$PWD/app/release.keystore \
-            -Pandroid.injected.signing.store.password="$SP" \
-            -Pandroid.injected.signing.key.alias="$KA" \
-            -Pandroid.injected.signing.key.password="$KP"
+          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$PWD/app/release.keystore
       - uses: actions/upload-artifact@v4
         with: { name: nidito-release-aab, path: android/app/build/outputs/bundle/release/app-release.aab }
