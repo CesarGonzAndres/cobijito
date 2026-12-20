@@ -2,7 +2,7 @@
 export const appConfig = {
   appBuild: 1,                       // bump with every store release; config/app.minBuild in Firestore can force an update
   sentryLoaderKey: '71bbab33c51b386d9ff2b236a2361f9a',               // Sentry project loader key (errors without personal data); off while empty
-  appCheckSiteKey: '',               // reCAPTCHA Enterprise site key for web App Check; off while empty
+  appCheckSiteKey: '6LfcxEwuAAAAAI99F5pXEoNbpm5tDXtP4O_fYRyS',               // reCAPTCHA Enterprise site key for web App Check; off while empty
   supportEmail: '',                  // shown in Settings > Help when set
   revenueCatKeys: { ios: '', android: '' }, // public SDK keys from RevenueCat; purchases stay off while empty
   useServerFunctions: false,         // true once the Cloud Functions in functions/ are deployed (server-side account deletion)
