@@ -33,5 +33,7 @@ await p.selectOption('#set-lang', 'pt-BR'); await p.waitForTimeout(300);
 ok('Portuguese applies', (await p.textContent('#view-settings h2')) === 'Ajustes');
 const dl = p.waitForEvent('download'); await p.click('#btn-export'); const d = await dl;
 ok('CSV export downloads', d.suggestedFilename() === 'nidito.csv');
+await p.click('nav [data-view=summary]'); await p.click('#period [data-p=week]'); await p.waitForTimeout(300);
+ok('week summary shows "still learning" pattern card with little data', /🌱/.test(await p.textContent('#summary-body')));
 ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);
 await b.close(); srv.close(); process.exit(fails ? 1 : 0);

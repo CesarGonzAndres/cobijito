@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - name: Language files have the same keys
         run: node tests/locales.test.mjs
+      - name: Baby pattern (medians)
+        run: node tests/pattern.test.mjs
       - name: Plan webhook logic
         run: cd functions && node --test
       - name: Security rules (Firestore emulator)

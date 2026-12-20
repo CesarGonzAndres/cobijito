@@ -76,4 +76,8 @@ export default {
     avAwake_m: 'Está acordado', awakeFor_m: 'Acordado há', wake_m: 'Acordado', wasAwake_m: 'Esteve acordado', inWake_m: 'Fica acordado cerca de {t} entre os sonos.', inNoPoo_m: 'Não foi anotado cocô esta semana. Se for uma mudança para ele, podem comentar com o pediatra.',
     verifyTitle: 'Confirme seu e-mail', verifyText: 'Enviamos um link de confirmação. Abra-o e volte aqui.', verifyDone: 'Já confirmei', verifyResend: 'Reenviar e-mail', verifySent: 'E-mail enviado.', verifyNot: 'Ainda não aparece como confirmado.', lockMaint: 'Estamos em manutenção: por enquanto você só pode ver os dados. Tente novamente daqui a pouco.',
     unitLabel: 'Unidade do leite (neste celular)',
+    patTitle: 'O padrão dela', patLearning: 'Ainda aprendendo o padrão dela: {n} de {m} janelas de vigília anotadas. Continuem anotando e ele aparece aqui.',
+    patWake: 'Vigília típica entre solinhos', patWakeRef: 'Referência por idade: {a}–{b}', patNap: 'O primeiro soninho costuma ser por volta das', patBed: 'O sono da noite costuma começar por volta das', patBottleMl: 'Fórmula típica por mamada', patBottlesDay: 'Mamadas de fórmula por dia (típico)', patFirstFeed: 'A primeira mamada do dia costuma ser por volta das', patDiapers: 'Fraldas por dia (típico)',
+    patNote: 'Mediana dos últimos 14 dias, assim um dia fora do normal não a altera. É só o que foi anotado, não um diagnóstico.', patHome: 'Padrão dela: ~{t}',
+    patTitle_m: 'O padrão dele', patLearning_m: 'Ainda aprendendo o padrão dele: {n} de {m} janelas de vigília anotadas. Continuem anotando e ele aparece aqui.', patHome_m: 'Padrão dele: ~{t}',
 };
