@@ -43,6 +43,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     dailyTitle: 'Rutina de hoy', dailySettings: 'Rutina diaria (se reinicia cada día)', dailyPh: 'Ej: Vitamina D', dailyAddBtn: 'Agregar', dailyHelp: 'Cosas que se repiten cada día, como la vitamina D. Se marcan con un toque y las ven los dos.', daily: 'Rutina', dailyDone: 'Listo: {x}', dailyUndone: 'Desmarcado: {x}', dailyBy: 'por {n}',
     repeatLast: 'Repetir última: {x}', dimNight: 'Pantalla tenue en el horario de noche',
     rhythmTitle: 'Tu día de un vistazo', rhythmWeek: 'Su rutina de la semana',
+    byDayTitle: 'Día por día', byDayHint: 'Toca un día para verlo contra el promedio de la semana; toca un segundo día para compararlos.', weekAvgShort: 'Prom. semana', feedsLabel: 'Comidas', napCount: 'Siestas', wetLabel: 'Mojados', pooLabel: 'Caca',
     recentTitle: 'Hoy',
     bothSides: 'Ambos', pumpHow: 'Extracción · ¿cuánta?', pumpPerDay: 'Extracción por día · veces', pumpMlPerDay: 'Leche extraída por día', inPump: 'Se extrajo unos {ml} por día en {n} sesiones (≈{avg} cada una).',
     nursingPerDay: 'Pecho por día · duración', diapersPerDay: 'Pañales por día', peePerDay: 'Con pipí por día', pooPerDay: 'Con caca por día',

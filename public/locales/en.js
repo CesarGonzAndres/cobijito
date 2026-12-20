@@ -43,6 +43,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     dailyTitle: 'Today\'s routine', dailySettings: 'Daily routine (resets every day)', dailyPh: 'e.g. Vitamin D', dailyAddBtn: 'Add', dailyHelp: 'Things that repeat every day, like vitamin D. Tap to check them off; both of you see it.', daily: 'Routine', dailyDone: 'Done: {x}', dailyUndone: 'Unchecked: {x}', dailyBy: 'by {n}',
     repeatLast: 'Repeat last: {x}', dimNight: 'Dim screen during night hours',
     rhythmTitle: 'Your day at a glance', rhythmWeek: 'Her routine this week',
+    byDayTitle: 'Day by day', byDayHint: 'Tap a day to see it against the week average; tap a second day to compare the two.', weekAvgShort: 'Week avg', feedsLabel: 'Feeds', napCount: 'Naps', wetLabel: 'Wet', pooLabel: 'Poo',
     recentTitle: 'Today',
     bothSides: 'Both', pumpHow: 'Pumping · how much?', pumpPerDay: 'Pumping per day · sessions', pumpMlPerDay: 'Milk pumped per day', inPump: 'About {ml} were pumped per day over {n} sessions (≈{avg} each).',
     nursingPerDay: 'Nursing per day · length', diapersPerDay: 'Diapers per day', peePerDay: 'Wet per day', pooPerDay: 'Poo per day',

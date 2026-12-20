@@ -4,7 +4,7 @@ import { createStore, isLocal } from './store.js';
 import { appConfig } from './app-config.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, nightOf, nightOverlap } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
@@ -451,6 +451,63 @@ function nightBars(series) {
   return `<div class="bars">${series.map((s) => `<div class="bar"><b>${s.sleep ? num(s.sleep / HOUR) + 'h' : ''}</b><i class="day" style="height:${Math.round((s.day / max) * 62)}%"></i><i class="night" style="height:${Math.round((s.night / max) * 62)}%"></i><small>${new Date(s.from).toLocaleDateString(getLang(), { weekday: 'narrow' })}</small></div>`).join('')}</div>`
     + `<p class="legend"><span><i style="background:#3b3399"></i>${t('nightLabel')}</span><span><i style="background:#7a5cf0"></i>${t('dayLabel2')}</span></p>`;
 }
+
+// ---- day by day (week view): table of the last 7 days; tap one or two days to see them side by side ----
+let cmpDays = [];
+function dayDetailRows(c) {
+  const k = c.days, n = (v) => num(v, k > 1 ? 1 : 0);
+  return [
+    [t('sleep'), c.sleep.totalMs / k, hm],
+    [t('nightLabel'), c.sleep.nightPerDayMs, hm],
+    [t('dayLabel2'), c.sleep.dayPerDayMs, hm],
+    [t('napCount'), c.sleep.count / k, n],
+    [t('longestSleep'), c.sleep.longestMs, hm],
+    [t('feedsLabel'), (c.nursing.count + c.bottle.count + c.pump.count) / k, n],
+    [t('bottle'), c.bottle.ml / k, (v) => (v ? vol(v) : '–')],
+    [t('nursing'), c.nursing.perDayMs, hm],
+    [t('diaper'), c.diaper.count / k, n],
+    [t('wetLabel'), c.diaper.peePerDay, n],
+    [t('pooLabel'), c.diaper.pooPerDay, n],
+  ];
+}
+function byDayCard() {
+  const now = Date.now(), today = startOfToday(), night = nightOf(settings);
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = addDaysTs(today, -i); days.push({ d, c: periodStats(events, d, addDaysTs(d, 1), now, night) }); }
+  const valid = days.filter((x) => x.c);
+  if (!valid.length) return '';
+  const label = (d) => new Date(d).toLocaleDateString(getLang(), { weekday: 'short', day: 'numeric' });
+  const cols = [
+    ['☾', (c) => c.sleep.totalMs, (v) => (v ? num(v / HOUR) + 'h' : '–')],
+    ['♡', (c) => c.nursing.count + c.bottle.count + c.pump.count, (v) => num(v, 0)],
+    ['🍼', (c) => c.bottle.ml, (v) => (v ? vnum(v) : '–')],
+    ['◌', (c) => c.diaper.count, (v) => num(v, 0)],
+  ];
+  const max = cols.map(([, f]) => Math.max(1, ...valid.map((x) => f(x.c))));
+  const head = `<div class="dd-row dd-head"><span></span>${cols.map(([i]) => `<b>${i}</b>`).join('')}</div>`;
+  const rows = days.map(({ d, c }) => `<button class="dd-row${cmpDays.includes(d) ? ' sel' : ''}" data-day="${d}"${c ? '' : ' disabled'}><span>${esc(label(d))}</span>${cols.map(([, f, fmt], k) => (c ? `<b style="--p:${Math.round((f(c) / max[k]) * 100)}%">${fmt(f(c))}</b>` : '<b>–</b>')).join('')}</button>`).join('');
+  let detail = '';
+  const sel = cmpDays.filter((d) => days.some((x) => x.d === d && x.c)).sort((a, b) => a - b);
+  if (sel.length) {
+    const stats = sel.map((d) => days.find((x) => x.d === d).c);
+    const ref = sel.length === 1 ? periodStats(events, addDaysTs(today, -6), addDaysTs(today, 1), now, night) : null;
+    const A = dayDetailRows(stats[0]), B = stats[1] ? dayDetailRows(stats[1]) : null, R = ref ? dayDetailRows(ref) : null;
+    const cell = (r) => `<b>${esc(r[2](r[1]))}</b>`;
+    const lines = A.map((r, i) => {
+      if (r[0] === t('nursing') && !(A[i][1] || (B && B[i][1]) || (R && R[i][1]))) return '';
+      const other = B ? cell(B[i]) : `<b class="avg">${esc(R[i][2](R[i][1]))}</b>`;
+      return `<div class="dd-cmp"><span>${esc(r[0])}</span>${cell(r)}${other}</div>`;
+    }).join('');
+    detail = `<div class="dd-detail"><div class="dd-cmp dd-head"><span></span><b>${esc(label(sel[0]))}</b>${sel[1] ? `<b>${esc(label(sel[1]))}</b>` : `<b>${t('weekAvgShort')}</b>`}</div>${lines}</div>`;
+  }
+  return `<section class="card"><h3>📅 ${t('byDayTitle')}</h3>${head}${rows}<p class="muted small">${t('byDayHint')}</p>${detail}</section>`;
+}
+$('#summary-body').addEventListener('click', (e) => {
+  const b = e.target.closest('.dd-row[data-day]'); if (!b) return;
+  const d = +b.dataset.day;
+  cmpDays = cmpDays.includes(d) ? cmpDays.filter((x) => x !== d) : [...cmpDays, d].slice(-2);
+  renderSummary();
+});
 function renderSummary() {
   document.querySelectorAll('#period button').forEach((b) => b.classList.toggle('on', b.dataset.p === period));
   const { cur, prev, series } = summary(events, period, Date.now(), nightOf(settings));
@@ -463,7 +520,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + rhythmCard() + insCard
+  body.innerHTML = note + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep, series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '')
     + (rows.nursing ? card('♡', t('nursing'), rows.nursing) : '')
