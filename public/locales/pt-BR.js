@@ -42,6 +42,7 @@ export default {
     dailyTitle: 'Rotina de hoje', dailySettings: 'Rotina diária (reinicia todo dia)', dailyPh: 'Ex: Vitamina D', dailyAddBtn: 'Adicionar', dailyHelp: 'Coisas que se repetem todo dia, como a vitamina D. Marca-se com um toque e os dois veem.', daily: 'Rotina', dailyDone: 'Pronto: {x}', dailyUndone: 'Desmarcado: {x}', dailyBy: 'por {n}',
     repeatLast: 'Repetir última: {x}', dimNight: 'Tela mais escura no horário da noite',
     rhythmTitle: 'Seu dia num relance', rhythmWeek: 'A rotina da semana',
+    byDayTitle: 'Dia a dia', byDayHint: 'Toque num dia para ver contra a média da semana; toque num segundo dia para compará-los.', weekAvgShort: 'Média sem.', feedsLabel: 'Mamadas', napCount: 'Sonecas', wetLabel: 'Molhadas', pooLabel: 'Cocô',
     recentTitle: 'Hoje',
     bothSides: 'Os dois', pumpHow: 'Extração · quanto?', pumpPerDay: 'Extração por dia · vezes', pumpMlPerDay: 'Leite extraído por dia', inPump: 'Foram extraídos cerca de {ml} por dia em {n} sessões (≈{avg} cada).',
     nursingPerDay: 'Peito por dia · duração', diapersPerDay: 'Fraldas por dia', peePerDay: 'Com xixi por dia', pooPerDay: 'Com cocô por dia',
