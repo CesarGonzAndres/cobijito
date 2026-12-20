@@ -1,0 +1,62 @@
+// "Su patrón": what is typical for THIS baby, from her own log. Pure functions, no DOM.
+// Uses the median of the last 14 days so one odd day (party, noise, illness) does not move the result.
+// Not a diagnosis: it only describes what was logged.
+const MIN = 60000, HOUR = 60 * MIN;
+export const WINDOW_DAYS = 14;
+export const MIN_CYCLES = 10; // wake windows needed before showing anything
+const dayStart = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const addDays = (ts, n) => { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); };
+const minOfDay = (ts) => { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); };
+
+export function median(a) {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+// Median clock time (minutes since midnight). Times before `cut` count as after midnight so 23:30 and 00:30 average well.
+const clockMedian = (mins, cut = 0) => { const m = median(mins.map((x) => (x < cut ? x + 1440 : x))); return m == null ? null : Math.round(m) % 1440; };
+
+// events: store events. night: { from, to } in minutes. Returns null-valued fields while data is missing.
+export function pattern(events, now, night = { from: 19 * 60, to: 7 * 60 }) {
+  const from = addDays(dayStart(now), -WINDOW_DAYS), today = dayStart(now);
+  const sleeps = events.filter((e) => e.type === 'sleep' && e.end != null).sort((a, b) => a.start - b.start);
+  const isNight = (s) => { const m = minOfDay(s.start); return night.from > night.to ? m >= night.from || m < night.to : m >= night.from && m < night.to; };
+
+  // Awake time between sleeps that ends in a daytime nap ("between naps").
+  const wakes = [];
+  for (let i = 0; i + 1 < sleeps.length; i++) {
+    const w = sleeps[i + 1].start - sleeps[i].end;
+    if (sleeps[i].end >= from && w > 0 && w < 10 * HOUR && !isNight(sleeps[i + 1])) wakes.push(w);
+  }
+  const recent = sleeps.filter((s) => s.start >= from);
+  const naps = recent.filter((s) => !isNight(s));
+  const nights = recent.filter(isNight);
+  // First nap of each day, and bedtime = start of night sleep (clock time, shifted past midnight when the night window crosses it).
+  const firstNaps = [];
+  const seen = new Set();
+  for (const n of naps) { const d = dayStart(n.start); if (!seen.has(d)) { seen.add(d); firstNaps.push(minOfDay(n.start)); } }
+  const bed = nights.filter((s) => minOfDay(s.start) >= night.from || night.from > night.to).map((s) => minOfDay(s.start));
+
+  // Per complete day (today is still running, so it is left out).
+  const dayKeys = [...Array(WINDOW_DAYS)].map((_, i) => addDays(today, -WINDOW_DAYS + i));
+  const inDay = (e, d) => e.start >= d && e.start < addDays(d, 1);
+  const bottles = events.filter((e) => e.type === 'bottle' && e.start >= from && e.start < today);
+  const diapers = events.filter((e) => e.type === 'diaper' && e.start >= from && e.start < today);
+  const first = events.reduce((m, e) => Math.min(m, e.start), Infinity);
+  const days = dayKeys.filter((d) => d >= dayStart(first)); // days since she was first logged
+  const bottleDays = days.map((d) => bottles.filter((b) => inDay(b, d)));
+  const withBottle = bottleDays.filter((x) => x.length);
+  const diaperDays = days.map((d) => diapers.filter((x) => inDay(x, d)).length);
+  const firstFeeds = withBottle.map((x) => minOfDay(x.sort((a, b) => a.start - b.start)[0].start));
+
+  const ready = wakes.length >= MIN_CYCLES;
+  return {
+    cycles: wakes.length, needed: MIN_CYCLES, ready,
+    wakeMs: ready ? median(wakes) : null,
+    napMin: ready && firstNaps.length >= 3 ? clockMedian(firstNaps) : null,
+    bedMin: ready && bed.length >= 3 ? clockMedian(bed, 12 * 60) : null,
+    bottles: bottles.length >= MIN_CYCLES && withBottle.length >= 3
+      ? { ml: median(bottles.filter((b) => b.ml).map((b) => b.ml)), perDay: median(withBottle.map((x) => x.length)), firstMin: clockMedian(firstFeeds) } : null,
+    diapers: diapers.length >= MIN_CYCLES && days.length >= 3 ? { perDay: median(diaperDays) } : null,
+  };
+}

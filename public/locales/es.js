@@ -77,4 +77,8 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     avAwake_m: 'Está despierto', awakeFor_m: 'Despierto hace', wake_m: 'Despierto', wasAwake_m: 'Estuvo despierto', inWake_m: 'Pasa despierto unas {t} entre sueños.', inNoPoo_m: 'No se anotó caca esta semana. Si es un cambio para él, pueden comentarlo al pediatra.', inBestDay_m: 'El día que más durmió fue {d} ({h}).',
     verifyTitle: 'Confirma tu correo', verifyText: 'Te enviamos un enlace de confirmación. Ábrelo y vuelve aquí.', verifyDone: 'Ya lo confirmé', verifyResend: 'Reenviar correo', verifySent: 'Correo enviado.', verifyNot: 'Todavía no aparece confirmado.', lockMaint: 'Estamos en mantenimiento: por ahora solo puedes ver los datos. Vuelve a intentar en un rato.',
     unitLabel: 'Unidad de leche (en este teléfono)',
+    patTitle: 'Su patrón', patLearning: 'Aún aprendiendo su patrón: {n} de {m} ciclos de vigilia anotados. Sigan anotando y aparecerá aquí.',
+    patWake: 'Vigilia típica entre siestas', patWakeRef: 'Referencia por edad: {a}–{b}', patNap: 'Primera siesta suele ser', patBed: 'Sueño nocturno suele empezar', patBottleMl: 'Fórmula típica por toma', patBottlesDay: 'Tomas de fórmula por día (típico)', patFirstFeed: 'Primera toma del día suele ser', patDiapers: 'Pañales por día (típico)',
+    patNote: 'Mediana de los últimos 14 días, así un día fuera de lo normal no la cambia. Es solo lo que han anotado, no un diagnóstico.', patHome: 'Su patrón: ~{t}',
+    patTitle_m: 'Su patrón', patLearning_m: 'Aún aprendiendo su patrón: {n} de {m} ciclos de vigilia anotados. Sigan anotando y aparecerá aquí.',
 };
