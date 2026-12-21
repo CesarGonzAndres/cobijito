@@ -16,7 +16,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     sleep: 'Sleep', sleeping: 'Sleeping', nursing: 'Nursing', pump: 'Pumping', nursingNow: 'Nursing now', bottle: 'Formula', food: 'Food', diaper: 'Diaper',
     countsHint: 'Numbers are today\'s totals.',
     awakeFor: 'Awake for', asleepFor: 'Asleep for', noData: 'Tap a tile to log',
-    lastSlept: 'Last nap {d}', ago: '{t} ago', justNow: 'just now', never: 'nothing yet', mlToday: '{v} today', lastPoo: 'last poo {t}',
+    lastSlept: 'Last nap {d}', ago: '{t} ago', justNow: 'just now', never: 'nothing yet', syncOk: 'Synced', syncPending: 'Saving…', mlToday: '{v} today', lastPoo: 'last poo {t}',
     left: 'Left', right: 'Right', L: 'L', R: 'R', nextSide: 'Next: {s}',
     pee: 'Pee', poo: 'Poo', both: 'Both',
     startSleep: 'Start sleep', stopSleep: 'Woke up', startNursing: 'Start', switchSide: 'Switch to {s}', stop: 'Stop',

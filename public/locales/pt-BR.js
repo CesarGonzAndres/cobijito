@@ -15,7 +15,7 @@ export default {
     sleep: 'Sono', sleeping: 'Dormindo', nursing: 'Peito', pump: 'Extração', nursingNow: 'Amamentando', bottle: 'Fórmula', food: 'Comida', diaper: 'Fralda',
     countsHint: 'Os números são o total de hoje.',
     awakeFor: 'Acordada há', asleepFor: 'Dormindo há', noData: 'Toque em um cartão para anotar',
-    lastSlept: 'Última soneca {d}', ago: 'há {t}', justNow: 'agora há pouco', never: 'sem registros', mlToday: '{v} hoje', lastPoo: 'último cocô {t}',
+    lastSlept: 'Última soneca {d}', ago: 'há {t}', justNow: 'agora há pouco', never: 'sem registros', syncOk: 'Sincronizado', syncPending: 'Salvando…', mlToday: '{v} hoje', lastPoo: 'último cocô {t}',
     left: 'Esquerdo', right: 'Direito', L: 'Esq', R: 'Dir', nextSide: 'Próximo: {s}',
     pee: 'Xixi', poo: 'Cocô', both: 'Os dois',
     startSleep: 'Começar a dormir', stopSleep: 'Acordou', startNursing: 'Começar', switchSide: 'Trocar para {s}', stop: 'Terminar',

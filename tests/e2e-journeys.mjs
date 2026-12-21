@@ -115,5 +115,33 @@ await p.context().setOffline(false);
   await q.context().close();
 }
 
+// 10) polish: no overlaps, readable banner, consistent tiles, understandable status dot (phone, narrow phone, desktop)
+for (const [w, h] of [[360, 740], [390, 780], [1280, 800]]) {
+  const { page: q, problems: pr, shot: sh } = await phone(b, { w, h, shots: shots && `${shots}/polish-${w}` });
+  await q.goto(srv.url);
+  await q.evaluate(() => { const H = 3600e3, n = Date.now(), ev = [
+    { type: 'sleep', start: n - 4.2 * H, end: n - 1.5 * H }, { type: 'diaper', kind: 'pee', start: n - 4.7 * H, end: n - 4.7 * H },
+    { type: 'diaper', kind: 'poo', start: n - 30 * H, end: n - 30 * H }, { type: 'bottle', ml: 180, start: n - 4.7 * H, end: n - 4.7 * H }]
+    .sort((x, y) => y.start - x.start).map((e, i) => ({ id: 'e' + i, ...e }));
+    localStorage.setItem('bt-events', JSON.stringify(ev)); localStorage.setItem('bt-settings', JSON.stringify({ babyName: 'Marcela Alejandra', birthDate: new Date(Date.now() - 80 * 86400e3).toISOString().slice(0, 10) })); });
+  await q.reload(); await q.waitForTimeout(800); await sh('home');
+  const box = async (sel) => q.locator(sel).boundingBox();
+  const nap = await box('#nap');
+  if (nap) ok(`[${w}px] nap banner is a compact card (height ${Math.round(nap.height)}px)`, nap.height <= 76 && nap.width <= w - 20, JSON.stringify(nap));
+  const hs = []; for (const ty of ['sleep', 'food', 'diaper']) hs.push((await box(`.tile[data-type=${ty}]`)).height);
+  ok(`[${w}px] the three tiles have similar height (${hs.map(Math.round)})`, Math.max(...hs) - Math.min(...hs) <= 28);
+  ok(`[${w}px] sleep tile also shows how long (not an empty card)`, /\d/.test(await text(q, '#sleep-time')), await text(q, '#sleep-time'));
+  await q.evaluate(() => scrollTo(0, 99999)); await q.waitForTimeout(200);
+  const lastBottom = await q.evaluate(() => { const els = [...document.querySelectorAll('#view-home > *:not(.hidden)')]; return Math.max(...els.map((e) => e.getBoundingClientRect().bottom)); });
+  const navTop = (await box('nav')).y;
+  ok(`[${w}px] scrolled to the end, nothing hides behind the bottom bar (${Math.round(lastBottom)} <= ${Math.round(navTop)})`, lastBottom <= navTop + 1);
+  const nb = await box('nav'), ab = await box('nav button.active');
+  ok(`[${w}px] active tab stays inside the bar`, ab.y >= nb.y - 1 && ab.y + ab.height <= nb.y + nb.height + 1 && ab.x >= nb.x - 1 && ab.x + ab.width <= nb.x + nb.width + 1);
+  ok(`[${w}px] status dot explains itself`, (await q.getAttribute('#sync', 'title')) !== '' && /Sincronizado|Synced/.test(await q.getAttribute('#sync', 'title')), String(await q.getAttribute('#sync', 'title')));
+  ok(`[${w}px] header fits (long name does not push things out)`, await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  ok(`[${w}px] no errors`, real(pr).length === 0, real(pr).join(' | '));
+  await q.context().close();
+}
+
 ok('no errors during the whole journey', real(problems).length === 0, real(problems).join(' | '));
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);
