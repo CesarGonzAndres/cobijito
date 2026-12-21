@@ -35,3 +35,8 @@ La app (`public/`) se empaqueta con Capacitor: `android/` e `ios/` son los proye
 5. Familias fundadoras: en la consola de Firestore, `families/{id}` > campo `plan` = `free`, para que nunca se bloqueen.
 6. Subir `appBuild` en cada versión de tienda; `config/app` con `{minBuild: N}` obliga a actualizar a las versiones más viejas.
 7. Firebase Authentication: habilitar los proveedores Correo/contraseña y Apple.
+
+## Widget de iOS (WidgetKit)
+- Extensión `ios/App/CobijitoWidget/` (SwiftUI, iOS 17+, tamaño pequeño): nombre del bebé y hora del último sueño, toma y pañal. La app web le pasa los mismos datos que al widget de Android (`WidgetBridge.update`) por un App Group, y `WidgetBridge.swift` pide a iOS redibujarlo.
+- Para firmar hace falta en la cuenta de Apple (Cesar): crear el App Group `group.app.nidito` (el id está en el ajuste de build `APP_GROUP_ID`, un solo lugar; tras el cambio de nombre a Cobijito pasa a `group.app.cobijito` y el widget a `app.cobijito.widget`), y un App ID con ese grupo para `app.nidito` y `app.nidito.widget` (más su perfil de aprovisionamiento).
+- El CI de simulador solo comprueba que compila y que el `.appex` queda incrustado.

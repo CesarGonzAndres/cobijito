@@ -25,3 +25,8 @@ jobs:
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Check the widget extension was built and embedded
+        run: |
+          app=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/App.app' -maxdepth 6 | head -1)
+          test -d "$app/PlugIns/CobijitoWidget.appex" || { echo "Widget extension missing from $app"; exit 1; }
+          echo "Widget embedded: $app/PlugIns/CobijitoWidget.appex"

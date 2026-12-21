@@ -26,10 +26,10 @@ export async function scheduleNap(at, title, body) {
 }
 export const cancelNap = () => plug('LocalNotifications')?.cancel?.({ notifications: [{ id: NAP_ID }] });
 
-// ----- Android home-screen widget: last sleep / feed / diaper times (never anything else) -----
+// ----- Home-screen widget (Android + iOS): last sleep / feed / diaper times (never anything else) -----
 let lastWidget = '';
 export function updateWidget(data) {
-  if (!isNative() || cap().getPlatform() !== 'android') return;
+  if (!isNative() || !['android', 'ios'].includes(cap().getPlatform())) return;
   const json = JSON.stringify(data);
   if (json === lastWidget) return;
   lastWidget = json;
