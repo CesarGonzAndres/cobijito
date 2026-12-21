@@ -418,7 +418,7 @@
 		504EC3171FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_GROUP_ID = group.app.nidito;
+				APP_GROUP_ID = group.app.cobijito;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -442,7 +442,7 @@
 		504EC3181FED79650016851F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_GROUP_ID = group.app.nidito;
+				APP_GROUP_ID = group.app.cobijito;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -465,7 +465,7 @@
 		7FB84F7C7DAC60D44C1829D2 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_GROUP_ID = group.app.nidito;
+				APP_GROUP_ID = group.app.cobijito;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = CobijitoWidget/CobijitoWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -479,7 +479,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.nidito.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = app.cobijito.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -492,7 +492,7 @@
 		E9A52A24457393A1F31640AE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_GROUP_ID = group.app.nidito;
+				APP_GROUP_ID = group.app.cobijito;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = CobijitoWidget/CobijitoWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -506,7 +506,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.nidito.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = app.cobijito.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
