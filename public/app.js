@@ -637,12 +637,12 @@ $('#sheet').addEventListener('focusin', (ev) => {
 let sheetTimer;
 $('#sheet-backdrop').onclick = () => closeSheet();
 
-function toast(msg, undo) {
+function toast(msg, undo, ms) {
   const el = $('#toast');
   el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button id="undo">${t('undo')}</button>` : ''}`;
   el.classList.remove('hidden');
   if (undo) el.querySelector('#undo').onclick = () => { el.classList.add('hidden'); undo(); toast(t('undone')); };
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), undo ? 6000 : 1800);
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), ms || (undo ? 6000 : 1800));
 }
 const vibrate = () => native.haptic();
 // Runs a change, then offers to undo it. `fn` returns an undo function.
@@ -1026,11 +1026,23 @@ async function checkMinBuild() {
   if (appConfig.appBuild && (c.minBuild || 0) > appConfig.appBuild) { $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#update-screen').classList.remove('hidden'); }
 }
 
+// When the other parent logs something (not backdated, not mine), say so for a few seconds so nobody logs it twice.
+let seenIds = null;
+function noticePartner(evs) {
+  const ids = new Set(evs.map((e) => e.id));
+  if (seenIds) for (const e of evs) {
+    if (seenIds.has(e.id) || !e.by || e.by === store.user?.name || Date.now() - e.start > 10 * MIN) continue;
+    const what = e.type === 'diaper' ? `${t('diaper')} · ${t(e.kind)}` : e.type === 'sleep' ? t('sleep') : e.type === 'screen' ? t('screen') : e.type === 'daily' ? e.item : foodLabel(e);
+    toast(t('partnerLogged', { n: e.by, x: what }), null, 5000);
+  }
+  seenIds = ids;
+}
 let unsubSet = null, unsubBabies = null, unsubPlan = null;
 function openBaby() { older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
   unsubSet?.(); unsub?.(); events = []; settings = {};
   unsubSet = store.subscribeSettings((s) => { const was = settings.sex; settings = s; setSex(s.sex); if (was !== s.sex) applyStatic(); render(); renderSettings(); });
-  unsub = store.subscribe((evs) => { events = evs; render(); }, (err) => {
+  seenIds = null;
+  unsub = store.subscribe((evs) => { events = evs; noticePartner(evs); render(); }, (err) => {
     console.error(err);
     if (err.code === 'permission-denied') { $('#login-error').textContent = t('notAllowed'); store.logout(); }
   });

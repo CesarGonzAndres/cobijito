@@ -143,5 +143,20 @@ for (const [w, h] of [[360, 740], [390, 780], [1280, 800]]) {
   await q.context().close();
 }
 
+// 11) the other parent logs something on their phone: this phone says so (two tabs of one browser = two phones in local mode)
+{
+  const { page: q, ctx, problems: pr } = await phone(b, { shots });
+  await q.goto(srv.url); await q.waitForTimeout(600);
+  const other = await ctx.newPage(); await other.goto(srv.url); await other.waitForTimeout(400);
+  await other.evaluate(() => { const ev = JSON.parse(localStorage.getItem('bt-events') || '[]'); ev.push({ id: 'partner1', type: 'diaper', kind: 'poo', start: Date.now(), end: Date.now(), by: 'Mayvelis' }); localStorage.setItem('bt-events', JSON.stringify(ev)); });
+  await q.bringToFront(); await q.waitForTimeout(500);
+  ok('partner notice appears with who and what', /Mayvelis/.test(await text(q, '#toast')) && /Pañal|Diaper/i.test(await text(q, '#toast')), await text(q, '#toast'));
+  await q.waitForTimeout(500);
+  await q.tap('.tile[data-type=diaper]'); await q.tap('[data-k=pee]'); await q.waitForTimeout(400);
+  ok('my own entries do not trigger the partner notice', !/Mayvelis|anotó:|logged:/.test(await text(q, '#toast')), await text(q, '#toast'));
+  ok('no errors on partner notice', real(pr).length === 0, real(pr).join(' | '));
+  await ctx.close();
+}
+
 ok('no errors during the whole journey', real(problems).length === 0, real(problems).join(' | '));
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);
