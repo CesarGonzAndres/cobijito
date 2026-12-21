@@ -178,8 +178,12 @@
         <div id="daily-items"></div>
         <div class="inline"><input id="daily-new" type="text" maxlength="30" data-i18n-ph="dailyPh"><button class="ghost" id="daily-add" data-i18n="dailyAddBtn"></button></div>
         <p class="muted small" data-i18n="dailyHelp"></p></div>
-      <label class="check"><input id="set-notify" type="checkbox"> <span data-i18n="notifyNap"></span></label>
-      <p class="muted small" id="notify-note"></p>
+      <div class="field"><span data-i18n="alertsTitle"></span>
+        <p class="muted small" data-i18n="alertsHelp"></p>
+        <div id="alerts-list"></div>
+        <label class="check"><input id="set-notify" type="checkbox"> <span data-i18n="notifyNap"></span></label>
+        <p class="muted small" id="notify-note"></p></div>
+      <details class="refs"><summary data-i18n="refsTitle"></summary><div id="refs-body"></div></details>
       <label class="field"><span data-i18n="language"></span>
         <select id="set-lang">
           <option value="es">Español</option>

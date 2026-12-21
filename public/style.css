@@ -338,3 +338,16 @@ button.dd-row:not(:disabled) { cursor: pointer; } .dd-row.sel { background: #fff
 .dd-cmp { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; padding: 5px 8px; align-items: baseline; }
 .dd-cmp span { color: var(--muted); font-size: 13px; } .dd-cmp b { text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
 .dd-cmp b.avg { color: var(--muted); font-weight: 400; }
+
+.nap-line { text-align: center; margin: 4px 0 10px; font-weight: 600; }
+.alert-card { border: 1px solid #ffffff1a; border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.alert-card .check { margin: 0; font-weight: 600; }
+.alert-card .alert-opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.alert-card .alert-opts select, .alert-card .alert-opts input { flex: 1 1 130px; min-width: 0; }
+.alert-card.off .alert-opts { display: none; }
+.refs { margin: 16px 4px; }
+.refs summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.refs .tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.refs .tbl th, .refs .tbl td { padding: 6px 4px; text-align: left; border-bottom: 1px solid #ffffff14; vertical-align: top; }
+.refs .tbl tr.me td { background: #ffffff10; font-weight: 600; }
+.refs .src a { color: var(--text); }

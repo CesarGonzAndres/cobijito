@@ -102,10 +102,11 @@ service cloud.firestore {
         && str(d, 'by', 60) && str(d, 'item', 60);
     }
     function validSettings(d) {
-      return d.keys().hasOnly(['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex'])
+      return d.keys().hasOnly(['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex', 'alerts'])
         && str(d, 'babyName', 40) && str(d, 'birthDate', 10) && str(d, 'nightFrom', 5) && str(d, 'nightTo', 5)
         && (!('dimNight' in d) || d.dimNight is bool) && (!('screenTime' in d) || d.screenTime is bool)
         && (!('sex' in d) || d.sex in ['girl', 'boy'])
+        && (!('alerts' in d) || (d.alerts is map && d.alerts.keys().hasOnly(['nap', 'sleepWindow', 'feed'])))
         && (!('dailyItems' in d) || (d.dailyItems is list && d.dailyItems.size() <= 20));
     }
 

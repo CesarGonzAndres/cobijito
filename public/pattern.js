@@ -4,6 +4,7 @@
 const MIN = 60000, HOUR = 60 * MIN;
 export const WINDOW_DAYS = 14;
 export const MIN_CYCLES = 10; // wake windows needed before showing anything
+export const MIN_NAPS = 5; // finished daytime naps needed before the nap timer uses her own typical length
 const dayStart = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const addDays = (ts, n) => { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); };
 const minOfDay = (ts) => { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); };
@@ -53,6 +54,7 @@ export function pattern(events, now, night = { from: 19 * 60, to: 7 * 60 }) {
   return {
     cycles: wakes.length, needed: MIN_CYCLES, ready,
     wakeMs: ready ? median(wakes) : null,
+    napMs: naps.length >= MIN_NAPS ? median(naps.map((n) => n.end - n.start)) : null, // typical nap length; needs fewer samples than the rest
     napMin: ready && firstNaps.length >= 3 ? clockMedian(firstNaps) : null,
     bedMin: ready && bed.length >= 3 ? clockMedian(bed, 12 * 60) : null,
     bottles: bottles.length >= MIN_CYCLES && withBottle.length >= 3

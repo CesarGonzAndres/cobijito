@@ -8,6 +8,8 @@ import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
 import { pattern } from './pattern.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
+import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
+import { cfg as alertCfg, computeAlerts, napTarget, MARGINS, KEYS as ALERT_KEYS } from './alerts.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
 
 const $ = (s) => document.querySelector(s);
@@ -62,10 +64,7 @@ function wakeWindows() {
 }
 
 // ---------- wake window by age ----------
-// Typical awake time between sleeps, in minutes. Source: Cleveland Clinic (health.clevelandclinic.org/wake-windows-by-age).
-const WAKE_TABLE = [ // [age in days up to, min, max]
-  [30, 30, 60], [90, 60, 120], [150, 75, 150], [210, 120, 240], [300, 150, 270], [365, 180, 360], [Infinity, 240, 360],
-];
+// Reference tables (wake windows, naps, sleep, feeds) and their sources live in refs.js.
 function ageDays() {
   if (!settings.birthDate) return null;
   const b = new Date(settings.birthDate + 'T00:00:00').getTime();
@@ -77,20 +76,43 @@ function ageLabel(d) {
   const m = Math.floor(d / 30.44); const w = Math.floor((d - m * 30.44) / 7);
   return t('ageMonths', { m, w });
 }
-function wakeRange() {
-  const d = ageDays(); if (d == null) return null;
-  const [, min, max] = WAKE_TABLE.find(([upTo]) => d <= upTo);
-  return { min: min * MIN, max: max * MIN };
-}
+const wakeRange = () => refWake(ageDays());
 // When the next nap should start, based on when she woke up. Null if asleep or unknown.
 function nextNap() {
   const r = wakeRange(); if (!r || running('sleep')) return null;
   const last = lastDone('sleep'); if (!last) return null;
   return { from: last.end + r.min, to: last.end + r.max };
 }
+// ---------- alerts: nap timer, sleep window, feeds ----------
+// What to alert and with which margin is a family setting (settings.alerts, see alerts.js). Whether this phone may show
+// notifications is a per-device switch ('notify'). A fully closed web app can't be woken without a push server,
+// so on the web alerts show while the app is open or in the background; the installed phone app uses local alarms.
+const legacyNotify = () => ({ sleepWindow: localStorage.getItem('notify') === '1' });
+const alertConfig = (key) => alertCfg(settings, key, legacyNotify());
+function currentAlerts() {
+  const now = Date.now(), night = nightOf(settings);
+  const napMs = pattern(events, now, night).napMs;
+  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, night, legacy: legacyNotify() });
+}
+// The running nap's timer, or null when it is a night sleep or the nap alert is off.
+function napTimer() {
+  const a = currentAlerts().find((x) => x.key === 'nap'); if (!a) return null;
+  return { due: a.due, ms: a.ms, source: a.source };
+}
+const napLine = (n, now = Date.now()) => now < n.due
+  ? t('napTimerLeft', { a: clock(n.due), in: dur(n.due - now) }) + t('napBy_' + n.source)
+  : t('napTimerDone', { d: dur(now - (n.due - n.ms)) }) + t('napBy_' + n.source);
 function renderNap() {
-  const el = $('#nap'), n = nextNap();
-  document.querySelector('[data-type=sleep]').classList.remove('due');
+  const el = $('#nap'), tile = document.querySelector('[data-type=sleep]');
+  tile.classList.remove('due');
+  const timer = running('sleep') ? napTimer() : null;
+  if (timer) { // a nap is running: countdown to the suggested wake-up
+    const late = Date.now() >= timer.due;
+    el.className = 'nap' + (late ? ' due' : ''); el.textContent = napLine(timer);
+    if (late) tile.classList.add('due');
+    return;
+  }
+  const n = nextNap();
   if (!n) { el.classList.add('hidden'); return; }
   const now = Date.now();
   let msg, cls = '';
@@ -100,31 +122,36 @@ function renderNap() {
   const pw = pattern(events, now, nightOf(settings)).wakeMs;
   if (pw) msg += ' · ' + t('patHome', { t: dur(pw) });
   el.className = 'nap ' + cls; el.textContent = msg;
-  if (cls) document.querySelector('[data-type=sleep]').classList.add('due');
+  if (cls) tile.classList.add('due');
 }
 
-// Phone alert when the window opens. Works while the app is open or in the background;
-// a fully closed app can't be woken without a push server.
-let napTimer = null, napNotifiedFor = null;
-function scheduleNapAlert() {
-  clearTimeout(napTimer);
-  const n = nextNap();
-  if (native.isNative()) { // inside the app the reminder is a phone alarm, so it also rings with the app closed
-    if (!n || localStorage.getItem('notify') !== '1') native.cancelNap();
-    else native.scheduleNap(n.from, t('napAlertTitle', { n: settings.babyName || t('appName') }), t('napAlertBody', { b: clock(n.to) })).catch(() => {});
-    return;
+const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003 }; // 7001 kept: it is the old nap-window reminder
+function alertText(a) {
+  const n = settings.babyName || t('appName');
+  if (a.key === 'nap') return [t('alertNapTitle', { n }), t('alertNapBody', { d: dur(a.at - (a.due - a.ms)) })];
+  if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.at - a.since) })];
+  return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) })];
+}
+let alertTimers = [];
+async function showAlert(a) {
+  const [title, body] = alertText(a);
+  if (document.visibilityState === 'visible') { toast(`${title} · ${body}`, null, 9000); vibrate(); return; } // already looking at the app
+  if (native.isNative() || localStorage.getItem('notify') !== '1' || window.Notification?.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker?.getRegistration();
+  if (reg) reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: a.key, renotify: true });
+  else new Notification(title, { body });
+}
+function scheduleAlerts() {
+  alertTimers.forEach(clearTimeout); alertTimers = [];
+  const list = currentAlerts().filter((a) => a.at > Date.now()), phone = localStorage.getItem('notify') === '1';
+  for (const key of ALERT_KEYS) {
+    const a = list.find((x) => x.key === key);
+    if (native.isNative()) { // inside the app the reminder is a phone alarm, so it also rings with the app closed
+      if (a && phone) native.scheduleAlert(ALERT_ID[key], a.at, ...alertText(a)).catch(() => {}); else native.cancelAlert(ALERT_ID[key]);
+    }
+    const wait = a ? a.at - Date.now() : 0;
+    if (a && wait < 2 ** 31 - 1) alertTimers.push(setTimeout(() => showAlert(a), wait));
   }
-  if (!n || localStorage.getItem('notify') !== '1' || window.Notification?.permission !== 'granted') return;
-  const fire = async () => {
-    if (napNotifiedFor === n.from) return; napNotifiedFor = n.from;
-    const reg = await navigator.serviceWorker?.getRegistration();
-    const title = t('napAlertTitle', { n: settings.babyName || t('appName') });
-    const body = t('napAlertBody', { b: clock(n.to) });
-    if (reg) reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: 'nap', renotify: true });
-    else new Notification(title, { body });
-  };
-  const wait = n.from - Date.now();
-  if (wait <= 0) { if (Date.now() <= n.to) fire(); } else napTimer = setTimeout(fire, wait);
 }
 
 // ---------- home ----------
@@ -318,7 +345,7 @@ function pushWidget() {
   native.updateWidget({ name: settings.babyName || '', sleeping: !!running('sleep'), sleepAt: sl ? (running('sleep') ? sl.start : sl.end) : 0, food: food?.start || 0, diaper: ofType('diaper')[0]?.start || 0 });
 }
 function render() {
-  scheduleNapAlert(); renderHome(); pushWidget();
+  scheduleAlerts(); renderHome(); pushWidget();
   if (!$('#view-history').classList.contains('hidden')) renderHistory();
   if (!$('#view-summary').classList.contains('hidden')) renderSummary();
 }
@@ -369,7 +396,6 @@ function summaryRows(c, p) {
 }
 
 // Plain-language reading of the week. Only what the numbers show: no diagnoses, and nothing when there is too little data.
-const SLEEP_REF = [[120, 14, 17], [365, 12, 15], [Infinity, 11, 14]]; // total sleep per 24h by age in days (Sleep Foundation, general reference)
 function insights(cur, prev, series) {
   if (!cur || cur.days < 3) return [];
   const out = [];
@@ -381,7 +407,7 @@ function insights(cur, prev, series) {
   if (sl > 0) {
     out.push(['💤', t('inSleep', { h: hm(sl) })]);
     const ad = ageDays();
-    if (ad != null) { const [, lo, hi] = SLEEP_REF.find(([u]) => ad <= u); const h = sl / HOUR; out.push(['', t(h < lo ? 'inSleepBelow' : h > hi ? 'inSleepAbove' : 'inSleepIn', { lo, hi })]); }
+    if (ad != null) { const [, lo, hi] = sleepRef(ad); const h = sl / HOUR; out.push(['', t(h < lo ? 'inSleepBelow' : h > hi ? 'inSleepAbove' : 'inSleepIn', { lo, hi })]); }
     const c = comp ? chg(sl, prev.sleep.perDayMs) : null;
     if (c != null && Math.abs(c) >= 0.1) out.push(['', t(c > 0 ? 'inSleepUp' : 'inSleepDown', { p: pct(c) })]);
     if (cur.sleep.nightPerDayMs > 0) out.push(['', t('inNightDay', { n: hm(cur.sleep.nightPerDayMs), d: hm(cur.sleep.dayPerDayMs) })]);
@@ -616,12 +642,12 @@ $('#sheet').addEventListener('focusin', (ev) => {
 let sheetTimer;
 $('#sheet-backdrop').onclick = () => closeSheet();
 
-function toast(msg, undo) {
+function toast(msg, undo, ms) {
   const el = $('#toast');
   el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button id="undo">${t('undo')}</button>` : ''}`;
   el.classList.remove('hidden');
   if (undo) el.querySelector('#undo').onclick = () => { el.classList.add('hidden'); undo(); toast(t('undone')); };
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), undo ? 6000 : 1800);
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), ms || (undo ? 6000 : 1800));
 }
 const vibrate = () => native.haptic();
 // Runs a change, then offers to undo it. `fn` returns an undo function.
@@ -644,12 +670,14 @@ function onSleep() {
   const since = r ? r.start : last?.end;
   const minStart = r ? r.start : (last?.end ?? 0);
   const offsets = [0, 5, 10, 15, 30].filter((m) => Date.now() - m * MIN > minStart);
+  const nt = r ? napTimer() : null; // nap countdown (null for night sleep or when the nap alert is off)
   openSheet(`<h3>${r ? t('asleepFor') : t('awakeFor')}</h3>
     <div class="big-timer" id="st">${since ? dur(Date.now() - since) : '–'}</div>
+    ${nt ? `<p class="nap-line" id="st-nap">${esc(napLine(nt))}</p>` : ''}
     <p class="muted center">${r ? t('wokeUpWhen') : t('fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
     ${r ? `<div class="sheet-actions"><button class="danger" id="sc">${t('cancelSleep')}</button></div>` : ''}`, (s) => {
-    if (since) sheetTimer = setInterval(() => { const el = s.querySelector('#st'); if (el) el.textContent = dur(Date.now() - since); }, 1000);
+    if (since) sheetTimer = setInterval(() => { const el = s.querySelector('#st'); if (el) el.textContent = dur(Date.now() - since); const n = s.querySelector('#st-nap'); if (n && nt) n.textContent = napLine(nt); }, 1000);
     s.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
       const at = Date.now() - b.dataset.m * MIN; closeSheet();
       if (r) act(async () => {
@@ -842,7 +870,7 @@ $('#set-notify').onchange = async (e) => {
     if (p !== 'granted') { e.target.checked = false; toast(t('notifyDenied')); return; }
     localStorage.setItem('notify', '1');
   } else localStorage.removeItem('notify');
-  scheduleNapAlert(); renderSettings();
+  scheduleAlerts(); renderSettings();
 };
 $('#btn-logout').onclick = () => store.logout();
 if (window.Capacitor?.getPlatform?.() === 'ios') $('#btn-login-apple').classList.remove('hidden'); // only inside the iPhone app
@@ -881,11 +909,60 @@ function renderSettings() {
   $('#set-nfrom').value = settings.nightFrom || '19:00';
   $('#set-nto').value = settings.nightTo || '07:00';
   $('#set-notify').checked = localStorage.getItem('notify') === '1';
-  $('#notify-note').textContent = settings.birthDate ? t('notifyNote') : t('needBirth');
+  $('#notify-note').textContent = native.isNative() ? t('notifyNoteApp') : t('notifyNote');
+  renderAlertSettings(); renderRefs();
   $('#who').textContent = store?.user && !isLocal ? t('signedInAs', { e: store.user.email }) : '';
   $('#mode-note').textContent = isLocal ? t('localMode') : '';
   $('#btn-logout').classList.toggle('hidden', isLocal);
 }
+
+// ---------- alert settings + reference table ----------
+const SRC_KEY = { pattern: 'napBy_pattern', age: 'napBy_age', custom: 'napBy_custom', default: 'napBy_default' };
+function alertCurrentValue(key) {
+  const c = alertConfig(key), d = ageDays();
+  if (c.mode === 'custom') return `${c.minutes} min${t('napBy_custom')}`;
+  if (key === 'nap') { const tg = napTarget(c, d, pattern(events, Date.now(), nightOf(settings)).napMs); return dur(tg.ms) + t(SRC_KEY[tg.source]); }
+  if (key === 'sleepWindow') { const r = refWake(d); return r ? `${dur(r.min)}–${dur(r.max)}${t('napBy_age')}` : t('needBirth'); }
+  const r = feedRef(d);
+  return r ? `${dur(r.max)}${t('napBy_age')}` : d == null ? t('needBirth') : t('alertNoRef');
+}
+function renderAlertSettings() {
+  const box = $('#alerts-list');
+  if (document.activeElement?.matches?.('#alerts-list input[type=number]')) return; // don't rebuild while someone is typing a number
+  box.innerHTML = ALERT_KEYS.map((key) => {
+    const c = alertConfig(key), K = key[0].toUpperCase() + key.slice(1);
+    return `<div class="alert-card ${c.on ? '' : 'off'}" data-key="${key}">
+      <label class="check"><input type="checkbox" data-f="on" ${c.on ? 'checked' : ''}> <span>${esc(t('alert' + K))}</span></label>
+      <p class="muted small">${esc(t('alert' + K + 'Help'))}</p>
+      <p class="muted small">${esc(t('alertNow', { v: alertCurrentValue(key) }))}</p>
+      <div class="alert-opts">
+        <select data-f="mode"><option value="auto" ${c.mode === 'auto' ? 'selected' : ''}>${esc(t('alertAuto'))}</option><option value="custom" ${c.mode === 'custom' ? 'selected' : ''}>${esc(t('alertCustom' + (key === 'feed' ? 'Feed' : key === 'nap' ? 'Nap' : 'Wake')))}</option></select>
+        ${c.mode === 'custom' ? `<input data-f="minutes" type="number" inputmode="numeric" min="5" max="600" value="${c.minutes}" aria-label="${esc(t('alertMinutes'))}">` : ''}
+        <select data-f="margin">${MARGINS.map((m) => `<option value="${m}" ${m === c.margin ? 'selected' : ''}>${esc(m ? t('marginBefore', { m }) : t('marginNow'))}</option>`).join('')}</select>
+      </div></div>`;
+  }).join('');
+}
+$('#alerts-list').addEventListener('change', async (e) => {
+  const card = e.target.closest('.alert-card'), f = e.target.dataset.f; if (!card || !f) return;
+  const key = card.dataset.key, c = { ...alertConfig(key) };
+  c[f] = f === 'on' ? e.target.checked : f === 'mode' ? e.target.value : +e.target.value;
+  await store.saveSettings({ alerts: { [key]: c } });
+  settings = { ...settings, alerts: { ...(settings.alerts || {}), [key]: c } }; // show the change at once; the listener confirms it
+  scheduleAlerts(); renderSettings(); renderHome();
+});
+const rng = (a, b) => `${dur(a * MIN)}–${dur(b * MIN)}`;
+function renderRefs() {
+  const d = ageDays(), me = bandFor(d);
+  const rows = BANDS.map((b, i) => {
+    const mid = b.upToDays === Infinity ? 450 : Math.round((bandStart(i) + b.upToDays) / 2), sl = sleepRef(mid);
+    return `<tr class="${b === me ? 'me' : ''}"><td>${esc(t('refBand' + i))}</td><td>${sl[1]}–${sl[2]} h</td><td>${rng(...b.nap.range)}</td><td>${rng(...b.wake)}</td><td>${b.feed ? rng(...b.feed) : esc(t('refVaries'))}</td></tr>`;
+  }).join('');
+  $('#refs-body').innerHTML = `<p class="muted small">${esc(t('refsNote'))}</p>
+    <table class="tbl"><thead><tr><th>${esc(t('refAge'))}</th><th>${esc(t('refSleep'))}</th><th>${esc(t('refNap'))}</th><th>${esc(t('refWake'))}</th><th>${esc(t('refFeed'))}</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted small">${esc(t('refsMore'))}</p>
+    <p class="muted small src">${esc(t('refsSources'))}: ${SOURCES.map((x) => `<a href="${x.url}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join(' · ')}</p>`;
+}
+
 
 // ---------- family ----------
 // A shared link (?join=CODE) is remembered until the person is signed in and has no family yet.
