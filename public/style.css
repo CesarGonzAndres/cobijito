@@ -286,7 +286,7 @@ body.night nav { background: #0d0f16; }
 .feed-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
 
 /* Palette B: near-black with one saturated colour per kind of entry */
-.tile { border: 0; color: #fff; }
+.tile { border: 0; color: #fff; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .tile[data-type=sleep] { background: var(--c-sleep); }
 .tile[data-type=food] { background: var(--c-food); }
 .tile[data-type=diaper] { background: var(--c-diaper); }

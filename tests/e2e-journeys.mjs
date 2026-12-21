@@ -158,5 +158,22 @@ for (const [w, h] of [[360, 740], [390, 780], [1280, 800]]) {
   await ctx.close();
 }
 
+// 12) hold the diaper card = wet diaper at once (no sheet), undoable; a normal tap still opens the sheet
+{
+  const { page: q, ctx, problems: pr } = await phone(b, { shots });
+  await q.goto(srv.url); await q.waitForTimeout(600);
+  const hold = async (ms) => { const bx = await q.locator('.tile[data-type=diaper]').boundingBox(); const x = bx.x + 80, y = bx.y + 40; await q.dispatchEvent('.tile[data-type=diaper]', 'pointerdown', { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', isPrimary: true }); await q.waitForTimeout(ms); await q.dispatchEvent('.tile[data-type=diaper]', 'pointerup', { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', isPrimary: true }); await q.dispatchEvent('.tile[data-type=diaper]', 'click'); await q.waitForTimeout(300); };
+  await hold(150);
+  ok('a short press opens the sheet as before', await q.isVisible('#sheet') && (await text(q, '#diaper-count')) === '');
+  await q.tap('#sheet-backdrop', { position: { x: 20, y: 20 } }); await q.waitForTimeout(300);
+  await hold(750);
+  ok('holding logs a wet diaper at once, sheet stays closed', await q.isHidden('#sheet') && (await text(q, '#diaper-count')) === '1' && /Pipí|Pee/i.test(await text(q, '#diaper-sub')), await text(q, '#diaper-count'));
+  ok('and it offers Undo', await q.isVisible('#undo'));
+  await q.tap('#undo'); await q.waitForTimeout(300);
+  ok('undo removes it', (await text(q, '#diaper-count')) === '');
+  ok('no errors on hold', real(pr).length === 0, real(pr).join(' | '));
+  await ctx.close();
+}
+
 ok('no errors during the whole journey', real(problems).length === 0, real(problems).join(' | '));
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);

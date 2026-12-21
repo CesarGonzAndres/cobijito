@@ -14,7 +14,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     home: 'Inicio', history: 'Historial', settings: 'Ajustes', add: '+ Agregar',
     avSleep: 'Está durmiendo', avEat: 'Está comiendo', avAwake: 'Está despierta', avFresh: 'Pañal recién cambiado',
     sleep: 'Sueño', sleeping: 'Durmiendo', nursing: 'Pecho', pump: 'Extracción', nursingNow: 'Dando pecho', bottle: 'Fórmula', food: 'Comida', diaper: 'Pañal',
-    countsHint: 'Los números son el total de hoy.',
+    countsHint: 'Los números son el total de hoy. Mantén pulsado Pañal para anotar un pipí al instante.',
     awakeFor: 'Despierta hace', asleepFor: 'Durmiendo hace', noData: 'Toca una tarjeta para anotar',
     lastSlept: 'Última siesta {d}', ago: 'hace {t}', justNow: 'recién', never: 'sin registros', partnerLogged: '{n} anotó: {x}', syncOk: 'Sincronizado', syncPending: 'Guardando…', mlToday: '{v} hoy', lastPoo: 'última caca {t}',
     left: 'Izquierdo', right: 'Derecho', L: 'Izq', R: 'Der', nextSide: 'Siguiente: {s}',

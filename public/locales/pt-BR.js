@@ -13,7 +13,7 @@ export default {
     home: 'Início', history: 'Histórico', settings: 'Ajustes', add: '+ Adicionar',
     avSleep: 'Está dormindo', avEat: 'Está comendo', avAwake: 'Está acordada', avFresh: 'Fralda recém-trocada',
     sleep: 'Sono', sleeping: 'Dormindo', nursing: 'Peito', pump: 'Extração', nursingNow: 'Amamentando', bottle: 'Fórmula', food: 'Comida', diaper: 'Fralda',
-    countsHint: 'Os números são o total de hoje.',
+    countsHint: 'Os números são o total de hoje. Segure Fralda para anotar xixi na hora.',
     awakeFor: 'Acordada há', asleepFor: 'Dormindo há', noData: 'Toque em um cartão para anotar',
     lastSlept: 'Última soneca {d}', ago: 'há {t}', justNow: 'agora há pouco', never: 'sem registros', partnerLogged: '{n} anotou: {x}', syncOk: 'Sincronizado', syncPending: 'Salvando…', mlToday: '{v} hoje', lastPoo: 'último cocô {t}',
     left: 'Esquerdo', right: 'Direito', L: 'Esq', R: 'Dir', nextSide: 'Próximo: {s}',

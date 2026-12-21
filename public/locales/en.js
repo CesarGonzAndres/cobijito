@@ -14,7 +14,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     home: 'Home', history: 'History', settings: 'Settings', add: '+ Add',
     avSleep: 'Sleeping', avEat: 'Eating', avAwake: 'Awake', avFresh: 'Fresh diaper',
     sleep: 'Sleep', sleeping: 'Sleeping', nursing: 'Nursing', pump: 'Pumping', nursingNow: 'Nursing now', bottle: 'Formula', food: 'Food', diaper: 'Diaper',
-    countsHint: 'Numbers are today\'s totals.',
+    countsHint: "Numbers are today's totals. Hold Diaper to log a wet one instantly.",
     awakeFor: 'Awake for', asleepFor: 'Asleep for', noData: 'Tap a tile to log',
     lastSlept: 'Last nap {d}', ago: '{t} ago', justNow: 'just now', never: 'nothing yet', partnerLogged: '{n} logged: {x}', syncOk: 'Synced', syncPending: 'Saving…', mlToday: '{v} today', lastPoo: 'last poo {t}',
     left: 'Left', right: 'Right', L: 'L', R: 'R', nextSide: 'Next: {s}',
