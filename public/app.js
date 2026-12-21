@@ -443,15 +443,19 @@ function patternCard() {
   const hhmm = (m) => clock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime());
   if (!p.ready) return `<section class="card"><h3>🌱 ${t('patTitle')}</h3><p class="muted">${esc(t('patLearning', { n: p.cycles, m: p.needed }))}</p></section>`;
   const r = wakeRange();
-  const rows = [[t('patWake'), hm(p.wakeMs), r ? `<small class="d">${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}</small>` : '']];
-  if (p.napMin != null) rows.push([t('patNap'), hhmm(p.napMin), '']);
-  if (p.bedMin != null) rows.push([t('patBed'), hhmm(p.bedMin), '']);
-  if (p.bottles) {
-    if (p.bottles.ml) rows.push([t('patBottleMl'), vol(p.bottles.ml), '']);
-    rows.push([t('patBottlesDay'), num(p.bottles.perDay), ''], [t('patFirstFeed'), hhmm(p.bottles.firstMin), '']);
+  const tile = (cls, label, value) => `<div class="pat-tile ${cls}"><small>${esc(label)}</small><b>${esc(value)}</b></div>`;
+  // Awake time: the typical value as a dot on a bar, with the age reference range shaded behind it.
+  let wake = `<div class="pat-hero"><small>${esc(t('patWake'))}</small><b>${esc(hm(p.wakeMs))}</b>`;
+  if (r) {
+    const lo = r.min * 0.5, hi = r.max * 1.5, pos = (v) => Math.max(2, Math.min(98, ((v - lo) / (hi - lo)) * 100));
+    wake += `<div class="pat-range" role="img" aria-label="${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}"><i class="zone" style="left:${pos(r.min)}%;width:${pos(r.max) - pos(r.min)}%"></i><i class="dot" style="left:${pos(p.wakeMs)}%"></i></div>
+      <span class="pat-ref">${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}</span>`;
   }
-  if (p.diapers) rows.push([t('patDiapers'), num(p.diapers.perDay), '']);
-  return `<section class="card"><h3>🌱 ${t('patTitle')}</h3>${rows.map(([l, v, d]) => `<div class="stat"><span>${esc(l)}</span><b>${esc(v)}</b>${d || '<small></small>'}</div>`).join('')}<p class="muted small">${esc(t('patNote'))}</p></section>`;
+  wake += '</div>';
+  const sleep = [p.napMin != null && tile('sleep', t('patNap'), hhmm(p.napMin)), p.bedMin != null && tile('sleep', t('patBed'), hhmm(p.bedMin))].filter(Boolean);
+  const food = p.bottles ? [p.bottles.ml && tile('food', t('patBottleMl'), vol(p.bottles.ml)), tile('food', t('patBottlesDay'), num(p.bottles.perDay)), tile('food', t('patFirstFeed'), hhmm(p.bottles.firstMin))].filter(Boolean) : [];
+  const dia = p.diapers ? [tile('diaper', t('patDiapers'), num(p.diapers.perDay))] : [];
+  return `<section class="card pat"><h3>🌱 ${t('patTitle')}</h3>${wake}<div class="pat-grid">${[...sleep, ...food, ...dia].join('')}</div><p class="muted small">${esc(t('patNote'))}</p></section>`;
 }
 function rhythmCard() {
   const today = startOfToday();
