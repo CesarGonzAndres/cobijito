@@ -1,4 +1,4 @@
-# Nidito: ambientes y publicación por etiqueta
+# Cobijito: ambientes y publicación por etiqueta
 
 ## Ambientes
 | Ambiente | Qué es | Cómo se llega | Datos |
@@ -28,7 +28,7 @@ Nota: raíz y `/staging/` comparten el mismo dominio, así que el navegador comp
 ### Ahora (no cuesta nada)
 1. **Entorno `production`** (obligatorio para que existan las aprobaciones): GitHub > repo > Settings > Environments > New environment `production` > *Required reviewers*: Cesar. Marcar *Prevent self-review* solo si hay otro revisor.
 2. **Proyecto Firebase de pruebas** (plan Spark, gratis; no activar Blaze):
-   - console.firebase.google.com > Add project, por ejemplo `nidito-staging` (el ID debe ser único; el mío no puedo reservarlo).
+   - console.firebase.google.com > Add project, por ejemplo `cobijito-staging` (el ID debe ser único; el mío no puedo reservarlo).
    - Build > Firestore Database > Create, región `southamerica-west1`, modo producción.
    - Build > Authentication > Get started > activar Google y, en Settings > Authorized domains, agregar `cesargonzandres.github.io`.
    - Project settings > Your apps > Web (`</>`) > registrar; copiar el objeto `firebaseConfig`.
@@ -39,7 +39,7 @@ Nota: raíz y `/staging/` comparten el mismo dominio, así que el navegador comp
 ### Cuando las cuentas de tienda estén verificadas
 4. Seguir `docs/native-setup.md` (cuentas, apps en Firebase, llave de firma Android).
 5. **Google Play**: Play Console > Setup > API access > crear cuenta de servicio con permiso de lanzamientos; guardar su JSON en el secreto `PLAY_SERVICE_ACCOUNT_JSON`. La primera versión del AAB hay que subirla a mano una vez en Play Console (Google lo exige para crear la app). Secretos: `GOOGLE_SERVICES_JSON`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Al terminar: variable `PLAY_ENABLED` = `true`.
-6. **Apple**: certificado de distribución (`.p12`) y perfil de aprovisionamiento App Store para `app.nidito`; llave de App Store Connect API (rol App Manager). Secretos: `GOOGLE_SERVICE_INFO_PLIST`, `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `IOS_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`. Al terminar: variable `IOS_ENABLED` = `true`.
+6. **Apple**: certificado de distribución (`.p12`) y perfil de aprovisionamiento App Store para `app.cobijito`; llave de App Store Connect API (rol App Manager). Secretos: `GOOGLE_SERVICE_INFO_PLIST`, `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `IOS_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`. Al terminar: variable `IOS_ENABLED` = `true`.
 7. (Recomendado) Un segundo proyecto Firebase de pruebas para las apps nativas, para que las pistas de prueba no escriban en datos reales; requiere builds por ambiente y se agrega cuando existan las cuentas.
 
 ## Advertencias

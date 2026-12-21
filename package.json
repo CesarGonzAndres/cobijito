@@ -1,8 +1,8 @@
 {
-  "name": "nidito",
+  "name": "cobijito",
   "private": true,
   "version": "0.1.0",
-  "description": "Nidito: shared baby log for parents",
+  "description": "Cobijito: shared baby log for parents",
   "scripts": {
     "cap:sync": "cap sync",
     "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",

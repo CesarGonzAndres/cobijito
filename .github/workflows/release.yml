@@ -41,7 +41,7 @@ jobs:
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v7
         with:
-          name: nidito-debug-apk-${{ github.ref_name }}
+          name: cobijito-debug-apk-${{ github.ref_name }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
   android-aab:
     if: ${{ vars.PLAY_ENABLED == 'true' }}
@@ -72,10 +72,10 @@ jobs:
         run: |
           echo "$KS_B64" | base64 -d > app/release.keystore
           ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$PWD/app/release.keystore \
-            -Pnidito.versionName=${{ needs.guard.outputs.version }} -Pnidito.versionCode=${{ github.run_number }}
+            -Pcobijito.versionName=${{ needs.guard.outputs.version }} -Pcobijito.versionCode=${{ github.run_number }}
       - uses: actions/upload-artifact@v7
         with:
-          name: nidito-release-aab
+          name: cobijito-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
   play-internal:
@@ -83,11 +83,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
-        with: { name: nidito-release-aab }
+        with: { name: cobijito-release-aab }
       - uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.nidito
+          packageName: app.cobijito
           releaseFiles: app-release.aab
           track: internal
           status: completed
@@ -97,11 +97,11 @@ jobs:
     environment: production   # required reviewer = Cesar: nothing reaches users without this click
     steps:
       - uses: actions/download-artifact@v5
-        with: { name: nidito-release-aab }
+        with: { name: cobijito-release-aab }
       - uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.nidito
+          packageName: app.cobijito
           releaseFiles: app-release.aab
           track: production
           status: inProgress
@@ -157,7 +157,7 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>teamID</key><string>$TEAM_ID</string>
             <key>signingStyle</key><string>manual</string>
-            <key>provisioningProfiles</key><dict><key>app.nidito</key><string>$PROFILE_UUID</string></dict>
+            <key>provisioningProfiles</key><dict><key>app.cobijito</key><string>$PROFILE_UUID</string></dict>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/ipa"
@@ -185,7 +185,7 @@ jobs:
           {"key_id":"$ASC_KEY_ID","issuer_id":"$ASC_ISSUER_ID","key_filepath":"$RUNNER_TEMP/key.p8"}
           JSON
           gem install fastlane --no-document
-          fastlane deliver submit_build --api_key_path "$RUNNER_TEMP/key.json" --app_identifier app.nidito \
+          fastlane deliver submit_build --api_key_path "$RUNNER_TEMP/key.json" --app_identifier app.cobijito \
             --app_version ${{ needs.guard.outputs.version }} --build_number ${{ github.run_number }} \
             --skip_binary_upload true --skip_metadata true --skip_screenshots true --submit_for_review true \
             --automatic_release false --force true

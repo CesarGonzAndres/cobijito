@@ -22,4 +22,4 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v7
-        with: { name: nidito-debug-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: cobijito-debug-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
