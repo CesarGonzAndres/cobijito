@@ -536,7 +536,7 @@ function renderSummary() {
   const rows = summaryRows(cur, prev);
   const card = (icon, title, list, extra = '') => `<section class="card"><h3>${icon} ${esc(title)}</h3>${list.map(([l, v, d]) => `<div class="stat"><span>${esc(l)}</span><b>${esc(v)}</b>${d || '<small></small>'}</div>`).join('')}${extra}</section>`;
   const note = period === 'week'
-    ? `<p class="muted small center">${cur.days < 7 ? t('daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t('vsPrev') : t('noPrev')}</p>`
+    ? `<p class="muted small center">${cur.days < 7 ? t(cur.days === 1 ? 'daysSoFarOne' : 'daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t('vsPrev') : t('noPrev')}</p>`
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
@@ -645,7 +645,7 @@ function onSleep() {
   const minStart = r ? r.start : (last?.end ?? 0);
   const offsets = [0, 5, 10, 15, 30].filter((m) => Date.now() - m * MIN > minStart);
   openSheet(`<h3>${r ? t('asleepFor') : t('awakeFor')}</h3>
-    <div class="big-timer" id="st">${since ? dur(Date.now() - since) : '–'}</div>
+    ${since ? `<div class="big-timer" id="st">${dur(Date.now() - since)}</div>` : ''}
     <p class="muted center">${r ? t('wokeUpWhen') : t('fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
     ${r ? `<div class="sheet-actions"><button class="danger" id="sc">${t('cancelSleep')}</button></div>` : ''}`, (s) => {
@@ -871,7 +871,7 @@ $('#btn-email-reset').onclick = async () => {
 function renderSettings() {
   $('#set-lang').value = getLang();
   renderBabyList();
-  $('#sec-baby').textContent = t('babySettings', { n: settings.babyName || t('babyNoName') });
+  $('#sec-baby').textContent = settings.babyName ? t('babySettings', { n: settings.babyName }) : t('babySettingsNone');
   $('#btn-export').textContent = t('exportBaby', { n: settings.babyName || t('babyNoName') });
   $('#btn-delete-baby').textContent = t('delBabyBtn', { n: settings.babyName || t('babyNoName') });
   $('#set-name').value = settings.babyName || '';
