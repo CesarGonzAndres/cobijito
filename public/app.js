@@ -98,8 +98,9 @@ function renderNap() {
   else if (now <= n.to) { msg = t('napNow', { b: clock(n.to) }); cls = 'due'; }
   else { msg = t('napLate', { t: dur(now - n.to) }); cls = 'late'; }
   const pw = pattern(events, now, nightOf(settings)).wakeMs;
-  if (pw) msg += ' · ' + t('patHome', { t: dur(pw) });
-  el.className = 'nap ' + cls; el.textContent = msg;
+  el.className = 'nap ' + cls;
+  const main = document.createElement('b'); main.textContent = msg; el.replaceChildren(main);
+  if (pw) { const s = document.createElement('small'); s.textContent = t('patHome', { t: dur(pw) }); el.append(s); }
   if (cls) document.querySelector('[data-type=sleep]').classList.add('due');
 }
 
@@ -138,9 +139,18 @@ function setStrip(boxes) {
   el.innerHTML = boxes.map((b) => `<div class="box ${b.on ? 'on' : ''}"><small>${b.icon} ${esc(b.label)}</small><b>${esc(b.val)}</b><small>${esc(b.sub)}</small></div>`).join('');
 }
 
+// A tile's second line: what it is (bold) and, dimmer underneath, the details.
+function setSub(sel, main, dim = '') {
+  const el = $(sel); if (el.dataset.k === main + '|' + dim) return; el.dataset.k = main + '|' + dim;
+  const a = document.createElement('span'); a.className = 'sub-main'; a.textContent = main;
+  const kids = [a]; if (dim) { const d = document.createElement('span'); d.className = 'sub-dim'; d.textContent = dim; kids.push(d); }
+  el.replaceChildren(...kids);
+}
 function setIcon(sel, name) { const el = $(sel); if (el.dataset.i !== name) { el.dataset.i = name; el.innerHTML = icon(name, 34); } }
+function renderSync() { const el = $('#sync'); el.title = el.lastElementChild.textContent = t(el.classList.contains('pending') ? 'syncPending' : 'syncOk'); }
 function renderHome() {
   const now = Date.now();
+  renderSync();
   renderLock();
   const sleepRun = running('sleep'), sleepLast = lastDone('sleep');
   if (sleepRun) {
@@ -176,8 +186,9 @@ function renderHome() {
   setIcon('#diaper-icon', 'diaper');
   for (const k of ['sleep', 'food', 'diaper']) document.querySelector(`[data-type=${k}]`).setAttribute('aria-label', t(k));
   $('#sleep-title').textContent = t('sleep');
-  $('#sleep-time').textContent = '';
-  $('#sleep-sub').textContent = sleepRun ? t('tapToWake') : t('tapToSleep');
+  // same shape as the other tiles: big "how long", then what a tap does
+  $('#sleep-time').textContent = sleepRun ? dur(now - sleepRun.start) : sleepLast ? ago(sleepLast.end) : '';
+  setSub('#sleep-sub', sleepRun ? t('tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : '');
 
   // food tile: latest of breast / formula / pumping
   const nRun = running('nursing');
@@ -187,12 +198,15 @@ function renderHome() {
   // "how long ago" is the big number (that is what a parent asks at 3am); the clock time goes small underneath
   const mlToday = [...ofType('bottle'), ...ofType('pump')].filter((e) => e.start >= startOfToday()).reduce((a, e) => a + (e.ml || 0), 0);
   $('#food-time').textContent = nRun ? dur(now - nRun.start) : food ? ago(food.end ?? food.start) : '';
-  $('#food-sub').textContent = nRun ? `${sideName(nRun.side)} · ${t('since', { t: clock(nRun.start) })}` : food ? [clock(food.start), foodLabel(food), mlToday ? t('mlToday', { v: vol(mlToday) }) : ''].filter(Boolean).join(' · ') : t('never');
+  if (nRun) setSub('#food-sub', sideName(nRun.side), t('since', { t: clock(nRun.start) }));
+  else if (food) setSub('#food-sub', foodLabel(food), [clock(food.start), mlToday && mlToday !== food.ml ? t('mlToday', { v: vol(mlToday) }) : ''].filter(Boolean).join(' · '));
+  else setSub('#food-sub', t('never'));
 
   const d = ofType('diaper')[0];
   const poo = ofType('diaper').find((e) => e.kind !== 'pee');
   $('#diaper-time').textContent = d ? ago(d.start) : '';
-  $('#diaper-sub').textContent = d ? [clock(d.start), t(d.kind), poo && poo !== d ? t('lastPoo', { t: ago(poo.start) }) : ''].filter(Boolean).join(' · ') : t('never');
+  if (d) setSub('#diaper-sub', t(d.kind), [clock(d.start), poo && poo !== d ? t('lastPoo', { t: ago(poo.start) }) : ''].filter(Boolean).join(' · '));
+  else setSub('#diaper-sub', t('never'));
 
   $('#tile-screen').classList.toggle('hidden', !settings.screenTime);
   if (settings.screenTime) {
@@ -1128,7 +1142,7 @@ function renderHeaderName() { $('#baby-name').textContent = settings.babyName ||
 async function boot() {
   applyStatic();
   store = await createStore();
-  store.onSync((ok) => $('#sync').classList.toggle('pending', !ok));
+  store.onSync((ok) => { $('#sync').classList.toggle('pending', !ok); renderSync(); });
   store.onAuth(async (user) => {
     unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
     if (!user) { $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
