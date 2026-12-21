@@ -44,7 +44,13 @@ function localStore() {
     subscribeBabies(cb) { babyListeners.add(cb); cb(readBabies()); return () => babyListeners.delete(cb); },
     get babyId() { return bid; },
     setBaby(id) { bid = id; localStorage.setItem('bt-bid', id); },
-    async addBaby(name) { const id = crypto.randomUUID().slice(0, 8); writeBabies([...readBabies(), { id, name }]); localStorage.setItem('bt-settings-' + id, JSON.stringify({ babyName: name })); return id; },
+    async addBaby(name, extra = {}) { const id = crypto.randomUUID().slice(0, 8); writeBabies([...readBabies(), { id, name }]); localStorage.setItem('bt-settings-' + id, JSON.stringify({ babyName: name, ...extra })); return id; },
+    async babyInfo(id) { return JSON.parse(localStorage.getItem(id === 'b1' ? 'bt-settings' : 'bt-settings-' + id) || '{}'); },
+    // Removes one child with everything logged for them. The caller switches to another child first.
+    async deleteBaby(id) {
+      localStorage.removeItem(id === 'b1' ? 'bt-events' : 'bt-events-' + id); localStorage.removeItem(id === 'b1' ? 'bt-settings' : 'bt-settings-' + id);
+      writeBabies(readBabies().filter((x) => x.id !== id));
+    },
     async loadFamily() { return { id: 'local' }; },
     async createFamily() {}, async joinFamily() {},
     async inviteCode() { return 'LOCAL000'; }, async newInviteCode() { return 'LOCAL000'; },
@@ -285,11 +291,20 @@ async function firebaseStore() {
     subscribeBabies(cb) { return F.onSnapshot(F.query(babiesCol(), F.orderBy('createdAt')), (snap) => cb(snap.docs.map((d) => ({ id: d.id, name: d.data().name || '' }))), () => {}); },
     get babyId() { return bid; },
     setBaby(id) { bid = id; localStorage.setItem('bid:' + fid, id); },
-    async addBaby(name) {
+    async addBaby(name, extra = {}) {
       const r = F.doc(babiesCol());
       await F.setDoc(r, { name, createdAt: Date.now() });
-      await F.setDoc(fam('babies', r.id, 'meta', 'settings'), { babyName: name });
+      await F.setDoc(fam('babies', r.id, 'meta', 'settings'), { babyName: name, ...extra });
       return r.id;
+    },
+    async babyInfo(id) { return (await F.getDoc(fam('babies', id, 'meta', 'settings'))).data() || {}; },
+    // Removes one child with every event and setting (members may delete, see firestore.rules). The caller switches to another child first.
+    async deleteBaby(id) {
+      const evs = await F.getDocs(F.collection(db, 'families', fid, 'babies', id, 'events'));
+      await batched(evs.docs.map((d) => d.ref), (b, r) => b.delete(r));
+      const meta = await F.getDocs(F.collection(db, 'families', fid, 'babies', id, 'meta'));
+      await batched(meta.docs.map((d) => d.ref), (b, r) => b.delete(r));
+      await F.deleteDoc(fam('babies', id));
     },
     onSync(cb) { store._syncCb = cb; },
   };

@@ -66,9 +66,9 @@ function wakeWindows() {
 const WAKE_TABLE = [ // [age in days up to, min, max]
   [30, 30, 60], [90, 60, 120], [150, 75, 150], [210, 120, 240], [300, 150, 270], [365, 180, 360], [Infinity, 240, 360],
 ];
-function ageDays() {
-  if (!settings.birthDate) return null;
-  const b = new Date(settings.birthDate + 'T00:00:00').getTime();
+function ageDays(birthDate = settings.birthDate) {
+  if (!birthDate) return null;
+  const b = new Date(birthDate + 'T00:00:00').getTime();
   return Math.max(0, Math.floor((Date.now() - b) / DAY));
 }
 function ageLabel(d) {
@@ -870,6 +870,10 @@ $('#btn-email-reset').onclick = async () => {
 
 function renderSettings() {
   $('#set-lang').value = getLang();
+  renderBabyList();
+  $('#sec-baby').textContent = t('babySettings', { n: settings.babyName || t('babyNoName') });
+  $('#btn-export').textContent = t('exportBaby', { n: settings.babyName || t('babyNoName') });
+  $('#btn-delete-baby').textContent = t('delBabyBtn', { n: settings.babyName || t('babyNoName') });
   $('#set-name').value = settings.babyName || '';
   $('#set-name').placeholder = t('babyName');
   $('#set-birth').value = settings.birthDate || '';
@@ -976,7 +980,8 @@ $('#btn-plans').onclick = openPaywall; $('#btn-plans2').onclick = openPaywall;
 // ---------- export, help, updates ----------
 // A leading = + - @ would run as a formula when the file is opened in a spreadsheet, so neutralise it.
 const csvCell = (v) => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
-$('#btn-export').onclick = async () => {
+$('#btn-export').onclick = () => exportCsv();
+async function exportCsv() {
   const all = await store.allEvents();
   const kids = Object.fromEntries(babies.map((b) => [b.id, b.name]));
   const rows = [['date', 'time', 'type', 'end', 'minutes', 'ml', 'side', 'kind', 'by', 'child']];
@@ -989,7 +994,7 @@ $('#btn-export').onclick = async () => {
   const file = new File([csv], 'cobijito.csv', { type: 'text/csv' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'cobijito.csv'; a.click(); toast(t('exportDone'));
-};
+}
 if (appConfig.supportEmail) { const a = $('#link-support'); a.href = 'mailto:' + appConfig.supportEmail; a.classList.remove('hidden'); }
 $('#link-manage').href = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
 // Old builds of the store app can be told to update (config/app.minBuild in Firestore, written from the console).
@@ -1008,7 +1013,7 @@ function openBaby() { older = []; noMore = false; // (re)load everything for the
     console.error(err);
     if (err.code === 'permission-denied') { $('#login-error').textContent = t('notAllowed'); store.logout(); }
   });
-  render(); renderSettings();
+  renderBabySwitch(); render(); renderSettings();
 }
 function renderBabySwitch() {
   const sel = $('#baby-select');
@@ -1018,17 +1023,96 @@ function renderBabySwitch() {
   $('#baby-name').classList.toggle('hidden', babies.length > 1);
 }
 $('#baby-select').onchange = (e) => { store.setBaby(e.target.value); openBaby(); };
-$('#btn-add-baby').onclick = async () => {
-  const name = (prompt(t('addBabyAsk')) || '').trim(); if (!name) return;
-  store.setBaby(await store.addBaby(name)); openBaby();
+$('#btn-add-baby').onclick = () => openAddBaby();
+$('#btn-new-baby').onclick = () => openAddBaby();
+$('#btn-delete-baby').onclick = () => openDeleteBaby();
+
+// ---------- babies (Settings) ----------
+// One card per child; the highlighted one is the active child that Home, History and the per-child settings below act on.
+let babyInfos = {}; // id -> settings of that child (birth date, sex), read once per list change for the cards
+async function loadBabyInfos() {
+  const list = babies.slice();
+  const infos = await Promise.all(list.map((b) => store.babyInfo(b.id).catch(() => ({}))));
+  babyInfos = Object.fromEntries(list.map((b, i) => [b.id, infos[i]]));
+  renderBabyList();
+}
+function renderBabyList() {
+  const box = $('#baby-list');
+  box.innerHTML = babies.map((b) => {
+    const on = b.id === store.babyId, info = on ? settings : babyInfos[b.id] || {};
+    const d = ageDays(info.birthDate), name = on ? settings.babyName ?? b.name : b.name;
+    return `<button class="baby-card${on ? ' on' : ''}" data-id="${esc(b.id)}"><span class="avatar baby-av" data-sex="${info.sex === 'boy' ? 'boy' : 'girl'}"></span>
+      <span class="baby-card-main"><b>${esc(name || t('babyNoName'))}</b><small>${d == null ? t('babyNoBirth') : ageLabel(d)}</small></span>
+      <span class="pill${on ? ' on' : ''}">${on ? t('babyActive') : t('babyUse')}</span></button>`;
+  }).join('');
+  box.querySelectorAll('.baby-av').forEach((el) => renderAvatar(el, [], t, undefined, el.dataset.sex));
+}
+$('#baby-list').onclick = (ev) => {
+  const c = ev.target.closest('.baby-card'); if (!c || c.dataset.id === store.babyId) return;
+  store.setBaby(c.dataset.id); openBaby();
 };
+function openAddBaby() {
+  openSheet(`<h3>${t('addBabyTitle')}</h3>
+    <label class="field"><span>${t('babyName')}</span><input id="nb-name" type="text" maxlength="30"></label>
+    <label class="field"><span>${t('sexLabel')}</span><select id="nb-sex"><option value="girl">${t('sexGirl')}</option><option value="boy">${t('sexBoy')}</option></select></label>
+    <label class="field"><span>${t('birthDate')}</span><input id="nb-birth" type="date"></label>
+    <p class="error" id="nb-err"></p>
+    <div class="sheet-actions"><button class="ghost" id="nb-cancel">${t('cancel')}</button><button class="primary" id="nb-save">${t('addBabySave')}</button></div>`, (sh) => {
+    sh.querySelector('#nb-cancel').onclick = () => closeSheet();
+    sh.querySelector('#nb-save').onclick = async () => {
+      const name = sh.querySelector('#nb-name').value.trim();
+      if (!name) { sh.querySelector('#nb-err').textContent = t('babyNameNeeded'); return; }
+      const extra = { sex: sh.querySelector('#nb-sex').value }; const bd = sh.querySelector('#nb-birth').value; if (bd) extra.birthDate = bd;
+      sh.querySelector('#nb-save').disabled = true;
+      try { const id = await store.addBaby(name, extra); closeSheet(); store.setBaby(id); openBaby(); toast(t('babyAdded', { n: name })); }
+      catch (e) { console.error(e); sh.querySelector('#nb-save').disabled = false; sh.querySelector('#nb-err').textContent = t('babyAddFail'); }
+    };
+    sh.querySelector('#nb-name').focus();
+  });
+}
+// Deleting needs a strong confirmation: the child's name typed in, and a chance to export first. The last child can't be removed.
+async function openDeleteBaby() {
+  const name = settings.babyName || '', shown = name || t('babyNoName');
+  if (babies.length < 2) {
+    openSheet(`<h3>${t('delOnlyTitle', { n: shown })}</h3><p class="muted">${t('delOnlyBody')}</p>
+      <div class="sheet-actions"><button class="ghost" id="do-close">${t('cancel')}</button><button class="primary" id="do-add">${t('babyAddBtn')}</button></div>`, (sh) => {
+      sh.querySelector('#do-close').onclick = () => closeSheet();
+      sh.querySelector('#do-add').onclick = () => { closeSheet(); setTimeout(openAddBaby, 50); };
+    });
+    return;
+  }
+  const id = store.babyId, others = babies.filter((b) => b.id !== id);
+  const count = (await store.allEvents().catch(() => [])).length, word = name || t('delWord');
+  openSheet(`<h3>${t('delBabyTitle', { n: shown })}</h3>
+    <p class="muted">${t('delBabyBody', { c: count, n: shown })}</p>
+    <button class="ghost wide" id="dd-export">${t('delBabyExport')}</button>
+    <label class="field"><span>${t('delBabyType', { w: esc(word) })}</span><input id="dd-word" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="error" id="dd-err"></p>
+    <div class="sheet-actions"><button class="ghost" id="dd-cancel">${t('cancel')}</button><button class="danger" id="dd-go" disabled>${t('delBabyConfirm')}</button></div>`, (sh) => {
+    const inp = sh.querySelector('#dd-word'), go = sh.querySelector('#dd-go');
+    inp.oninput = () => { go.disabled = inp.value.trim().toLowerCase() !== word.toLowerCase(); };
+    sh.querySelector('#dd-cancel').onclick = () => closeSheet();
+    sh.querySelector('#dd-export').onclick = () => exportCsv();
+    go.onclick = async () => {
+      go.disabled = true; inp.disabled = true; go.textContent = t('delBabyBusy');
+      try {
+        store.setBaby(others[0].id); openBaby(); // leave the child first so nothing keeps listening to what is being removed
+        await store.deleteBaby(id);
+        closeSheet(); toast(t('delBabyDone', { n: shown }));
+      } catch (e) {
+        console.error(e); store.setBaby(id); openBaby(); // couldn't finish: go back to the child still being deleted
+        go.textContent = t('delBabyConfirm'); inp.disabled = false; go.disabled = false; sh.querySelector('#dd-err').textContent = t('delBabyFail');
+      }
+    };
+  });
+}
 function startApp() {
   $('#login').classList.add('hidden'); $('#family').classList.add('hidden'); $('#app').classList.remove('hidden');
   renderFamily(); checkMinBuild();
   if (!store._guarded) { const o = store.saveSettings.bind(store); store.saveSettings = (x) => (isLocked() ? (toast(t('lockedToast')), Promise.resolve()) : o(x)); store._guarded = true; }
   purchases.setup(store.familyId()).catch(() => {});
   unsubPlan?.(); unsubPlan = store.subscribePlan((p) => { planInfo = p; renderLock(); renderFamilyPlan(); });
-  unsubBabies?.(); unsubBabies = store.subscribeBabies((bs) => { babies = bs; renderBabySwitch(); renderHeaderName(); });
+  unsubBabies?.(); unsubBabies = store.subscribeBabies((bs) => { babies = bs; renderBabySwitch(); renderHeaderName(); renderBabyList(); loadBabyInfos(); });
   openBaby();
 }
 function renderHeaderName() { $('#baby-name').textContent = settings.babyName || t('addName'); $('#baby-name').classList.toggle('hidden', babies.length > 1); }

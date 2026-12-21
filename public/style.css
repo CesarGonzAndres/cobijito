@@ -338,3 +338,23 @@ button.dd-row:not(:disabled) { cursor: pointer; } .dd-row.sel { background: #fff
 .dd-cmp { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; padding: 5px 8px; align-items: baseline; }
 .dd-cmp span { color: var(--muted); font-size: 13px; } .dd-cmp b { text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
 .dd-cmp b.avg { color: var(--muted); font-weight: 400; }
+
+/* ---------- babies in Settings ---------- */
+.sec { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 22px 6px 8px; font-weight: 600; }
+.wide { width: 100%; margin-top: 10px; }
+.baby-list { display: flex; flex-direction: column; gap: 8px; }
+.baby-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 12px 14px; background: var(--bg2); border: 2px solid transparent; border-radius: 20px; }
+.baby-card.on { border-color: var(--gold); background: #2f356022; }
+.baby-card:active { background: var(--tile-hi); }
+.baby-av { width: 52px; height: 52px; }
+.baby-card-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.baby-card-main b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.baby-card-main small { color: var(--muted); font-size: 13px; }
+.pill { flex: none; font-size: 12px; padding: 5px 11px; border-radius: 999px; background: #ffffff12; color: var(--muted); font-weight: 600; }
+.pill.on { background: var(--gold); color: #1a1a2e; }
+#sheet .error { text-align: center; }
+/* The open menu of the child switcher is drawn by the system: give it the dark palette so names stay readable. */
+#baby-select { color-scheme: dark; background-color: var(--tile); color: var(--text); }
+#baby-select option { background: var(--tile); color: var(--text); font-size: 17px; font-weight: 600; }
+/* On wide screens the header lines up with the content column instead of hugging the window's left edge. */
+header { max-width: 560px; margin: 0 auto; box-sizing: border-box; }
