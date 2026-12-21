@@ -775,7 +775,17 @@ function onScreen() {
   });
 }
 const TAP = { sleep: onSleep, food: onFood, diaper: onDiaper, screen: onScreen };
-document.querySelectorAll('.tile').forEach((el) => el.onclick = () => TAP[el.dataset.type]());
+document.querySelectorAll('.tile').forEach((el) => el.onclick = () => { if (held) { held = false; return; } TAP[el.dataset.type](); });
+// Hold the diaper card: wet diaper logged at once (the most common one), with Undo. One thumb, no sheet, no looking.
+let held = false;
+(() => {
+  const el = document.querySelector('.tile[data-type=diaper]'); let timer, x0, y0;
+  const stop = () => clearTimeout(timer);
+  el.addEventListener('pointerdown', (e) => { held = false; x0 = e.clientX; y0 = e.clientY; stop(); timer = setTimeout(() => { held = true; act(() => addU({ type: 'diaper', kind: 'pee', start: Date.now(), end: Date.now() }), `${t('diaper')} · ${t('pee')}`); }, 600); });
+  el.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+})();
 
 // ---------- edit / add ----------
 const toLocalInput = (ts) => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
