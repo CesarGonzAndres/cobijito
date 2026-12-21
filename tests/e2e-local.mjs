@@ -42,6 +42,9 @@ ok('week summary shows "still learning" pattern card with little data', /🌱/.t
   await q.addInitScript(() => { localStorage.setItem('lang', 'es'); });
   await q.goto(url); await q.waitForTimeout(600);
   await q.click('nav [data-view=settings]'); await q.fill('#set-birth', birth); await q.dispatchEvent('#set-birth', 'change'); await q.waitForTimeout(300);
+  // Keep "night" far from the current time so the test does not depend on when it runs (a nap that starts at night gets no timer).
+  const hh = (d) => String(new Date(Date.now() + d * 3600000).getHours()).padStart(2, '0') + ':00';
+  await q.fill('#set-nfrom', hh(6)); await q.dispatchEvent('#set-nfrom', 'change'); await q.fill('#set-nto', hh(8)); await q.dispatchEvent('#set-nto', 'change'); await q.waitForTimeout(300);
   const cards = await q.locator('#alerts-list .alert-card').count();
   ok('three alert cards in Settings', cards === 3);
   ok('only the nap alert is on by default', (await q.locator('#alerts-list .alert-card input[data-f=on]:checked').count()) === 1 && await q.isChecked('.alert-card[data-key=nap] input[data-f=on]'));
