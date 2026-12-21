@@ -51,8 +51,8 @@ ok('week summary shows "still learning" pattern card with little data', /🌱/.t
   ok('reference table lists 7 age bands with sources', (await q.locator('#refs-body tbody tr').count()) === 7 && (await q.locator('#refs-body .src a').count()) >= 4);
   ok('her current age band is highlighted', (await q.locator('#refs-body tr.me').count()) === 1);
   await q.click('nav [data-view=home]'); await q.click('[data-type=sleep]'); await q.click('[data-m="0"]'); await q.waitForTimeout(500);
-  const line = await q.textContent('#nap');
-  ok('nap running shows the countdown (age typical 1h 30m)', /Despertar sugerido/.test(line) && /faltan/.test(line) && /según su edad/.test(line));
+  const line = await q.textContent('#napcard');
+  ok('nap running shows the countdown (age typical 1h 30m)', /Despertar sugerido/.test(line) && /faltan/.test(line) && /según su edad/.test(line) && await q.isHidden('#nap'));
   await q.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/home-timer.png' : '/tmp/home-timer.png' });
   await q.click('[data-type=sleep]'); await q.waitForTimeout(300);
   ok('sleep sheet shows the countdown too', /faltan/.test(await q.textContent('#st-nap')));
@@ -61,10 +61,10 @@ ok('week summary shows "still learning" pattern card with little data', /🌱/.t
   await q.selectOption('.alert-card[data-key=nap] select[data-f=mode]', 'custom'); await q.waitForTimeout(200);
   await q.fill('.alert-card[data-key=nap] input[data-f=minutes]', '20'); await q.dispatchEvent('.alert-card[data-key=nap] input[data-f=minutes]', 'change'); await q.waitForTimeout(300);
   await q.click('nav [data-view=home]'); await q.waitForTimeout(300);
-  ok('custom 20 min makes the timer say it is due only after 20 min, and shows the fixed source', /fijo/.test(await q.textContent('#nap')));
+  ok('fixed minutes show the fixed source', /fijo/.test(await q.textContent('#napcard')));
   await q.click('nav [data-view=settings]'); await q.uncheck('.alert-card[data-key=nap] input[data-f=on]'); await q.waitForTimeout(300);
   await q.click('nav [data-view=home]'); await q.waitForTimeout(300);
-  ok('turning the nap alert off hides the countdown', await q.isHidden('#nap'));
+  ok('turning the nap alert off hides the countdown', await q.isHidden('#napcard'));
   await q.click('nav [data-view=settings]'); await q.evaluate(() => { document.querySelector('#view-settings .refs').open = true; }); await q.waitForTimeout(200);
   await q.locator('#alerts-list').scrollIntoViewIfNeeded();
   await q.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/settings-alerts.png' : '/tmp/settings-alerts.png', fullPage: true });

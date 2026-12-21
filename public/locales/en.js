@@ -129,4 +129,8 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     refsMore: 'Sleep includes naps. Feeding intervals are for breast milk or formula; with solids and after the first year they vary a lot.',
     refsSources: 'Sources',
     alertAuto_m: 'Automatic (his pattern or his age)', napBy_pattern_m: ' · from his pattern', napBy_age_m: ' · from his age',
+    napWakeAt: 'Suggested wake-up',
+    napLeftShort: '{in} left',
+    napDoneLine: '{d} of nap so far',
+    napGentle: 'You can wake gently',
 };

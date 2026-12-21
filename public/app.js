@@ -102,13 +102,25 @@ function napTimer() {
 const napLine = (n, now = Date.now()) => now < n.due
   ? t('napTimerLeft', { a: clock(n.due), in: dur(n.due - now) }) + t('napBy_' + n.source)
   : t('napTimerDone', { d: dur(now - (n.due - n.ms)) }) + t('napBy_' + n.source);
+// Nap countdown card: a ring that fills as the nap goes on, the suggested wake-up time, and how long is left.
+const RING = 2 * Math.PI * 27;
+function napCardHtml(n, now) {
+  const late = now >= n.due, frac = Math.min(1, Math.max(0, (now - (n.due - n.ms)) / n.ms));
+  const by = t('napBy_' + n.source).replace(/^ · /, '');
+  return `<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="ring-bg"/><circle cx="32" cy="32" r="27" class="ring-fg" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${((1 - frac) * RING).toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
+    <div class="nc-text"><small class="nc-label">${esc(late ? t('napGentle') : t('napWakeAt'))}</small>
+      <b class="nc-big">${esc(late ? t('napDoneLine', { d: dur(now - (n.due - n.ms)) }) : clock(n.due))}</b>
+      <small class="nc-sub">${esc(late ? clock(n.due) + ' · ' + by : t('napLeftShort', { in: dur(n.due - now) }) + ' · ' + by)}</small></div>`;
+}
 function renderNap() {
-  const el = $('#nap'), tile = document.querySelector('[data-type=sleep]');
+  const el = $('#nap'), tile = document.querySelector('[data-type=sleep]'), card = $('#napcard');
   tile.classList.remove('due');
   const timer = running('sleep') ? napTimer() : null;
+  card.classList.toggle('hidden', !timer);
   if (timer) { // a nap is running: countdown to the suggested wake-up
-    const late = Date.now() >= timer.due;
-    el.className = 'nap' + (late ? ' due' : ''); el.textContent = napLine(timer);
+    const now = Date.now(), late = now >= timer.due;
+    el.classList.add('hidden');
+    card.className = 'napcard' + (late ? ' due' : ''); card.innerHTML = napCardHtml(timer, now);
     if (late) tile.classList.add('due');
     return;
   }

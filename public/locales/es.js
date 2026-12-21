@@ -127,4 +127,8 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     refsNote: 'Son guías generales de fuentes de salud, no reglas ni un diagnóstico: cada bebé es distinto. Las duraciones de una siesta son aproximadas, calculadas a partir de los rangos y totales diarios que dan las fuentes. Ante dudas, consulten con su pediatra.',
     refsMore: 'El sueño incluye siestas. El intervalo entre comidas es de leche materna o fórmula; con sólidos y a partir del año varía mucho.',
     refsSources: 'Fuentes',
+    napWakeAt: 'Despertar sugerido',
+    napLeftShort: 'faltan {in}',
+    napDoneLine: 'Ya van {d} de siesta',
+    napGentle: 'Pueden despertar con calma',
 };

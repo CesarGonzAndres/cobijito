@@ -126,4 +126,8 @@ export default {
     refsNote: 'São guias gerais de fontes de saúde, não regras nem diagnóstico: cada bebê é diferente. A duração de uma soneca é aproximada, calculada a partir das faixas e totais diários das fontes. Na dúvida, falem com o pediatra.',
     refsMore: 'O sono inclui sonecas. O intervalo entre mamadas vale para leite materno ou fórmula; com sólidos e depois de 1 ano varia muito.',
     refsSources: 'Fontes',
+    napWakeAt: 'Acordar sugerido',
+    napLeftShort: 'faltam {in}',
+    napDoneLine: 'Já são {d} de soneca',
+    napGentle: 'Podem acordar com calma',
 };
