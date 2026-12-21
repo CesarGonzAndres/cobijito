@@ -1,4 +1,4 @@
-# Nidito: seguridad y privacidad (revisión previa al lanzamiento, 19-dic-2026)
+# Cobijito: seguridad y privacidad (revisión previa al lanzamiento, 19-dic-2026)
 
 ## Mapa de datos
 | Dato | Dónde | Quién lo ve | Se borra |

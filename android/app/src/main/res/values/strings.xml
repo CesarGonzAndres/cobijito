@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nidito</string>
-    <string name="title_activity_main">Nidito</string>
-    <string name="package_name">app.nidito</string>
-    <string name="custom_url_scheme">app.nidito</string>
+    <string name="app_name">Cobijito</string>
+    <string name="title_activity_main">Cobijito</string>
+    <string name="package_name">app.cobijito</string>
+    <string name="custom_url_scheme">app.cobijito</string>
     <string name="w_sleep">Sueño / Sleep</string>
     <string name="w_food">Comida / Food</string>
     <string name="w_diaper">Pañal / Diaper</string>

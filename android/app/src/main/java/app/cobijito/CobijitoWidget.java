@@ -1,4 +1,4 @@
-package app.nidito;
+package app.cobijito;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -11,8 +11,8 @@ import java.util.Date;
 import org.json.JSONObject;
 
 /** Home-screen widget: the child's name and the clock time of the last sleep, feed and diaper. Tapping it opens the app. */
-public class NiditoWidget extends AppWidgetProvider {
-    static final String PREFS = "nidito_widget";
+public class CobijitoWidget extends AppWidgetProvider {
+    static final String PREFS = "cobijito_widget";
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) { draw(ctx, mgr, ids); }
@@ -23,11 +23,11 @@ public class NiditoWidget extends AppWidgetProvider {
 
     static void draw(Context ctx, AppWidgetManager mgr, int[] ids) {
         String raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}");
-        String name = "Nidito", sleep = "–", food = "–", diaper = "–";
+        String name = "Cobijito", sleep = "–", food = "–", diaper = "–";
         try {
             JSONObject o = new JSONObject(raw);
-            name = o.optString("name", "Nidito");
-            if (name.isEmpty()) name = "Nidito";
+            name = o.optString("name", "Cobijito");
+            if (name.isEmpty()) name = "Cobijito";
             long sleepAt = o.optLong("sleepAt", 0);
             sleep = (o.optBoolean("sleeping", false) ? "☾ " : "☀ ") + clock(ctx, sleepAt);
             food = clock(ctx, o.optLong("food", 0));
@@ -36,7 +36,7 @@ public class NiditoWidget extends AppWidgetProvider {
         Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         PendingIntent open = PendingIntent.getActivity(ctx, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         for (int id : ids) {
-            RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_nidito);
+            RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_cobijito);
             v.setTextViewText(R.id.w_name, name);
             v.setTextViewText(R.id.w_sleep, sleep);
             v.setTextViewText(R.id.w_food, food);

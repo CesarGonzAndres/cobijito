@@ -26,9 +26,9 @@
 
         </activity>
 
-        <receiver android:name=".NiditoWidget" android:exported="false">
+        <receiver android:name=".CobijitoWidget" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/nidito_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cobijito_widget_info" />
         </receiver>
 
         <provider

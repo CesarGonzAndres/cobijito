@@ -3,7 +3,7 @@
     android:minWidth="250dp"
     android:minHeight="90dp"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_nidito"
+    android:initialLayout="@layout/widget_cobijito"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_description" />

@@ -1,4 +1,4 @@
-# Nidito: pasos para publicar en Google Play y App Store
+# Cobijito: pasos para publicar en Google Play y App Store
 
 > El flujo de versiones por etiqueta (pruebas, firma, subida y aprobación) está en [`docs/releases.md`](releases.md); aquí quedan las cuentas y claves que lo alimentan.
 
@@ -9,8 +9,8 @@ La app (`public/`) se empaqueta con Capacitor: `android/` e `ios/` son los proye
 1. **Google Play Console** (US$25, una vez): https://play.google.com/console . Cuenta personal nueva = prueba cerrada con 12 testers durante 14 días antes de producción.
 2. **Apple Developer Program** (US$99/año): https://developer.apple.com/programs/ .
 3. En **Firebase** (proyecto baby-tracker-fcf81) agregar dos apps:
-   - Android, paquete `app.nidito`, con las huellas SHA-1 y SHA-256 de la firma. Descargar `google-services.json`.
-   - iOS, bundle id `app.nidito`. Descargar `GoogleService-Info.plist`.
+   - Android, paquete `app.cobijito`, con las huellas SHA-1 y SHA-256 de la firma. Descargar `google-services.json`.
+   - iOS, bundle id `app.cobijito`. Descargar `GoogleService-Info.plist`.
    - En Authentication activar el proveedor **Apple** además de Google.
 4. En GitHub, repo > Settings > Secrets > Actions, guardar:
    - `GOOGLE_SERVICES_JSON` (contenido del archivo), `GOOGLE_SERVICE_INFO_PLIST`.
@@ -18,7 +18,7 @@ La app (`public/`) se empaqueta con Capacitor: `android/` e `ios/` son los proye
 5. iOS: certificados y perfiles de aprovisionamiento desde la cuenta de Apple, y llave de App Store Connect API para subir a TestFlight (se agrega al workflow cuando existan).
 
 ## Qué ya funciona sin nada de lo anterior
-- Cada PR compila un **APK de prueba** (artefacto `nidito-debug-apk`) que se puede instalar en un Android para probar.
+- Cada PR compila un **APK de prueba** (artefacto `cobijito-debug-apk`) que se puede instalar en un Android para probar.
 - iOS compila para simulador sin firmar, solo para detectar errores.
 
 ## Pendientes conocidos

@@ -1,7 +1,7 @@
-# Nidito: manual de operación
+# Cobijito: manual de operación
 
 ## Antes de abrir al público (una vez)
-1. **Proyecto de pruebas separado** (por ejemplo `nidito-staging`): pruebas de compra, reglas nuevas y la política CSP se prueban allí primero.
+1. **Proyecto de pruebas separado** (por ejemplo `cobijito-staging`): pruebas de compra, reglas nuevas y la política CSP se prueban allí primero.
 2. **Plan Blaze con presupuesto**: Google Cloud > Facturación > Presupuestos y alertas. Alertas al 50%, 90% y 100% de, por ejemplo, US$20 al mes. Un presupuesto solo avisa, no corta el gasto: si llega al 100%, activar el interruptor `readOnly` (abajo) mientras se investiga.
 3. **Copias de seguridad de Firestore**:
    - Recuperación a un punto en el tiempo (7 días): `gcloud firestore databases update --database='(default)' --enable-pitr`
