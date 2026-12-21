@@ -5,6 +5,7 @@ import { appConfig } from './app-config.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
+import { pattern } from './pattern.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
@@ -96,6 +97,8 @@ function renderNap() {
   if (now < n.from) msg = t('napSoon', { a: clock(n.from), b: clock(n.to), in: dur(n.from - now) });
   else if (now <= n.to) { msg = t('napNow', { b: clock(n.to) }); cls = 'due'; }
   else { msg = t('napLate', { t: dur(now - n.to) }); cls = 'late'; }
+  const pw = pattern(events, now, nightOf(settings)).wakeMs;
+  if (pw) msg += ' · ' + t('patHome', { t: dur(pw) });
   el.className = 'nap ' + cls; el.textContent = msg;
   if (cls) document.querySelector('[data-type=sleep]').classList.add('due');
 }
@@ -434,6 +437,22 @@ function dayStrip(day) {
   return `<div class="tl">${h}</div>`;
 }
 const addDaysTs = (ts, n) => { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); };
+// "Su patrón": typical values from her own log, next to the age reference. Shows a "still learning" note until there is enough data.
+function patternCard() {
+  const p = pattern(events, Date.now(), nightOf(settings));
+  const hhmm = (m) => clock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime());
+  if (!p.ready) return `<section class="card"><h3>🌱 ${t('patTitle')}</h3><p class="muted">${esc(t('patLearning', { n: p.cycles, m: p.needed }))}</p></section>`;
+  const r = wakeRange();
+  const rows = [[t('patWake'), hm(p.wakeMs), r ? `<small class="d">${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}</small>` : '']];
+  if (p.napMin != null) rows.push([t('patNap'), hhmm(p.napMin), '']);
+  if (p.bedMin != null) rows.push([t('patBed'), hhmm(p.bedMin), '']);
+  if (p.bottles) {
+    if (p.bottles.ml) rows.push([t('patBottleMl'), vol(p.bottles.ml), '']);
+    rows.push([t('patBottlesDay'), num(p.bottles.perDay), ''], [t('patFirstFeed'), hhmm(p.bottles.firstMin), '']);
+  }
+  if (p.diapers) rows.push([t('patDiapers'), num(p.diapers.perDay), '']);
+  return `<section class="card"><h3>🌱 ${t('patTitle')}</h3>${rows.map(([l, v, d]) => `<div class="stat"><span>${esc(l)}</span><b>${esc(v)}</b>${d || '<small></small>'}</div>`).join('')}<p class="muted small">${esc(t('patNote'))}</p></section>`;
+}
 function rhythmCard() {
   const today = startOfToday();
   const axis = `<div class="tl-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
@@ -521,7 +540,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
+  body.innerHTML = note + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep, series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '')
     + (rows.nursing ? card('♡', t('nursing'), rows.nursing) : '')

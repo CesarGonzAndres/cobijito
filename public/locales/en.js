@@ -78,4 +78,8 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     inNoPoo_m: 'No poo was logged this week. If that is a change for him, you can mention it to the pediatrician.', tapToSleep_m: 'Tap when he falls asleep', tapToWake_m: 'Tap when he wakes up', fellAsleepWhen_m: 'When did he fall asleep?', wokeUpWhen_m: 'When did he wake up?',
     verifyTitle: 'Confirm your email', verifyText: 'We sent you a confirmation link. Open it and come back here.', verifyDone: 'I confirmed it', verifyResend: 'Resend email', verifySent: 'Email sent.', verifyNot: 'It does not show as confirmed yet.', lockMaint: 'We are doing maintenance: you can only view your data for now. Try again in a while.',
     unitLabel: 'Milk unit (on this phone)',
+    patTitle: 'Her pattern', patLearning: 'Still learning her pattern: {n} of {m} awake windows logged. Keep logging and it will show up here.',
+    patWake: 'Typical awake time between naps', patWakeRef: 'Age reference: {a}–{b}', patNap: 'First nap is usually around', patBed: 'Night sleep usually starts around', patBottleMl: 'Typical formula per feed', patBottlesDay: 'Formula feeds per day (typical)', patFirstFeed: 'First feed of the day is usually around', patDiapers: 'Diapers per day (typical)',
+    patNote: 'Median of the last 14 days, so one unusual day does not change it. It only reflects what was logged, not a diagnosis.', patHome: 'Her pattern: ~{t}',
+    patTitle_m: 'His pattern', patLearning_m: 'Still learning his pattern: {n} of {m} awake windows logged. Keep logging and it will show up here.', patHome_m: 'His pattern: ~{t}',
 };

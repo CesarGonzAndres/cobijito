@@ -19,9 +19,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: echo "$GITHUB_SHA" > public/version.txt
-      - uses: actions/configure-pages@v5
+      # Test copy of the app at /staging/ pointing to the separate test Firebase project. Only when the repo variable
+      # FIREBASE_STAGING_CONFIG (the web config JSON of that project) exists; otherwise nothing changes. See docs/ambientes.md.
+      - name: Staging copy
+        env: { CFG: '${{ vars.FIREBASE_STAGING_CONFIG }}' }
+        run: |
+          if [ -n "$CFG" ]; then
+            cp -r public /tmp/staging
+            CFG="$CFG" node -e 'const c=JSON.parse(process.env.CFG); if(!c.apiKey||!c.projectId) throw new Error("FIREBASE_STAGING_CONFIG needs apiKey and projectId"); if(c.projectId==="baby-tracker-fcf81") throw new Error("staging must not use the production project"); require("fs").writeFileSync("/tmp/staging/firebase-config.js","// Generated at deploy time from FIREBASE_STAGING_CONFIG (test project).\nexport const firebaseConfig = "+JSON.stringify(c,null,2)+";\n")'
+            mv /tmp/staging public/staging
+          fi
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

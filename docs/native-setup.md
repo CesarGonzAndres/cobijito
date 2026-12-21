@@ -1,7 +1,9 @@
 # Nidito: pasos para publicar en Google Play y App Store
 
+> El flujo de versiones por etiqueta (pruebas, firma, subida y aprobación) está en [`docs/releases.md`](releases.md); aquí quedan las cuentas y claves que lo alimentan.
+
 La app (`public/`) se empaqueta con Capacitor: `android/` e `ios/` son los proyectos nativos. Los compila GitHub Actions
-(`.github/workflows/android.yml` e `ios.yml`), no hace falta Mac ni Android Studio.
+(`.github/workflows/android.yml`, `ios.yml` y, para versiones firmadas, `release.yml`), no hace falta Mac ni Android Studio.
 
 ## Lo que debe crear Cesar (yo no puedo aceptar términos ni pagar)
 1. **Google Play Console** (US$25, una vez): https://play.google.com/console . Cuenta personal nueva = prueba cerrada con 12 testers durante 14 días antes de producción.
