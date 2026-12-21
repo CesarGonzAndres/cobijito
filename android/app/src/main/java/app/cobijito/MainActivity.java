@@ -1,4 +1,4 @@
-package app.nidito;
+package app.cobijito;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

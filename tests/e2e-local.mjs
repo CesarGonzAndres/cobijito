@@ -5,7 +5,7 @@ import { cpSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-const dir = join(tmpdir(), 'nidito-e2e'); rmSync(dir, { recursive: true, force: true });
+const dir = join(tmpdir(), 'cobijito-e2e'); rmSync(dir, { recursive: true, force: true });
 cpSync(new URL('../public', import.meta.url).pathname, dir, { recursive: true });
 writeFileSync(join(dir, 'firebase-config.js'), 'export const firebaseConfig = {};\n'); // empty = local mode
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png' };
@@ -32,7 +32,7 @@ await p.click('nav [data-view=settings]');
 await p.selectOption('#set-lang', 'pt-BR'); await p.waitForTimeout(300);
 ok('Portuguese applies', (await p.textContent('#view-settings h2')) === 'Ajustes');
 const dl = p.waitForEvent('download'); await p.click('#btn-export'); const d = await dl;
-ok('CSV export downloads', d.suggestedFilename() === 'nidito.csv');
+ok('CSV export downloads', d.suggestedFilename() === 'cobijito.csv');
 await p.click('nav [data-view=summary]'); await p.click('#period [data-p=week]'); await p.waitForTimeout(300);
 ok('week summary shows "still learning" pattern card with little data', /🌱/.test(await p.textContent('#summary-body')));
 ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);

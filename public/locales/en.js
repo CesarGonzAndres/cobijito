@@ -1,7 +1,7 @@
 // en strings. Keys must match every other file in this folder (npm test checks it); `_m` = variant for a boy.
 export default {
 
-    appName: 'Nidito', loginText: 'Sign in with your Google account to view and log.', loginBtn: 'Sign in with Google', loginApple: 'Sign in with Apple',
+    appName: 'Cobijito', loginText: 'Sign in with your Google account to view and log.', loginBtn: 'Sign in with Google', loginApple: 'Sign in with Apple',
     famTitle: 'Your family', famText: 'Each family has a dad and a mom. Create the baby\'s log, or join your partner\'s with a code.', famCreate: 'Create family', famOr: '— or —',
     famCodeLabel: 'Invite code', famJoin: 'Join', badCode: 'That code does not exist. Check it.', famSection: 'Family and invite',
     famShare: 'Share', famInviteHelp: 'Anyone with this code can see and log. Share it only with your partner.',
@@ -9,7 +9,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     addBabyAsk: 'What is your other child\'s name?', planLabel: 'Plan: {p}', plan_demo: 'Demo', plan_monthly: 'Monthly', plan_annual: 'Annual', planDays: '{n} trial day(s) left', famRole: 'I am the', rolePapa: 'Dad', roleMama: 'Mom', famFull: 'That family already has a dad and a mom.', famImport: 'Import previous data', famImported: 'Data imported', famLeave: 'Leave family',
     famLeaveAsk: 'Leave the family? If you are the last person, all of the baby\'s data is deleted.', deleteAccount: 'Delete my account',
     deleteAsk: 'Delete your account? If you are the last person in the family, all of the baby\'s data is deleted. This cannot be undone.',
-    inviteText: 'Join my family in the Nidito app with this code: {c}\n{u}', privacyLink: 'Privacy policy', inviteCopied: 'Copied',
+    inviteText: 'Join my family in the Cobijito app with this code: {c}\n{u}', privacyLink: 'Privacy policy', inviteCopied: 'Copied',
     notAllowed: 'This account has no access. Ask to have your email added.',
     home: 'Home', history: 'History', settings: 'Settings', add: '+ Add',
     avSleep: 'Sleeping', avEat: 'Eating', avAwake: 'Awake', avFresh: 'Fresh diaper',
@@ -71,9 +71,9 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     consentText: 'I accept the terms and privacy policy, and that my baby\'s data is stored to show it to my family.', termsLink: 'Terms of use',
     emailPh: 'Email', passPh: 'Password (min 6)', emailLogin: 'Sign in with email', emailSignUp: 'Create account', emailReset: 'Forgot my password', resetSent: 'We emailed you a link to change your password.', needConsent: 'Tick the box to continue.', needEmail: 'Enter your email and password.',
     lockTitle: 'Read-only mode', lockDemoEnded: 'The 7-day trial is over. You can still view, export and delete everything, but you need a subscription to keep logging.', lockPlanEnded: 'Your subscription ended. You can still view, export and delete everything; renew to keep logging.', lockBtn: 'See plans', lockedToast: 'You need a subscription to log.',
-    payTitle: 'Nidito Premium', payTrial: '7 days free. Then it is charged automatically; cancel any time from your store.', payMonthly: 'Monthly', payAnnual: 'Annual', payPerMonth: 'per month', payPerYear: 'per year', paySave: 'Save 50%', payBuy: 'Start free trial', payRestore: 'Restore purchases', payManage: 'Manage subscription', payWebOnly: 'Subscriptions are bought in the Nidito app on Android or iPhone.', payRenew: 'The subscription renews automatically each period until you cancel it in your {s} account settings, where it is also billed.', payThanks: 'Done, you now have Premium', payFail: 'The purchase could not be completed', payNone: 'No plans available yet.', storeApple: 'Apple', storeGoogle: 'Google',
+    payTitle: 'Cobijito Premium', payTrial: '7 days free. Then it is charged automatically; cancel any time from your store.', payMonthly: 'Monthly', payAnnual: 'Annual', payPerMonth: 'per month', payPerYear: 'per year', paySave: 'Save 50%', payBuy: 'Start free trial', payRestore: 'Restore purchases', payManage: 'Manage subscription', payWebOnly: 'Subscriptions are bought in the Cobijito app on Android or iPhone.', payRenew: 'The subscription renews automatically each period until you cancel it in your {s} account settings, where it is also billed.', payThanks: 'Done, you now have Premium', payFail: 'The purchase could not be completed', payNone: 'No plans available yet.', storeApple: 'Apple', storeGoogle: 'Google',
     helpSection: 'Help and data', helpContact: 'Contact support', exportCsv: 'Export everything (CSV)', exportDone: 'File ready', loadMore: 'Show earlier entries', noMore: 'No more entries.',
-    updateTitle: 'A new version is available', updateText: 'Update Nidito from the store to keep using it.', sexLabel: 'Is a', sexGirl: 'Girl', sexBoy: 'Boy', plan_free: 'Free', plan_expired: 'Expired',
+    updateTitle: 'A new version is available', updateText: 'Update Cobijito from the store to keep using it.', sexLabel: 'Is a', sexGirl: 'Girl', sexBoy: 'Boy', plan_free: 'Free', plan_expired: 'Expired',
     notifyNote_m: 'Alerts when his sleep window opens, based on his age. Works while the app is open or in the background.', needBirth_m: 'Add the birth date to work out his sleep window.',
     inNoPoo_m: 'No poo was logged this week. If that is a change for him, you can mention it to the pediatrician.', tapToSleep_m: 'Tap when he falls asleep', tapToWake_m: 'Tap when he wakes up', fellAsleepWhen_m: 'When did he fall asleep?', wokeUpWhen_m: 'When did he wake up?',
     verifyTitle: 'Confirm your email', verifyText: 'We sent you a confirmation link. Open it and come back here.', verifyDone: 'I confirmed it', verifyResend: 'Resend email', verifySent: 'Email sent.', verifyNot: 'It does not show as confirmed yet.', lockMaint: 'We are doing maintenance: you can only view your data for now. Try again in a while.',

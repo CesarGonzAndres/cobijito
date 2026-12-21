@@ -985,10 +985,10 @@ $('#btn-export').onclick = async () => {
     rows.push([`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.type, e.end && e.end !== e.start ? new Date(e.end).toISOString() : '', e.type === 'screen' ? e.mins : e.end && e.end !== e.start ? Math.round((e.end - e.start) / 60000) : '', e.ml ?? '', e.side ?? '', e.kind ?? '', e.by ?? '', kids[store.babyId] || settings.babyName || '']);
   }
   const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
-  if (await native.shareText(csv, 'nidito.csv')) return; // the app has no download folder: hand the text to the share sheet
-  const file = new File([csv], 'nidito.csv', { type: 'text/csv' });
+  if (await native.shareText(csv, 'cobijito.csv')) return; // the app has no download folder: hand the text to the share sheet
+  const file = new File([csv], 'cobijito.csv', { type: 'text/csv' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'nidito.csv'; a.click(); toast(t('exportDone'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'cobijito.csv'; a.click(); toast(t('exportDone'));
 };
 if (appConfig.supportEmail) { const a = $('#link-support'); a.href = 'mailto:' + appConfig.supportEmail; a.classList.remove('hidden'); }
 $('#link-manage').href = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
