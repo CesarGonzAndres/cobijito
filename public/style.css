@@ -358,3 +358,6 @@ button.dd-row:not(:disabled) { cursor: pointer; } .dd-row.sel { background: #fff
 #baby-select option { background: var(--tile); color: var(--text); font-size: 17px; font-weight: 600; }
 /* On wide screens the header lines up with the content column instead of hugging the window's left edge. */
 header { max-width: 560px; margin: 0 auto; box-sizing: border-box; }
+/* Child switcher: let the closed select grow to the full name (the phone's menu takes its width from it) and wrap in the menu. */
+#baby-select { max-width: calc(100vw - 170px); width: auto; text-overflow: clip; }
+#baby-select option { white-space: normal; }
