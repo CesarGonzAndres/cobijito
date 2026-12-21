@@ -28,3 +28,4 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node tests/e2e-local.mjs
+          node tests/e2e-babies.mjs
