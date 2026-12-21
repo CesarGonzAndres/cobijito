@@ -81,6 +81,13 @@ for (const [label, vp, scale] of [['movil', { width: 390, height: 844 }, 2], ['e
   const dd = await p.evaluate(() => { const s = document.querySelector('#baby-select'), o = s.options[0], a = getComputedStyle(s), c = getComputedStyle(o); return { sb: a.backgroundColor, sc: a.color, ob: c.backgroundColor, oc: c.color, scheme: a.colorScheme }; });
   ok('selector text is readable on its background (closed)', contrast(dd.sb.startsWith('rgba(0, 0, 0, 0)') ? 'rgb(14,16,19)' : dd.sb, dd.sc) >= 4.5);
   ok('dropdown menu options are readable (open menu is drawn from the option colours)', contrast(dd.ob, dd.oc) >= 4.5 && dd.scheme === 'dark');
+  // the closed select (and so the phone's menu, which copies its width) must show the full name, or as much as the header allows
+  const room = vp.width - 170;
+  await go('settings'); await p.fill('#set-name', 'Mateo Andrés Fernández de la Cruz'.slice(0, 30)); await p.press('#set-name', 'Tab'); await go('home'); await p.waitForTimeout(200);
+  const w = await p.evaluate(() => { const s = document.querySelector('#baby-select'); const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; return { box: s.getBoundingClientRect().width, need: c.measureText(s.options[s.selectedIndex].text).width + 36 }; });
+  ok('selector is wide enough for the full name (or the room available)', w.box + 1 >= Math.min(w.need, room));
+  await snap('4b-nombre-largo-cabecera');
+  await go('settings'); await p.fill('#set-name', 'Mateo'); await p.press('#set-name', 'Tab'); await go('home');
   await snap('4-cabecera');
   // ---- CSV ----
   await go('settings'); const dl = p.waitForEvent('download'); await p.click('#btn-export'); const d = await dl;
