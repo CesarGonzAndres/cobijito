@@ -1,5 +1,5 @@
 // Network-first for app files so updates show up right away; cache as offline fallback.
-const CACHE = 'bt-v1';
+const CACHE = 'bt-v2';
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
