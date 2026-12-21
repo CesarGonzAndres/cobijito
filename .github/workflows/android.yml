@@ -1,6 +1,6 @@
 name: Android build
 # Debug APK (installable for testing) on PRs touching app/native files, and manual runs.
-# Signed release AAB (the file Google Play wants) is a separate job: manual run on main only, so PR code never sees secrets.
+# The signed release AAB is built only from a version tag by release.yml, so PR code never sees secrets.
 on:
   pull_request:
     paths: ['public/**', 'android/**', 'package.json', 'capacitor.config.json', 'package-lock.json', '.github/workflows/android.yml']
@@ -23,29 +23,3 @@ jobs:
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v7
         with: { name: nidito-debug-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
-  release:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
-        with: { node-version: 24 }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21 }
-      - run: npm ci
-      - run: npx cap sync android
-      - name: Firebase config
-        env: { GSJ: '${{ secrets.GOOGLE_SERVICES_JSON }}' }
-        run: test -n "$GSJ" || { echo "GOOGLE_SERVICES_JSON is required" >&2; exit 1; }; echo "$GSJ" > android/app/google-services.json
-      - name: Release AAB (signed)
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ORG_GRADLE_PROJECT_android.injected.signing.store.password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ORG_GRADLE_PROJECT_android.injected.signing.key.alias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ORG_GRADLE_PROJECT_android.injected.signing.key.password: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        working-directory: android
-        run: |
-          echo "$KS_B64" | base64 -d > app/release.keystore
-          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$PWD/app/release.keystore
-      - uses: actions/upload-artifact@v7
-        with: { name: nidito-release-aab, path: android/app/build/outputs/bundle/release/app-release.aab }
