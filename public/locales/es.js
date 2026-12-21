@@ -16,7 +16,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     sleep: 'Sueño', sleeping: 'Durmiendo', nursing: 'Pecho', pump: 'Extracción', nursingNow: 'Dando pecho', bottle: 'Fórmula', food: 'Comida', diaper: 'Pañal',
     countsHint: 'Los números son el total de hoy.',
     awakeFor: 'Despierta hace', asleepFor: 'Durmiendo hace', noData: 'Toca una tarjeta para anotar',
-    lastSlept: 'Última siesta {d}', ago: 'hace {t}', justNow: 'recién', never: 'sin registros',
+    lastSlept: 'Última siesta {d}', ago: 'hace {t}', justNow: 'recién', never: 'sin registros', mlToday: '{v} hoy', lastPoo: 'última caca {t}',
     left: 'Izquierdo', right: 'Derecho', L: 'Izq', R: 'Der', nextSide: 'Siguiente: {s}',
     pee: 'Pipí', poo: 'Caca', both: 'Ambos',
     startSleep: 'Empezar a dormir', stopSleep: 'Despertó', startNursing: 'Empezar', switchSide: 'Cambiar a {s}', stop: 'Terminar',

@@ -95,5 +95,25 @@ await p.context().setOffline(true); await p.reload(); await p.waitForTimeout(800
 ok('works with no connection (data is on the phone)', await p.isVisible('#app'));
 await p.context().setOffline(false);
 
+// 9) glanceable home: "how long ago" is the big number, last poo and today's ml are visible, running feed shows its time
+{
+  const { page: q, problems: pr } = await phone(b, { shots });
+  await q.goto(srv.url);
+  await q.evaluate(() => { const H = 3600e3, n = Date.now(), ev = [
+    { type: 'diaper', kind: 'poo', start: n - 6 * H, end: n - 6 * H }, { type: 'diaper', kind: 'pee', start: n - 1 * H, end: n - 1 * H },
+    { type: 'bottle', ml: 90, start: n - 0.5 * H, end: n - 0.5 * H }, { type: 'bottle', ml: 120, start: n - 0.2 * H, end: n - 0.2 * H }]
+    .sort((x, y) => y.start - x.start).map((e, i) => ({ id: 'e' + i, ...e }));
+    localStorage.setItem('bt-events', JSON.stringify(ev)); });
+  await q.reload(); await q.waitForTimeout(700);
+  ok('diaper tile: big text is how long ago', /1h|hace|ago/i.test(await text(q, '#diaper-time')), await text(q, '#diaper-time'));
+  ok('diaper tile: last poo is shown even though the last diaper was pee', /caca|poo/i.test(await text(q, '#diaper-sub')), await text(q, '#diaper-sub'));
+  ok('food tile: total ml of today', /210/.test(await text(q, '#food-sub')), await text(q, '#food-sub'));
+  await q.tap('.tile[data-type=food]'); await q.tap('[data-tab=nursing]'); await q.tap('[data-side="R"]'); await q.waitForTimeout(400);
+  ok('breastfeeding in progress: the tile itself shows the running time', /<1m|\d+m/.test(await text(q, '#food-time')) && /Derecho|Right|Direito/.test(await text(q, '#food-sub')), await text(q, '#food-time') + ' / ' + await text(q, '#food-sub'));
+  await q.screenshot({ path: shots ? `${shots}/j9-glance.png` : undefined }).catch(() => {});
+  ok('no errors on glance home', real(pr).length === 0, real(pr).join(' | '));
+  await q.context().close();
+}
+
 ok('no errors during the whole journey', real(problems).length === 0, real(problems).join(' | '));
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);

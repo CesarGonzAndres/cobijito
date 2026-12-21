@@ -184,12 +184,15 @@ function renderHome() {
   const food = [ofType('nursing')[0], ofType('bottle')[0], ofType('pump')[0]].filter(Boolean).sort((x, y) => y.start - x.start)[0];
   document.querySelector('[data-type=food]').classList.toggle('active', !!nRun);
   $('#food-title').textContent = nRun ? t('nursingNow') : t('food');
-  $('#food-time').textContent = nRun ? t('since', { t: clock(nRun.start) }) : food ? clock(food.start) : '';
-  $('#food-sub').textContent = nRun ? `${sideName(nRun.side)} · ${dur(now - nRun.start)}` : food ? `${ago(food.end ?? food.start)} · ${foodLabel(food)}` : t('never');
+  // "how long ago" is the big number (that is what a parent asks at 3am); the clock time goes small underneath
+  const mlToday = [...ofType('bottle'), ...ofType('pump')].filter((e) => e.start >= startOfToday()).reduce((a, e) => a + (e.ml || 0), 0);
+  $('#food-time').textContent = nRun ? dur(now - nRun.start) : food ? ago(food.end ?? food.start) : '';
+  $('#food-sub').textContent = nRun ? `${sideName(nRun.side)} · ${t('since', { t: clock(nRun.start) })}` : food ? [clock(food.start), foodLabel(food), mlToday ? t('mlToday', { v: vol(mlToday) }) : ''].filter(Boolean).join(' · ') : t('never');
 
   const d = ofType('diaper')[0];
-  $('#diaper-time').textContent = d ? clock(d.start) : '';
-  $('#diaper-sub').textContent = d ? `${ago(d.start)} · ${t(d.kind)}` : t('never');
+  const poo = ofType('diaper').find((e) => e.kind !== 'pee');
+  $('#diaper-time').textContent = d ? ago(d.start) : '';
+  $('#diaper-sub').textContent = d ? [clock(d.start), t(d.kind), poo && poo !== d ? t('lastPoo', { t: ago(poo.start) }) : ''].filter(Boolean).join(' · ') : t('never');
 
   $('#tile-screen').classList.toggle('hidden', !settings.screenTime);
   if (settings.screenTime) {
