@@ -98,6 +98,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     alertNapHelp: 'A countdown when a daytime nap starts.',
     alertSleepWindow: 'Time to sleep',
     alertSleepWindowHelp: 'When the sleep window opens after waking up.',
+    alertBed: 'Night bedtime', alertBedHelp: 'A reminder at her usual bedtime, from the last days.', alertBedHelp_m: 'A reminder at his usual bedtime, from the last days.', alertBedLearning: 'Still learning the time', alertBedTitle: '{n}: bedtime is coming', alertBedBody: 'Usually goes to bed around {b}.',
     alertFeed: 'Feeding',
     alertFeedHelp: 'When the usual time since the last feed has passed.',
     alertNow: 'Now: {v}',
