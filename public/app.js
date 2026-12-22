@@ -7,6 +7,8 @@ import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats.js';
 import { pattern } from './pattern.js';
+import { upcoming } from './rhythm.js';
+import { dayClockSvg } from './dayclock.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
@@ -97,8 +99,8 @@ const legacyNotify = () => ({ sleepWindow: localStorage.getItem('notify') === '1
 const alertConfig = (key) => alertCfg(settings, key, legacyNotify());
 function currentAlerts() {
   const now = Date.now(), night = nightOf(settings);
-  const napMs = pattern(events, now, night).napMs;
-  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, night, legacy: legacyNotify() });
+  const { napMs, wakeMs, feedMs } = pattern(events, now, night);
+  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, wakeMs, feedMs, night, legacy: legacyNotify() });
 }
 // The running nap's timer, or null when it is a night sleep or the nap alert is off.
 function napTimer() {
@@ -148,8 +150,8 @@ const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003 }; // 7001 kept: it 
 function alertText(a) {
   const n = settings.babyName || t('appName');
   if (a.key === 'nap') return [t('alertNapTitle', { n }), t('alertNapBody', { d: dur(a.at - (a.due - a.ms)) })];
-  if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.at - a.since) })];
-  return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) })];
+  if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.due - a.since) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
+  return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
 }
 let alertTimers = [];
 async function showAlert(a) {
@@ -267,12 +269,26 @@ function renderHome() {
   $('#baby-age').textContent = ageLabel(ageDays());
   renderAvatar($('#avatar'), events, t, undefined, settings.sex);
   renderNap();
+  renderDayClock(now);
   renderSleepToday();
   renderDaily();
   renderRecent();
   const dim = settings.dimNight !== false && isNightNow(settings);
   document.body.classList.toggle('night', dim);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dim ? '#090b14' : '#0e1013');
+}
+
+// Round day clock + chips with the next probable feed / nap / bedtime, all from her own pattern.
+const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon' };
+function renderDayClock(now) {
+  const night = nightOf(settings), pat = pattern(events, now, night), preds = upcoming(events, now, night, pat);
+  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, settings.sex].join('|');
+  const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
+  const label = (k) => t('dc_' + k);
+  $('#dayclock-svg').innerHTML = dayClockSvg({ events, now, night, preds, icon, label });
+  $('#dayclock-next').innerHTML = preds.length
+    ? preds.map((p) => `<span class="dc-chip k-${p.kind}${p.late ? ' late' : ''}">${icon(CLOCK_ICON[p.kind], 16)}<b>${esc(label(p.kind))}</b><i>${p.late ? esc(t('dcNow')) : '~' + clock(p.at)}</i></span>`).join('')
+    : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
 // Home card: sleep so far today, with the naps counted separately.
@@ -1085,6 +1101,9 @@ function alertCurrentValue(key) {
   const c = alertConfig(key), d = ageDays();
   if (c.mode === 'custom') return `${c.minutes} min${t('napBy_custom')}`;
   if (key === 'nap') { const tg = napTarget(c, d, pattern(events, Date.now(), nightOf(settings)).napMs); return dur(tg.ms) + t(SRC_KEY[tg.source]); }
+  const pt = pattern(events, Date.now(), nightOf(settings));
+  if (key === 'sleepWindow' && pt.wakeMs) return dur(pt.wakeMs) + t('napBy_pattern');
+  if (key === 'feed' && pt.feedMs) return dur(pt.feedMs) + t('napBy_pattern');
   if (key === 'sleepWindow') { const r = refWake(d); return r ? `${dur(r.min)}–${dur(r.max)}${t('napBy_age')}` : t('needBirth'); }
   const r = feedRef(d);
   return r ? `${dur(r.max)}${t('napBy_age')}` : d == null ? t('needBirth') : t('alertNoRef');

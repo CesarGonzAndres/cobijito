@@ -50,10 +50,19 @@ export function pattern(events, now, night = { from: 19 * 60, to: 7 * 60 }) {
   const diaperDays = days.map((d) => diapers.filter((x) => inDay(x, d)).length);
   const firstFeeds = withBottle.map((x) => minOfDay(x.sort((a, b) => a.start - b.start)[0].start));
 
+  // Gap between feeds (start to start) while she is awake in daytime: night feeds are spaced differently and would skew it.
+  const feeds = events.filter((e) => (e.type === 'nursing' || e.type === 'bottle') && e.start >= from - 2 * HOUR).sort((a, b) => a.start - b.start);
+  const feedGaps = [];
+  for (let i = 0; i + 1 < feeds.length; i++) {
+    const g = feeds[i + 1].start - feeds[i].start;
+    if (feeds[i + 1].start >= from && g >= 20 * MIN && g < 8 * HOUR && !isNight(feeds[i + 1])) feedGaps.push(g);
+  }
+
   const ready = wakes.length >= MIN_CYCLES;
   return {
     cycles: wakes.length, needed: MIN_CYCLES, ready,
     wakeMs: ready ? median(wakes) : null,
+    feedMs: feedGaps.length >= MIN_CYCLES ? median(feedGaps) : null, // typical time between daytime feeds
     napMs: naps.length >= MIN_NAPS ? median(naps.map((n) => n.end - n.start)) : null, // typical nap length; needs fewer samples than the rest
     napMin: ready && firstNaps.length >= 3 ? clockMedian(firstNaps) : null,
     bedMin: ready && bed.length >= 3 ? clockMedian(bed, 12 * 60) : null,

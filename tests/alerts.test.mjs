@@ -7,10 +7,10 @@ const night = { from: 19 * 60, to: 7 * 60 };
 const day0 = new Date(2026, 11, 20, 0, 0, 0, 0).getTime();
 const at = (d, h, m = 0) => day0 + d * 86400000 + h * H + m * M;
 
-// Defaults: only the nap timer is on.
+// Defaults: all three are on, but sleepWindow and feed stay quiet until her own pattern is known (checked below).
 assert.equal(cfg({}, 'nap').on, true);
-assert.equal(cfg({}, 'sleepWindow').on, false);
-assert.equal(cfg({}, 'feed').on, false);
+assert.equal(cfg({}, 'sleepWindow').on, true);
+assert.equal(cfg({}, 'feed').on, true);
 // A phone that had the old per-device sleep alert on keeps it, but a family choice wins.
 assert.equal(cfg({}, 'sleepWindow', { sleepWindow: true }).on, true);
 assert.equal(cfg({ alerts: { sleepWindow: { on: false } } }, 'sleepWindow', { sleepWindow: true }).on, false);
@@ -66,4 +66,20 @@ const naps = [];
 for (let d = -6; d < 0; d++) naps.push({ id: 'n' + d, type: 'sleep', start: at(d, 13), end: at(d, 14, 10) });
 assert.equal(pattern(naps.slice(0, 4), at(0, 12), night).napMs, null);
 assert.equal(pattern(naps, at(0, 12), night).napMs, 70 * M);
+
+// Her own pattern drives the feed and sleep-window alerts, with no setting needed.
+ev = [{ id: 1, type: 'bottle', start: at(0, 9), end: at(0, 9), ml: 120 }];
+a = computeAlerts({ ...base, events: ev, settings: {}, feedMs: 150 * M });
+assert.equal(a.length, 1); assert.equal(a[0].due, at(0, 11, 30)); assert.equal(a[0].source, 'pattern');
+assert.equal(computeAlerts({ ...base, events: ev, settings: {} }).length, 0); // age numbers alone do not nag
+assert.equal(computeAlerts({ ...base, events: ev, settings: { alerts: { feed: { on: false } } }, feedMs: 150 * M }).length, 0);
+ev = [{ id: 1, type: 'sleep', start: at(0, 9), end: at(0, 10) }];
+a = computeAlerts({ ...base, events: ev, settings: { alerts: { sleepWindow: { margin: 10 } } }, wakeMs: 170 * M });
+assert.equal(a[0].due, at(0, 12, 50)); assert.equal(a[0].at, at(0, 12, 40)); assert.equal(a[0].source, 'pattern');
+
+// "Su patrón" also learns the gap between daytime feeds (>= 10 gaps).
+const feedsEv = [];
+for (let d = -4; d < 0; d++) for (const h of [7, 10, 13, 16, 19]) feedsEv.push({ id: `f${d}${h}`, type: 'bottle', start: at(d, h), ml: 120 });
+assert.equal(pattern(feedsEv, at(0, 12), night).feedMs, 3 * H);
+assert.equal(pattern(feedsEv.slice(0, 10), at(0, 12), night).feedMs, null);
 console.log('ok: alerts');
