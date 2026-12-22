@@ -63,6 +63,8 @@ function localStore() {
     async eventsBefore(ms) { return read().filter((e) => e.start < ms).sort((a, b) => b.start - a.start).slice(0, 100); },
     async leaveFamily() {}, async deleteAccount() {},
     async hasLegacy() { return false; }, async importLegacy() {},
+    async loadRewards() { return JSON.parse(localStorage.getItem('bt-rewards') || '{"days":{},"bonus":{},"owned":[]}'); },
+    async saveRewards(patch) { const v = JSON.parse(localStorage.getItem('bt-rewards') || '{"days":{},"bonus":{},"owned":[]}'); localStorage.setItem('bt-rewards', JSON.stringify({ days: { ...v.days, ...patch.days }, bonus: { ...v.bonus, ...patch.bonus }, owned: [...new Set([...v.owned, ...patch.owned])] })); },
   };
 }
 
@@ -300,6 +302,13 @@ async function firebaseStore() {
     async update(id, patch) { fire(F.updateDoc(F.doc(eventsCol(), id), patch)); },
     async remove(id) { fire(F.deleteDoc(F.doc(eventsCol(), id))); },
     subscribeSettings(cb) { return F.onSnapshot(settingsDoc(), (s) => cb(s.data() || {}), () => {}); },
+    // Puntadas live per family (not per child): families/{fid}/rewards/state. Fields only grow, so writes merge safely.
+    async loadRewards() { const d = (await F.getDoc(fam('rewards', 'state'))).data() || {}; return { days: d.days || {}, bonus: d.bonus || {}, owned: d.owned || [] }; },
+    async saveRewards(patch) {
+      const data = { days: patch.days, bonus: patch.bonus };
+      if (patch.owned?.length) data.owned = F.arrayUnion(...patch.owned);
+      await F.setDoc(fam('rewards', 'state'), data, { merge: true });
+    },
     async saveSettings(s) {
       await F.setDoc(settingsDoc(), s, { merge: true });
       if (s.babyName !== undefined) await F.setDoc(babyDoc(), { name: s.babyName }, { merge: true }); // keeps the child switcher label in step

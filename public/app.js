@@ -10,6 +10,7 @@ import { pattern } from './pattern.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
+import * as R from './rewards.js';
 import { cfg as alertCfg, computeAlerts, napTarget, MARGINS, KEYS as ALERT_KEYS } from './alerts.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
 
@@ -378,6 +379,7 @@ function render() {
   scheduleAlerts(); renderHome(); pushWidget();
   if (!$('#view-history').classList.contains('hidden')) renderHistory();
   if (!$('#view-summary').classList.contains('hidden')) renderSummary();
+  rewardsTick();
 }
 
 // ---------- summary ----------
@@ -903,6 +905,64 @@ $('#btn-add').onclick = () => {
   });
 };
 
+
+// ---------- Puntadas (coins, streak, shop) ----------
+// Hidden for families until appConfig.rewards is true. To preview: open the app with ?rewards=1 once (remembered on this device; ?rewards=0 clears it).
+if (location.search.includes('rewards=')) localStorage.setItem('rewards', location.search.includes('rewards=1') ? '1' : '0');
+const rewardsOn = () => appConfig.rewards || localStorage.getItem('rewards') === '1';
+let rw = null, rwLoading = false;
+async function rewardsTick() {
+  const nav = $('#nav-rewards'); if (!nav) return;
+  nav.classList.toggle('hidden', !rewardsOn());
+  if (!rewardsOn() || !store) return;
+  if (!rw) {
+    if (rwLoading) return; rwLoading = true;
+    try { rw = await store.loadRewards(); } catch (e) { console.error(e); rwLoading = false; return; }
+    rwLoading = false;
+  }
+  const { patch, state } = R.settle(rw, loaded());
+  if (Object.keys(patch.days).length || Object.keys(patch.bonus).length) { rw = state; store.saveRewards(patch).catch((e) => console.error(e)); }
+  if (!$('#view-rewards').classList.contains('hidden')) renderRewards();
+}
+function renderRewards() {
+  if (!rw) { rewardsTick(); return; }
+  const now = Date.now(), today = R.dayKey(now), bal = R.balance(rw);
+  const todayEvs = loaded().filter((e) => R.dayKey(e.start) === today), td = R.scoreDay(todayEvs);
+  const st = R.streakOf(rw, now, td.pts > 0);
+  const wk = R.weekStart(today); let wn = 0; const dots = [];
+  for (let i = 0; i < 7; i++) { const k = R.addDays(wk, i), on = k === today ? td.pts > 0 : (rw.days[k] || 0) > 0; if (on) wn++; dots.push([k, on]); }
+  const restUsed = (k) => !((rw.days[k] || 0) > 0) && k < today && k >= (Object.keys(rw.days).filter((x) => rw.days[x] > 0).sort()[0] || today) && (st.rest[R.weekStart(k)] || 0) <= R.REST_PER_WEEK;
+  const dow = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(getLang(), { weekday: 'narrow' }));
+  const shop = R.CATALOG.map((c) => {
+    const status = R.canBuy(rw, c.id);
+    const act = status === 'owned' ? `<a href="${c.file}" target="_blank" rel="noopener">${t('rwOpen')}</a>`
+      : status === 'soon' ? `<button disabled>${t('rwSoon')}</button>`
+        : `<button data-buy="${c.id}" ${status === 'poor' ? 'disabled' : ''}>${status === 'poor' ? t('rwPoor', { n: c.price - bal }) : t('rwBuy')}</button>`;
+    return `<div class="rw-item"><div class="ic">${c.icon}</div><div class="tx"><b>${esc(t('rs_' + c.id))}</b><small>${esc(t('rsd_' + c.id))}</small><small>🧶 ${c.price}</small></div>${act}</div>`;
+  }).join('');
+  $('#rewards-body').innerHTML = `
+    <div class="rw-hero"><div class="coin">${t('rwCoins')}</div><div class="num">🧶 ${bal}</div>
+      <div class="today">${td.pts ? t('rwToday', { n: td.pts }) : t('rwTodayZero')}</div></div>
+    <div class="rw-card"><h3>${t('rwStreakTitle')}</h3>
+      <div class="rw-streak"><b>${st.current}</b><span>${st.current ? t('rwStreakDays', { n: '' }).trim() : ''}</span><span class="muted small" style="margin-left:auto">${st.best ? t('rwStreakBest', { n: st.best }) : ''}</span></div>
+      ${st.current ? '' : `<p class="muted small">${t('rwStreakNone')}</p>`}
+      <div class="rw-dots">${dots.map(([k, on], i) => `<span class="${on ? 'on' : (restUsed(k) ? 'rest' : '')} ${k === today ? 'now' : ''}"><i></i>${dow[i]}</span>`).join('')}</div>
+      <p class="muted small">${t('rwStreakHelp')}</p></div>
+    <div class="rw-card"><h3>${t('rwDayCap', { n: td.pts, cap: R.DAY_CAP })}</h3>
+      <div class="rw-bar"><i style="width:${Math.round(td.pts / R.DAY_CAP * 100)}%"></i></div><p class="muted small">${t('rwDayHelp')}</p>
+      <h3 style="margin-top:12px">${t('rwWeek', { n: wn, goal: R.WEEK_GOAL_DAYS })}</h3>
+      <div class="rw-bar"><i style="width:${Math.min(100, Math.round(wn / R.WEEK_GOAL_DAYS * 100))}%"></i></div><p class="muted small">${t('rwWeekHelp', { goal: R.WEEK_GOAL_DAYS, b: R.WEEK_BONUS })}</p></div>
+    <div class="rw-card"><h3>${t('rwShop')}</h3>${shop}<p class="muted small">${t('rwShopHelp')}</p></div>
+    <div class="rw-card"><h3>${t('rwLeague')}</h3><p class="muted small">${t('rwLeagueText')}</p></div>`;
+  document.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => {
+    const c = R.CATALOG.find((x) => x.id === b.dataset.buy);
+    if (R.canBuy(rw, c.id) !== 'ok' || !confirm(t('rwBuyAsk', { n: c.price }))) return;
+    rw = { ...rw, owned: [...rw.owned, c.id] };
+    try { await store.saveRewards({ days: {}, bonus: {}, owned: [c.id] }); toast(t('rwBought')); } catch (e) { rw = { ...rw, owned: rw.owned.filter((x) => x !== c.id) }; console.error(e); }
+    renderRewards();
+  });
+}
+
 // ---------- navigation & settings ----------
 document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b));
@@ -910,6 +970,7 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   $(`#view-${b.dataset.view}`).classList.remove('hidden');
   if (b.dataset.view === 'history') renderHistory();
   if (b.dataset.view === 'summary') renderSummary();
+  if (b.dataset.view === 'rewards') renderRewards();
 });
 $('#set-lang').onchange = (e) => { setLang(e.target.value); render(); renderSettings(); };
 document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => { setLang(b.dataset.lang); $('#set-lang').value = getLang(); });
@@ -1186,7 +1247,7 @@ async function flushQuick() {
 }
 window.__quickNative = flushQuick;
 let unsubSet = null, unsubBabies = null, unsubPlan = null;
-function openBaby() { older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
+function openBaby() { rw = null; older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
   unsubSet?.(); unsub?.(); events = []; settings = {};
   unsubSet = store.subscribeSettings((s) => { const was = settings.sex; settings = s; setSex(s.sex); if (was !== s.sex) applyStatic(); render(); renderSettings(); });
   seenIds = null;
