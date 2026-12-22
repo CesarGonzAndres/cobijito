@@ -5,6 +5,7 @@ export const appConfig = {
   appCheckSiteKey: '6LfcxEwuAAAAAI99F5pXEoNbpm5tDXtP4O_fYRyS',               // reCAPTCHA Enterprise site key for web App Check; off while empty
   supportEmail: 'cesargonzandres@gmail.com',// shown in Settings > Help when set
   revenueCatKeys: { ios: '', android: '' }, // public SDK keys from RevenueCat; purchases stay off while empty
+  subscribeFirst: false,             // true once the store products + RevenueCat keys + webhook work: new families must subscribe (7 days free) before using the app. While false, new families get a 7-day in-app demo.
   useServerFunctions: false,         // true once the Cloud Functions in functions/ are deployed (server-side account deletion)
   storeLinks: {
     ios: 'https://apps.apple.com/account/subscriptions',
