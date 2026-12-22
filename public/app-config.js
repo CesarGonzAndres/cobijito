@@ -7,6 +7,7 @@ export const appConfig = {
   revenueCatKeys: { ios: '', android: '' }, // public SDK keys from RevenueCat; purchases stay off while empty
   subscribeFirst: false,             // true once the store products + RevenueCat keys + webhook work: new families must subscribe (7 days free) before using the app. While false, new families get a 7-day in-app demo.
   rewards: false,                    // Puntadas tab (coins, streak, shop). Off for families until it is ready; add ?rewards=1 once (or localStorage rewards=1) to preview.
+  buyCoins: false,                   // sell Puntadas packs (needs Cloud Functions deployed incl. redeemGuide, the 3 coin products in both stores and RevenueCat). Keep false until then: no buy button is shown.
   useServerFunctions: false,         // true once the Cloud Functions in functions/ are deployed (server-side account deletion)
   storeLinks: {
     ios: 'https://apps.apple.com/account/subscriptions',

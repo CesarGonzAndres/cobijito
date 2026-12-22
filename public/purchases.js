@@ -28,3 +28,10 @@ export async function buy(pkg) {
   catch (e) { if (e.userCancelled) return false; throw e; }
 }
 export const restore = () => plugin().restorePurchases();
+
+// Puntadas packs: consumable products in the RevenueCat offering named 'coins'. -> [{ id, coins, price, raw }]
+export async function coinPacks() {
+  const { all } = await plugin().getOfferings();
+  return (all?.coins?.availablePackages || []).map((p) => ({ id: p.identifier, coins: Number(/(\d+)/.exec(p.product.identifier)?.[1] || 0), price: p.product.priceString, raw: p }))
+    .filter((p) => p.coins > 0).sort((a, b) => a.coins - b.coins);
+}

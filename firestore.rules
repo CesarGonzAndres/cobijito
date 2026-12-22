@@ -87,6 +87,8 @@ service cloud.firestore {
       }
 
       // Puntadas (coins, streak days, owned guides). Every field only grows; limits keep the document small.
+      // Bought Puntadas: members can read the balance, only the server (Admin SDK) writes it.
+      match /wallet/{id} { allow read: if isMember(fid); allow write: if false; }
       match /rewards/{id} {
         allow read: if isMember(fid);
         allow create, update: if isMember(fid) && planActive(fid) && request.resource.data.keys().hasOnly(['days', 'bonus', 'owned'])

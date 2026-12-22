@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { timingSafeEqual } from 'node:crypto';
 import { planFromEvent } from './plan.js';
+import { coinEvent, planSpend, GUIDE_PRICES } from './coins.js';
 
 initializeApp();
 const db = getFirestore();
@@ -20,6 +21,16 @@ const same = (a = '', b = '') => { const x = Buffer.from(a), y = Buffer.from(b);
 // RevenueCat calls this on every purchase, renewal, cancellation and expiration. It is the ONLY thing that writes a paid plan.
 export const revenuecatWebhook = onRequest({ ...LIMITS, secrets: [webhookAuth] }, async (req, res) => {
   if (req.method !== 'POST' || !same(req.get('Authorization') || '', webhookAuth.value())) { res.status(401).send('no'); return; }
+  const coin = coinEvent(req.body?.event);
+  if (coin) { // bought Puntadas: credit (or take back on a refund) once per store transaction
+    const wallet = db.doc(`families/${coin.familyId}/wallet/paid`), tx = db.doc(`families/${coin.familyId}/walletTx/${coin.txId.replace(/\//g, '_')}`);
+    await db.runTransaction(async (t) => {
+      if ((await t.get(tx)).exists || !(await t.get(db.doc(`families/${coin.familyId}`))).exists) return;
+      const cur = (await t.get(wallet)).data()?.coins || 0;
+      t.set(wallet, { coins: cur + coin.delta, updatedAt: Date.now() }); t.set(tx, { delta: coin.delta, at: Date.now() });
+    });
+    res.status(200).send('ok'); return;
+  }
   const r = planFromEvent(req.body?.event);
   if (!r) { res.status(200).send('ignored'); return; }
   const ref = db.doc(`families/${r.familyId}`);
@@ -31,6 +42,29 @@ export const revenuecatWebhook = onRequest({ ...LIMITS, secrets: [webhookAuth] }
     tx.update(ref, patch);
   });
   res.status(200).send('ok');
+});
+
+// Redeem a guide with Puntadas. Earned coins are counted by the phone; whatever they do not cover is taken from the
+// bought-coin wallet here, atomically, and the guide is added to the family's owned list.
+export const redeemGuide = onCall({ ...LIMITS, maxInstances: 5, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const { id, fromEarned } = request.data || {};
+  const price = GUIDE_PRICES[id];
+  if (!price) throw new HttpsError('invalid-argument', 'unknown-guide');
+  const fid = (await db.doc(`users/${uid}`).get()).data()?.familyId;
+  if (!fid || !(await db.doc(`families/${fid}/members/${uid}`).get()).exists) throw new HttpsError('permission-denied', 'not-a-member');
+  const wallet = db.doc(`families/${fid}/wallet/paid`), state = db.doc(`families/${fid}/rewards/state`);
+  return db.runTransaction(async (t) => {
+    const owned = (await t.get(state)).data()?.owned || [];
+    if (owned.includes(id)) return { ok: true, already: true };
+    const paid = (await t.get(wallet)).data()?.coins || 0;
+    const plan = planSpend({ paid, price, fromEarned: Math.floor(Number(fromEarned) || 0) });
+    if (!plan.ok) throw new HttpsError('failed-precondition', plan.reason);
+    if (plan.paidPart) t.set(wallet, { coins: paid - plan.paidPart, updatedAt: Date.now() });
+    t.set(state, { owned: [...owned, id], paidSpent: { [id]: plan.paidPart } }, { merge: true });
+    return { ok: true, paidPart: plan.paidPart };
+  });
 });
 
 // Deletes the caller's account. The last person in a family takes the whole family (children, entries, invite) with them.

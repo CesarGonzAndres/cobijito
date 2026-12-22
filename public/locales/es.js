@@ -203,4 +203,9 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     "rwDuelNone": "Cuando mamá y papá registren, verán aquí su duelo semanal.",
     "rwDuelLast": "La semana pasada ganó {w} por {n}. ¡Buen equipo!",
     "rwDuelTie": "La semana pasada empataron. ¡Buen equipo!",
+    "rwPaid": "Compradas: {n}",
+    "rwPacks": "Conseguir Puntadas",
+    "rwPacksHelp": "Las Puntadas compradas no caducan, son de toda la familia y no cuentan para la racha ni el duelo.",
+    "rwPackOk": "¡Listo! Tus Puntadas llegan en unos segundos.",
+    "rwPackErr": "No se pudo completar. Inténtalo de nuevo más tarde.",
 };
