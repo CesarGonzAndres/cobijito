@@ -77,6 +77,8 @@ await chk('valid bottle event ok', assertSucceeds(setDoc(doc(A,'families/free/ba
 await chk('valid nursing running event ok (end null)', assertSucceeds(setDoc(doc(A,'families/free/babies/k/events/z2'),{type:'nursing',start:1,end:null,side:'L'})));
 await chk('settings with unknown key rejected', assertFails(setDoc(doc(A,'families/free/babies/k/meta/settings'),{babyName:'x',admin:true})));
 await chk('valid settings ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/meta/settings'),{babyName:'Ana',sex:'girl',dailyItems:['Vit D'],screenTime:true})));
+await chk('alert settings ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/meta/settings'),{alerts:{nap:{on:true,mode:'auto',minutes:90,margin:5},feed:{on:false}}})))
+await chk('alert settings with unknown alert rejected', assertFails(setDoc(doc(A,'families/free/babies/k/meta/settings'),{alerts:{evil:{on:true}}})))
 await chk('settings with 100 daily items rejected', assertFails(setDoc(doc(A,'families/free/babies/k/meta/settings'),{dailyItems:Array(100).fill('x')})));
 await chk('user doc with unknown key rejected', assertFails(setDoc(doc(A,'users/a'),{familyId:'f1',isAdmin:true})));
 await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(),'invites/OLDCODE123'),{familyId:'free',createdBy:'a',role:'papa',expiresAt:Date.now()-1000}); await setDoc(doc(ctx.firestore(),'invites/GOODCODE12'),{familyId:'free',createdBy:'a',role:'papa',expiresAt:Date.now()+100000}); });

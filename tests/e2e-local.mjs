@@ -49,5 +49,40 @@ ok('last child cannot be deleted', await p.isVisible('#do-add') && (await p.loca
 await p.click('#do-close'); await p.waitForTimeout(200);
 await p.click('nav [data-view=summary]'); await p.click('#period [data-p=week]'); await p.waitForTimeout(300);
 ok('week summary shows "still learning" pattern card with little data', /🌱/.test(await p.textContent('#summary-body')));
+// ----- nap timer + family alerts + reference table (fresh page, Spanish, baby born ~7 months ago) -----
+{
+  const q = await b.newPage({ viewport: { width: 390, height: 900 } }); const qerrs = []; q.on('pageerror', (e) => qerrs.push(e.message));
+  const birth = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
+  await q.addInitScript(() => { localStorage.setItem('lang', 'es'); });
+  await q.goto(url); await q.waitForTimeout(600);
+  await q.click('nav [data-view=settings]'); await q.fill('#set-birth', birth); await q.dispatchEvent('#set-birth', 'change'); await q.waitForTimeout(300);
+  // Keep "night" far from the current time so the test does not depend on when it runs (a nap that starts at night gets no timer).
+  const hh = (d) => String(new Date(Date.now() + d * 3600000).getHours()).padStart(2, '0') + ':00';
+  await q.fill('#set-nfrom', hh(6)); await q.dispatchEvent('#set-nfrom', 'change'); await q.fill('#set-nto', hh(8)); await q.dispatchEvent('#set-nto', 'change'); await q.waitForTimeout(300);
+  const cards = await q.locator('#alerts-list .alert-card').count();
+  ok('three alert cards in Settings', cards === 3);
+  ok('only the nap alert is on by default', (await q.locator('#alerts-list .alert-card input[data-f=on]:checked').count()) === 1 && await q.isChecked('.alert-card[data-key=nap] input[data-f=on]'));
+  ok('reference table lists 7 age bands with sources', (await q.locator('#refs-body tbody tr').count()) === 7 && (await q.locator('#refs-body .src a').count()) >= 4);
+  ok('her current age band is highlighted', (await q.locator('#refs-body tr.me').count()) === 1);
+  await q.click('nav [data-view=home]'); await q.click('[data-type=sleep]'); await q.click('[data-m="0"]'); await q.waitForTimeout(500);
+  const line = await q.textContent('#napcard');
+  ok('nap running shows the countdown (age typical 1h 30m)', /Despertar sugerido/.test(line) && /faltan/.test(line) && /según su edad/.test(line) && await q.isHidden('#nap'));
+  await q.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/home-timer.png' : '/tmp/home-timer.png' });
+  await q.click('[data-type=sleep]'); await q.waitForTimeout(300);
+  ok('sleep sheet shows the countdown too', /faltan/.test(await q.textContent('#st-nap')));
+  await q.keyboard.press('Escape'); await q.evaluate(() => document.querySelector('#sheet-backdrop').click()); await q.waitForTimeout(300);
+  await q.click('nav [data-view=settings]');
+  await q.selectOption('.alert-card[data-key=nap] select[data-f=mode]', 'custom'); await q.waitForTimeout(200);
+  await q.fill('.alert-card[data-key=nap] input[data-f=minutes]', '20'); await q.dispatchEvent('.alert-card[data-key=nap] input[data-f=minutes]', 'change'); await q.waitForTimeout(300);
+  await q.click('nav [data-view=home]'); await q.waitForTimeout(300);
+  ok('fixed minutes show the fixed source', /fijo/.test(await q.textContent('#napcard')));
+  await q.click('nav [data-view=settings]'); await q.uncheck('.alert-card[data-key=nap] input[data-f=on]'); await q.waitForTimeout(300);
+  await q.click('nav [data-view=home]'); await q.waitForTimeout(300);
+  ok('turning the nap alert off hides the countdown', await q.isHidden('#napcard'));
+  await q.click('nav [data-view=settings]'); await q.evaluate(() => { document.querySelector('#view-settings .refs').open = true; }); await q.waitForTimeout(200);
+  await q.locator('#alerts-list').scrollIntoViewIfNeeded();
+  await q.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/settings-alerts.png' : '/tmp/settings-alerts.png', fullPage: true });
+  ok('no page errors (alerts)', qerrs.length === 0); if (qerrs.length) console.log(qerrs);
+}
 ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);
 await b.close(); srv.close(); process.exit(fails ? 1 : 0);

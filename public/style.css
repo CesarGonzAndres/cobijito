@@ -343,6 +343,32 @@ button.dd-row:not(:disabled) { cursor: pointer; } .dd-row.sel { background: #fff
 .dd-cmp span { color: var(--muted); font-size: 13px; } .dd-cmp b { text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
 .dd-cmp b.avg { color: var(--muted); font-weight: 400; }
 
+.nap-line { text-align: center; margin: 4px 0 10px; font-weight: 600; }
+.alert-card { border: 1px solid #ffffff1a; border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.alert-card .check { margin: 0; font-weight: 600; }
+.alert-card .alert-opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.alert-card .alert-opts select, .alert-card .alert-opts input { flex: 1 1 130px; min-width: 0; }
+.alert-card.off .alert-opts { display: none; }
+.refs { margin: 16px 4px; }
+.refs summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.refs .tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.refs .tbl th, .refs .tbl td { padding: 6px 4px; text-align: left; border-bottom: 1px solid #ffffff14; vertical-align: top; }
+.refs .tbl tr.me td { background: #ffffff10; font-weight: 600; }
+.refs .src a { color: var(--text); }
+
+/* nap countdown card */
+.napcard { display: flex; align-items: center; gap: 16px; margin: 16px 0 0; padding: 14px 18px; text-align: left; border-radius: 20px; background: linear-gradient(135deg, #4b3fd633, #7a5cf01f); border: 2px solid #7a5cf066; }
+.napcard .ring { width: 64px; height: 64px; flex: none; }
+.napcard .ring-bg { fill: none; stroke: #ffffff1a; stroke-width: 6; }
+.napcard .ring-fg { fill: none; stroke: #a78bfa; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .6s; }
+.napcard .nc-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.napcard .nc-label { color: #c4b5fd; font-size: 13px; font-weight: 600; }
+.napcard .nc-big { font-size: 30px; line-height: 1.1; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.napcard .nc-sub { color: var(--muted); font-size: 13px; }
+.napcard.due { background: #f2c14e1f; border-color: var(--gold); }
+.napcard.due .ring-fg { stroke: var(--gold); }
+.napcard.due .nc-label { color: var(--gold); }
+.napcard.due .nc-big { font-size: 22px; }
 /* ---------- babies in Settings ---------- */
 .sec { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 22px 6px 8px; font-weight: 600; }
 .wide { width: 100%; margin-top: 10px; }

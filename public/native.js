@@ -1,4 +1,4 @@
-// Features that only exist inside the Android/iPhone app: native haptics, share sheet, nap reminders that fire even when the app is closed,
+// Features that only exist inside the Android/iPhone app: native haptics, share sheet, reminders that fire even when the app is closed,
 // and the data feed for the Android home-screen widget. Everything degrades to the web behaviour when not running natively.
 const cap = () => window.Capacitor;
 export const isNative = () => !!cap()?.isNativePlatform?.();
@@ -12,19 +12,18 @@ export async function shareText(text, title) {
   return true;
 }
 
-// ----- nap reminder: a local notification scheduled with the phone's own alarm clock, so it works with the app closed -----
-const NAP_ID = 7001;
+// ----- reminders (nap wake-up, sleep window, feed): local notifications scheduled with the phone's own alarm clock, so they work with the app closed -----
 export async function askNotifyPermission() {
   if (!isNative()) return null;
   const r = await plug('LocalNotifications').requestPermissions();
   return r.display === 'granted';
 }
-export async function scheduleNap(at, title, body) {
+export async function scheduleAlert(id, at, title, body) {
   const ln = plug('LocalNotifications');
-  await ln.cancel({ notifications: [{ id: NAP_ID }] });
-  if (at > Date.now()) await ln.schedule({ notifications: [{ id: NAP_ID, title, body, schedule: { at: new Date(at), allowWhileIdle: true } }] });
+  await ln.cancel({ notifications: [{ id }] });
+  if (at > Date.now()) await ln.schedule({ notifications: [{ id, title, body, schedule: { at: new Date(at), allowWhileIdle: true } }] });
 }
-export const cancelNap = () => plug('LocalNotifications')?.cancel?.({ notifications: [{ id: NAP_ID }] });
+export const cancelAlert = (id) => plug('LocalNotifications')?.cancel?.({ notifications: [{ id }] });
 
 // Launcher shortcuts (long-press the app icon): Android hands the chosen action to the app through the bridge plugin.
 export async function takeQuick() {
