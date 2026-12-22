@@ -5,7 +5,7 @@ import { appConfig } from './app-config.js';
 import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats.js';
 import { pattern } from './pattern.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
@@ -267,6 +267,7 @@ function renderHome() {
   $('#baby-age').textContent = ageLabel(ageDays());
   renderAvatar($('#avatar'), events, t, undefined, settings.sex);
   renderNap();
+  renderSleepToday();
   renderDaily();
   renderRecent();
   const dim = settings.dimNight !== false && isNightNow(settings);
@@ -274,6 +275,12 @@ function renderHome() {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dim ? '#090b14' : '#0e1013');
 }
 
+// Home card: sleep so far today, with the naps counted separately.
+function renderSleepToday() {
+  const s = sleepToday(events, Date.now(), nightOf(settings));
+  const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs);
+  el.innerHTML = `<div><small>${esc(t('stTotal'))}</small><b>${esc(dur(s.totalMs))}</b></div><div><small>${esc(t('stNaps'))}${s.napCount ? ` · ${s.napCount}` : ''}</small><b>${esc(dur(s.napMs))}</b></div>`;
+}
 // Last few entries of today on Home, so the day reads as a short feed.
 function renderRecent() {
   const t0 = startOfToday();
