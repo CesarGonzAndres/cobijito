@@ -61,6 +61,9 @@ function wakeWindows() {
   sleeps.forEach((s, i) => {
     if (s.end == null) return;
     const next = sleeps.slice(0, i).reverse().find((x) => x.start >= s.end); // the sleep right after this one
+    // Awake windows are a daytime idea: skip the ones that mostly fall in the night hours (night wakings).
+    const end = next ? next.start : Date.now();
+    if (end > s.end && nightOverlap(s.end, end, nightOf(settings)) * 2 >= end - s.end) return;
     out.push({ id: 'wake-' + s.id, type: 'wake', start: s.end, end: next ? next.start : null });
   });
   return out;
