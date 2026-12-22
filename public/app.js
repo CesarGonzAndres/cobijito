@@ -1047,6 +1047,20 @@ function noticePartner(evs) {
   }
   seenIds = ids;
 }
+// Quick actions: the installed web app's icon menu (manifest shortcuts, ?quick=...) and the Android launcher shortcuts both land here.
+let pendingQuick = new URLSearchParams(location.search).get('quick');
+const QUICK = {
+  'diaper-pee': () => act(() => addU({ type: 'diaper', kind: 'pee', start: Date.now(), end: Date.now() }), `${t('diaper')} · ${t('pee')}`),
+  diaper: () => onDiaper(), sleep: () => onSleep(), nursing: () => onFood('nursing'), bottle: () => onFood('bottle'),
+};
+async function flushQuick() {
+  if (native.isNative()) { const n = await native.takeQuick(); if (n) pendingQuick = n; }
+  if (!pendingQuick || $('#app').classList.contains('hidden')) return;
+  const q = pendingQuick; pendingQuick = null;
+  if (location.search.includes('quick=')) history.replaceState(null, '', location.pathname);
+  QUICK[q]?.();
+}
+window.__quickNative = flushQuick;
 let unsubSet = null, unsubBabies = null, unsubPlan = null;
 function openBaby() { older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
   unsubSet?.(); unsub?.(); events = []; settings = {};
@@ -1057,6 +1071,7 @@ function openBaby() { older = []; noMore = false; // (re)load everything for the
     if (err.code === 'permission-denied') { $('#login-error').textContent = t('notAllowed'); store.logout(); }
   });
   renderBabySwitch(); render(); renderSettings();
+  setTimeout(flushQuick, 700);
 }
 function renderBabySwitch() {
   const sel = $('#baby-select');

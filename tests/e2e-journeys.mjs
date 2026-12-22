@@ -175,5 +175,21 @@ for (const [w, h] of [[360, 740], [390, 780], [1280, 800]]) {
   await ctx.close();
 }
 
+// 13) quick actions from the icon menu (installed web app shortcuts; Android launcher shortcuts use the same entry point)
+{
+  const mf = JSON.parse(await (await fetch(srv.url + 'manifest.webmanifest')).text());
+  ok('the app declares four icon-menu shortcuts', (mf.shortcuts || []).length === 4);
+  const open = async (q) => { const { page: z, ctx, problems: pr } = await phone(b, { shots }); await z.goto(srv.url + '?quick=' + q); await z.waitForTimeout(1400); return { z, ctx, pr }; };
+  let r = await open('diaper-pee');
+  ok('shortcut "wet diaper" logs it straight away, with Undo', (await text(r.z, '#diaper-count')) === '1' && await r.z.isVisible('#undo') && await r.z.isHidden('#sheet'));
+  ok('and cleans the address bar', !(await r.z.evaluate(() => location.search)).includes('quick'));
+  await r.z.reload(); await r.z.waitForTimeout(900);
+  ok('reloading does not log it twice', (await text(r.z, '#diaper-count')) === '1'); await r.ctx.close();
+  r = await open('sleep'); ok('shortcut "sleep" opens the sleep sheet', await r.z.isVisible('#sheet [data-m="0"]')); await r.ctx.close();
+  r = await open('nursing'); ok('shortcut "breast" opens the side picker', await r.z.isVisible('#sheet [data-side="L"]')); await r.ctx.close();
+  r = await open('bottle'); ok('shortcut "bottle" opens the amounts', await r.z.isVisible('#sheet [data-ml="90"]')); await r.ctx.close();
+  r = await open('nonsense'); ok('an unknown shortcut does nothing and breaks nothing', await r.z.isHidden('#sheet') && real(r.pr).length === 0, real(r.pr).join(' | ')); await r.ctx.close();
+}
+
 ok('no errors during the whole journey', real(problems).length === 0, real(problems).join(' | '));
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);
