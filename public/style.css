@@ -485,3 +485,6 @@ header { position: relative; }
 .dc-chip b { font-weight: 600; color: var(--text); }
 .dc-chip.late { box-shadow: inset 0 0 0 1.5px var(--gold); }
 body.night .dc-hand, body.night .dc-hub { stroke: var(--text); }
+.sleeptoday { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+.sleeptoday small { display: block; color: var(--muted); font-size: 12px; }
+.sleeptoday b { font-size: 22px; font-weight: 650; }

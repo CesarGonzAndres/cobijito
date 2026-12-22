@@ -5,7 +5,7 @@ import { appConfig } from './app-config.js';
 import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats.js';
 import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
 import { dayClockSvg } from './dayclock.js';
@@ -63,6 +63,9 @@ function wakeWindows() {
   sleeps.forEach((s, i) => {
     if (s.end == null) return;
     const next = sleeps.slice(0, i).reverse().find((x) => x.start >= s.end); // the sleep right after this one
+    // Awake windows are a daytime idea: skip the ones that mostly fall in the night hours (night wakings).
+    const end = next ? next.start : Date.now();
+    if (end > s.end && nightOverlap(s.end, end, nightOf(settings)) * 2 >= end - s.end) return;
     out.push({ id: 'wake-' + s.id, type: 'wake', start: s.end, end: next ? next.start : null });
   });
   return out;
@@ -267,6 +270,7 @@ function renderHome() {
   renderAvatar($('#avatar'), events, t, undefined, settings.sex);
   renderNap();
   renderDayClock(now);
+  renderSleepToday();
   renderDaily();
   renderRecent();
   const dim = settings.dimNight !== false && isNightNow(settings);
@@ -287,6 +291,12 @@ function renderDayClock(now) {
     : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
+// Home card: sleep so far today, with the naps counted separately.
+function renderSleepToday() {
+  const s = sleepToday(events, Date.now(), nightOf(settings));
+  const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs);
+  el.innerHTML = `<div><small>${esc(t('stTotal'))}</small><b>${esc(dur(s.totalMs))}</b></div><div><small>${esc(t('stNaps'))}${s.napCount ? ` · ${s.napCount}` : ''}</small><b>${esc(dur(s.napMs))}</b></div>`;
+}
 // Last few entries of today on Home, so the day reads as a short feed.
 function renderRecent() {
   const t0 = startOfToday();
