@@ -70,10 +70,10 @@ jobs:
           KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/check.keystore"
-          cp "$RUNNER_TEMP/check.keystore" "$RUNNER_TEMP/check2.keystore"
           keytool -list -keystore "$RUNNER_TEMP/check.keystore" -storepass "$KSP" -alias "$KA" > /dev/null 2>&1 || { echo "ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is wrong" >&2; exit 1; }
-          keytool -keypasswd -keystore "$RUNNER_TEMP/check2.keystore" -storepass "$KSP" -alias "$KA" -keypass "$KP" -new "$KP" > /dev/null 2>&1 || { echo "ANDROID_KEY_PASSWORD is wrong (keytool default: same as the keystore password; check for stray spaces or a trailing newline)" >&2; exit 1; }
-          rm -f "$RUNNER_TEMP/check.keystore" "$RUNNER_TEMP/check2.keystore"
+          echo ok > "$RUNNER_TEMP/f.txt"; (cd "$RUNNER_TEMP" && jar cf check.jar f.txt)
+          jarsigner -keystore "$RUNNER_TEMP/check.keystore" -storepass "$KSP" -keypass "$KP" "$RUNNER_TEMP/check.jar" "$KA" > /dev/null 2>&1 || { echo "ANDROID_KEY_PASSWORD is wrong (with a .jks/PKCS12 keystore it must equal the keystore password; check for stray spaces or a trailing newline)" >&2; exit 1; }
+          rm -f "$RUNNER_TEMP/check.keystore" "$RUNNER_TEMP/check.jar"
       - name: Release AAB (signed)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
