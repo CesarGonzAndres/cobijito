@@ -1031,7 +1031,7 @@ const urlJoin = new URLSearchParams(location.search).get('join');
 if (urlJoin) { localStorage.setItem('joinCode', urlJoin.toUpperCase()); history.replaceState(null, '', location.pathname); }
 
 function showFamilyScreen() {
-  $('#app').classList.add('hidden'); $('#login').classList.add('hidden'); $('#family').classList.remove('hidden');
+  hideGate(); $('#app').classList.add('hidden'); $('#login').classList.add('hidden'); $('#family').classList.remove('hidden');
   $('#fam-code').value = localStorage.getItem('joinCode') || '';
   $('#fam-error').textContent = '';
 }
@@ -1073,7 +1073,7 @@ $('#btn-invite-share').onclick = async () => {
 };
 $('#btn-import').onclick = async () => { await store.importLegacy(); localStorage.setItem('imported', '1'); $('#btn-import').classList.add('hidden'); toast(t('famImported')); };
 $('#btn-leave').onclick = async () => { if (confirm(t('famLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
-$('#btn-delete-account').onclick = async () => {
+$('#btn-delete-account').onclick = $('#btn-gate-delete').onclick = async () => {
   if (!confirm(t('deleteAsk'))) return;
   try { await store.deleteAccount(); location.reload(); } catch (e) { console.error(e); toast(e.message); }
 };
@@ -1088,31 +1088,48 @@ function renderLock() {
   $('#lock-banner').classList.toggle('hidden', !locked);
   if (locked) $('#lock-text').textContent = t(maintenance ? 'lockMaint' : planInfo.plan === 'demo' ? 'lockDemoEnded' : 'lockPlanEnded');
   $('#btn-plans').classList.toggle('hidden', maintenance);
+  renderGate();
 }
 const storeName = () => (purchases.platform() === 'ios' ? t('storeApple') : t('storeGoogle'));
-async function openPaywall() {
+// Fills `box` with the subscription options (or the "buy it in the app" note on the web). `onDone` runs after a purchase or restore.
+async function fillPaywall(box, onDone) {
   const manage = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
   const legal = `<p class="muted small center"><a href="terms.html">${t('termsLink')}</a> · <a href="privacy.html">${t('privacyLink')}</a></p>`;
-  if (!purchases.canBuy()) {
-    openSheet(`<h3>${t('payTitle')}</h3><p class="muted center">${t('payWebOnly')}</p>${legal}`, () => {});
-    return;
-  }
-  openSheet(`<h3>${t('payTitle')}</h3><p class="muted center small">${t('payTrial')}</p><div id="pay-opts"><p class="muted center">…</p></div>
+  if (!purchases.canBuy()) { box.innerHTML = `<p class="muted center">${t('payWebOnly')}</p>${legal}`; return; }
+  box.innerHTML = `<p class="muted center small">${t('payTrial')}</p><div id="pay-opts"><p class="muted center">…</p></div>
     <p class="muted center small">${t('payRenew', { s: storeName() })}</p>
-    <div class="sheet-actions"><button class="ghost" id="pay-restore">${t('payRestore')}</button><a class="ghost btn-link" href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`, async (sh) => {
-    sh.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); } catch (e) { toast(t('payFail')); } };
-    let pk = [];
-    try { await purchases.setup(store.familyId()); pk = await purchases.packages(); } catch (e) { console.error(e); }
-    const box = sh.querySelector('#pay-opts');
-    if (!pk.length) { box.innerHTML = `<p class="muted center">${t('payNone')}</p>`; return; }
-    pk.sort((a, b) => (a.kind === 'annual') - (b.kind === 'annual'));
-    box.innerHTML = pk.map((p, i) => `<button class="plan-opt" data-i="${i}"><span>${t(p.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${p.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(p.price)} <small>${t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth')}</small></b></button>`).join('')
-      + `<p class="muted center small">${t('payBuy')}</p>`;
-    box.querySelectorAll('[data-i]').forEach((b) => b.onclick = async () => {
-      try { if (await purchases.buy(pk[+b.dataset.i])) { closeSheet(); toast(t('payThanks')); } } catch (e) { console.error(e); toast(t('payFail')); }
-    });
+    <div class="sheet-actions"><button class="ghost" id="pay-restore">${t('payRestore')}</button><a class="ghost btn-link" href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`;
+  box.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); onDone?.(); } catch (e) { toast(t('payFail')); } };
+  let pk = [];
+  try { await purchases.setup(store.familyId()); pk = await purchases.packages(); } catch (e) { console.error(e); }
+  const opts = box.querySelector('#pay-opts');
+  if (!pk.length) { opts.innerHTML = `<p class="muted center">${t('payNone')}</p>`; return; }
+  pk.sort((a, b) => (a.kind === 'annual') - (b.kind === 'annual'));
+  opts.innerHTML = pk.map((p, i) => `<button class="plan-opt" data-i="${i}"><span>${t(p.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${p.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(p.price)} <small>${t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth')}</small></b></button>`).join('')
+    + `<p class="muted center small">${t('payBuy')}</p>`;
+  opts.querySelectorAll('[data-i]').forEach((b) => b.onclick = async () => {
+    try { if (await purchases.buy(pk[+b.dataset.i])) { toast(t('payThanks')); onDone?.(); } } catch (e) { console.error(e); toast(t('payFail')); }
   });
 }
+function openPaywall() {
+  openSheet(`<h3>${t('payTitle')}</h3><div id="pay-box"></div>`, (sh) => fillPaywall(sh.querySelector('#pay-box'), closeSheet));
+}
+// A brand-new family has not subscribed yet: the app stays behind this screen until the store purchase (7 days free) is confirmed.
+// The server (RevenueCat webhook) flips the plan; the live plan listener then lifts the gate.
+const gated = () => !isLocal && !maintenance && planInfo?.plan === 'pending';
+let gateShown = false;
+function renderGate() {
+  const on = gated();
+  $('#gate').classList.toggle('hidden', !on);
+  if (on) $('#app').classList.add('hidden'); else if (gateShown) $('#app').classList.remove('hidden');
+  if (on && !gateShown) {
+    $('#gate-text').textContent = t(purchases.canBuy() ? 'gateText' : 'gateWeb');
+    fillPaywall($('#gate-body'), () => { $('#gate-text').textContent = t('gateWaiting'); });
+  }
+  gateShown = on;
+}
+$('#btn-gate-logout').onclick = () => store.logout();
+const hideGate = () => { gateShown = false; planInfo = null; $('#gate').classList.add('hidden'); };
 $('#btn-plans').onclick = openPaywall; $('#btn-plans2').onclick = openPaywall;
 
 // ---------- export, help, updates ----------
@@ -1289,7 +1306,7 @@ async function boot() {
   store.onSync((ok) => { $('#sync').classList.toggle('pending', !ok); renderSync(); });
   store.onAuth(async (user) => {
     unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
-    if (!user) { $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
+    if (!user) { hideGate(); $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
     if (!user.verified) { // password account that has not confirmed its email yet
       $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); return;
     }

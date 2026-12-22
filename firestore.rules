@@ -19,6 +19,9 @@ service cloud.firestore {
         || (f.plan == 'demo' && f.trialEndsAt > now())
         || (f.plan in ['monthly', 'annual'] && f.get('planEndsAt', 0) > now()));
     }
+    // A new family starts as 'pending': it can set up its children and settings, but cannot log anything until a store
+    // subscription (7-day free trial, then charged) is confirmed by the RevenueCat webhook.
+    function setupOpen(fid) { return planActive(fid) || (!frozen() && family(fid).plan == 'pending'); }
     function isMember(fid) { return signedIn() && exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)); }
     function str(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
 
@@ -40,12 +43,17 @@ service cloud.firestore {
 
     // A family = one household's shared log. Members are documents in families/{fid}/members/{uid}.
     match /families/{fid} {
-      // plan: 'demo' (7-day trial, nothing paid) | 'monthly' | 'annual' (+ planEndsAt) | 'free' | 'expired'.
-      // Clients can only start a demo of at most 8 days; every other plan value is written by the server (RevenueCat webhook / console).
+      // plan: 'pending' (just created, must subscribe) | 'monthly' | 'annual' (+ planEndsAt; includes the store's 7-day free trial)
+      // | 'free' (founders) | 'expired' | 'demo' (app-side trial; only created while appConfig.subscribeFirst is off).
+      // Clients can only create a 'pending' family; every other plan value is written by the server (RevenueCat webhook / console).
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['ownerUid', 'createdAt', 'plan', 'schemaVersion', 'trialEndsAt'])
-        && request.resource.data.plan == 'demo' && request.resource.data.trialEndsAt is number
-        && request.resource.data.trialEndsAt <= now() + 8 * 86400000;
+        && (
+          // subscribe-first: nothing to log until the store subscription is confirmed
+          (request.resource.data.keys().hasOnly(['ownerUid', 'createdAt', 'plan', 'schemaVersion']) && request.resource.data.plan == 'pending')
+          // app-side demo (used while store billing is not connected yet): at most 8 days
+          || (request.resource.data.keys().hasOnly(['ownerUid', 'createdAt', 'plan', 'schemaVersion', 'trialEndsAt'])
+            && request.resource.data.plan == 'demo' && request.resource.data.trialEndsAt is number
+            && request.resource.data.trialEndsAt <= now() + 8 * 86400000));
       allow read: if isMember(fid);
       // Members may only change the invite code; owner, plan and dates are untouchable from a phone.
       allow update: if isMember(fid)
@@ -82,7 +90,7 @@ service cloud.firestore {
       // arbitrary or oversized data into the database.
       match /babies/{bid} {
         allow read, delete: if isMember(fid);
-        allow create, update: if isMember(fid) && planActive(fid)
+        allow create, update: if isMember(fid) && setupOpen(fid)
           && request.resource.data.keys().hasOnly(['name', 'createdAt'])
           && str(request.resource.data, 'name', 40);
         match /events/{id} {
@@ -91,7 +99,7 @@ service cloud.firestore {
         }
         match /meta/{id} {
           allow read, delete: if isMember(fid);
-          allow create, update: if isMember(fid) && planActive(fid) && validSettings(request.resource.data);
+          allow create, update: if isMember(fid) && setupOpen(fid) && validSettings(request.resource.data);
         }
       }
     }

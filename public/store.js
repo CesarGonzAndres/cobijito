@@ -158,7 +158,7 @@ async function firebaseStore() {
     async createFamily(babyName, role) {
       const id = F.doc(F.collection(db, 'families')).id, uid = me().uid;
       const b = F.writeBatch(db);
-      b.set(F.doc(db, 'families', id), { ownerUid: uid, createdAt: Date.now(), plan: 'demo', schemaVersion: 1, trialEndsAt: Date.now() + 7 * 864e5 });
+      b.set(F.doc(db, 'families', id), { ownerUid: uid, createdAt: Date.now(), ...(appConfig.subscribeFirst ? { plan: 'pending' } : { plan: 'demo', trialEndsAt: Date.now() + 7 * 864e5 }), schemaVersion: 1 });
       b.set(F.doc(db, 'families', id, 'roles', role), { uid });
       b.set(F.doc(db, 'families', id, 'members', uid), memberData({ role }));
       b.set(F.doc(db, 'users', uid), { familyId: id });
@@ -211,9 +211,9 @@ async function firebaseStore() {
       await b.commit();
       return code;
     },
-    async plan() { const f = (await F.getDoc(fam())).data(); return { plan: f.plan || 'demo', trialEndsAt: f.trialEndsAt || null, planEndsAt: f.planEndsAt || null }; },
+    async plan() { const f = (await F.getDoc(fam())).data(); return { plan: f.plan || 'pending', trialEndsAt: f.trialEndsAt || null, planEndsAt: f.planEndsAt || null }; },
     // Live: the server (RevenueCat webhook) changes the plan while the app is open.
-    subscribePlan(cb) { return F.onSnapshot(fam(), (d) => { const f = d.data(); if (f) cb({ plan: f.plan || 'demo', trialEndsAt: f.trialEndsAt || null, planEndsAt: f.planEndsAt || null }); }, () => {}); },
+    subscribePlan(cb) { return F.onSnapshot(fam(), (d) => { const f = d.data(); if (f) cb({ plan: f.plan || 'pending', trialEndsAt: f.trialEndsAt || null, planEndsAt: f.planEndsAt || null }); }, () => {}); },
     familyId() { return fid; },
     async eventsBefore(ms) { // next 100 older entries, whatever the gap
       const q = F.query(eventsCol(), F.where('start', '<', ms), F.orderBy('start', 'desc'), F.limit(100));
