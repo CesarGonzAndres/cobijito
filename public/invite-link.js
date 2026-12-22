@@ -6,3 +6,9 @@ export function inviteUrl(loc, code) {
   const base = own ? loc.origin + loc.pathname : WEB_URL; // custom/staging domain keeps its own address
   return base + '?join=' + encodeURIComponent(code);
 }
+// Accepts what people really paste: the whole invite link, or the code with spaces/dashes ("abcd-efgh ij").
+export function parseInviteCode(text) {
+  const s = String(text || '').trim();
+  const m = s.match(/[?&]join=([^&#\s]+)/i);
+  return (m ? decodeURIComponent(m[1]) : s).replace(/[^a-z0-9]/gi, '').toUpperCase();
+}
