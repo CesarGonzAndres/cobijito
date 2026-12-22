@@ -26,4 +26,8 @@ const rich = mk([]); rich.bonus.x = 300; assert.equal(canBuy(rich, 'primeros-sab
 assert.equal(balance(rich), 0); assert.equal(canBuy(rich, 'primeros-sabores'), 'owned'); assert.equal(canBuy(rich, 'alergenos'), 'soon');
 const duel = weeklyDuel([ev('2026-12-07', 8, 'diaper', 'Papá'), ev('2026-12-07', 9, 'bottle', 'Mamá'), ev('2026-12-07', 12, 'bottle', 'Mamá'), ev('2026-12-14', 8, 'diaper', 'Papá')], at('2026-12-15', 12));
 assert.deepEqual(duel.people.sort(), ['Mamá', 'Papá']); assert.equal(duel.lastWeek['Mamá'], 7); assert.equal(duel.lastWeek['Papá'], 6); assert.equal(duel.thisWeek['Papá'], 0 + 6 - 0);
+// bought coins: part of a price is paid from the server wallet; earned balance only drops by the rest
+const mix = emptyState(); mix.bonus.x = 100; mix.owned.push('primeros-sabores'); mix.paidSpent = { 'primeros-sabores': 200 };
+assert.equal(balance(mix, 0), 0); assert.equal(balance(mix, 50), 50);
+assert.equal(canBuy(mix, 'alergenos'), 'soon'); const m2 = emptyState(); m2.bonus.x = 100; assert.equal(canBuy(m2, 'primeros-sabores', 199), 'poor'); assert.equal(canBuy(m2, 'primeros-sabores', 200), 'ok');
 console.log('ok: rewards');

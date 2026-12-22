@@ -202,4 +202,9 @@ export default {
     "rwDuelNone": "Quando a mamãe e o papai registrarem, o duelo semanal aparece aqui.",
     "rwDuelLast": "Semana passada {w} ganhou por {n}. Ótima equipe!",
     "rwDuelTie": "Semana passada foi empate. Ótima equipe!",
+    "rwPaid": "Compradas: {n}",
+    "rwPacks": "Conseguir Pontinhos",
+    "rwPacksHelp": "Os Pontinhos comprados não expiram, são de toda a família e não contam para a sequência nem para o duelo.",
+    "rwPackOk": "Pronto! Seus Pontinhos chegam em alguns segundos.",
+    "rwPackErr": "Não foi possível concluir. Tente novamente mais tarde.",
 };

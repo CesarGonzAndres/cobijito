@@ -205,4 +205,9 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     "rwDuelNone": "When mom and dad both log, their weekly duel will show here.",
     "rwDuelLast": "Last week {w} won by {n}. Great team!",
     "rwDuelTie": "Last week was a tie. Great team!",
+    "rwPaid": "Bought: {n}",
+    "rwPacks": "Get Stitches",
+    "rwPacksHelp": "Bought Stitches never expire, belong to the whole family and do not count for the streak or the duel.",
+    "rwPackOk": "Done! Your Stitches arrive in a few seconds.",
+    "rwPackErr": "Could not complete this. Please try again later.",
 };

@@ -35,7 +35,7 @@ export function scoreDay(evs) {
   return { pts: Math.min(DAY_CAP, parts.first + parts.entries + parts.variety + parts.together), parts };
 }
 
-export const emptyState = () => ({ days: {}, bonus: {}, owned: [] });
+export const emptyState = () => ({ days: {}, bonus: {}, owned: [], paidSpent: {} });
 
 // Bank every finished day inside the events we have loaded (never today: it can still change).
 // Returns {patch, state}; patch holds only what grew, ready to merge into storage.
@@ -82,15 +82,20 @@ export function streakOf(state, now = Date.now(), todayActive = false) {
   return { current: cur, best, rest };
 }
 
-export const spent = (state) => state.owned.reduce((a, id) => a + (CATALOG.find((c) => c.id === id)?.price || 0), 0);
+const priceSum = (state) => state.owned.reduce((a, id) => a + (CATALOG.find((c) => c.id === id)?.price || 0), 0);
+// What was paid from bought coins is recorded by the server in paidSpent; the rest of each price came out of earned coins.
+export const paidSpent = (state) => Object.values(state.paidSpent || {}).reduce((a, b) => a + b, 0);
+export const spent = (state) => priceSum(state) - paidSpent(state);
 export const earned = (state) => Object.values(state.days).reduce((a, b) => a + b, 0) + Object.values(state.bonus).reduce((a, b) => a + b, 0);
-export const balance = (state) => earned(state) - spent(state);
+export const earnedBalance = (state) => earned(state) - spent(state);
+// Bought coins (paid) live on the server wallet and never count for the streak, the duel or any league.
+export const balance = (state, paid = 0) => earnedBalance(state) + paid;
 
-export function canBuy(state, id) {
+export function canBuy(state, id, paid = 0) {
   const item = CATALOG.find((c) => c.id === id);
   if (!item || !item.file) return 'soon';
   if (state.owned.includes(id)) return 'owned';
-  return balance(state) >= item.price ? 'ok' : 'poor';
+  return balance(state, paid) >= item.price ? 'ok' : 'poor';
 }
 
 // Papá vs. mamá: each person's Puntadas for a week (Monday to Sunday), from their own entries. Friendly, family-only.

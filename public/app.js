@@ -910,7 +910,8 @@ $('#btn-add').onclick = () => {
 // Hidden for families until appConfig.rewards is true. To preview: open the app with ?rewards=1 once (remembered on this device; ?rewards=0 clears it).
 if (location.search.includes('rewards=')) localStorage.setItem('rewards', location.search.includes('rewards=1') ? '1' : '0');
 const rewardsOn = () => appConfig.rewards || localStorage.getItem('rewards') === '1';
-let rw = null, rwLoading = false, rwFailed = false;
+let rw = null, rwLoading = false, rwFailed = false, paidCoins = 0, unsubWallet = null;
+const coinsOn = () => appConfig.buyCoins && appConfig.useServerFunctions && purchases.canBuy();
 async function rewardsTick() {
   const nav = $('#nav-rewards'); if (!nav) return;
   nav.classList.toggle('hidden', !rewardsOn());
@@ -921,6 +922,7 @@ async function rewardsTick() {
     try { rw = await store.loadRewards(); } catch (e) { console.error(e); rwFailed = true; rwLoading = false; if (!$('#view-rewards').classList.contains('hidden')) renderRewards(); return; }
     rwLoading = false;
   }
+  if (coinsOn() && !unsubWallet) unsubWallet = store.subscribeWallet((v) => { paidCoins = v; if (!$('#view-rewards').classList.contains('hidden')) renderRewards(); });
   const { patch, state } = R.settle(rw, loaded());
   if (Object.keys(patch.days).length || Object.keys(patch.bonus).length) { rw = state; store.saveRewards(patch).catch((e) => console.error(e)); }
   if (!$('#view-rewards').classList.contains('hidden')) renderRewards();
@@ -936,7 +938,7 @@ function duelCard() {
 }
 function renderRewards() {
   if (!rw) { if (rwFailed) $('#rewards-body').innerHTML = `<div class="rw-card"><p class="muted">${t('rwUnavailable')}</p></div>`; else rewardsTick(); return; }
-  const now = Date.now(), today = R.dayKey(now), bal = R.balance(rw);
+  const now = Date.now(), today = R.dayKey(now), bal = R.balance(rw, paidCoins);
   const todayEvs = loaded().filter((e) => R.dayKey(e.start) === today), td = R.scoreDay(todayEvs);
   const st = R.streakOf(rw, now, td.pts > 0);
   const wk = R.weekStart(today); let wn = 0; const dots = [];
@@ -944,7 +946,7 @@ function renderRewards() {
   const restUsed = (k) => !((rw.days[k] || 0) > 0) && k < today && k >= (Object.keys(rw.days).filter((x) => rw.days[x] > 0).sort()[0] || today) && (st.rest[R.weekStart(k)] || 0) <= R.REST_PER_WEEK;
   const dow = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(getLang(), { weekday: 'narrow' }));
   const shop = R.CATALOG.map((c) => {
-    const status = R.canBuy(rw, c.id);
+    const status = R.canBuy(rw, c.id, paidCoins);
     const act = status === 'owned' ? `<a href="${c.file}" target="_blank" rel="noopener">${t('rwOpen')}</a>`
       : status === 'soon' ? `<button disabled>${t('rwSoon')}</button>`
         : `<button data-buy="${c.id}" ${status === 'poor' ? 'disabled' : ''}>${status === 'poor' ? t('rwPoor', { n: c.price - bal }) : t('rwBuy')}</button>`;
@@ -952,7 +954,7 @@ function renderRewards() {
   }).join('');
   $('#rewards-body').innerHTML = `
     <div class="rw-hero"><div class="coin">${t('rwCoins')}</div><div class="num">🧶 ${bal}</div>
-      <div class="today">${td.pts ? t('rwToday', { n: td.pts }) : t('rwTodayZero')}</div></div>
+      <div class="today">${td.pts ? t('rwToday', { n: td.pts }) : t('rwTodayZero')}</div>${paidCoins ? `<div class="today">${t('rwPaid', { n: paidCoins })}</div>` : ''}</div>
     <div class="rw-card"><h3>${t('rwStreakTitle')}</h3>
       <div class="rw-streak"><b>${st.current}</b><span>${st.current ? t('rwStreakDays', { n: '' }).trim() : ''}</span><span class="muted small" style="margin-left:auto">${st.best ? t('rwStreakBest', { n: st.best }) : ''}</span></div>
       ${st.current ? '' : `<p class="muted small">${t('rwStreakNone')}</p>`}
@@ -963,15 +965,32 @@ function renderRewards() {
       <h3 style="margin-top:12px">${t('rwWeek', { n: wn, goal: R.WEEK_GOAL_DAYS })}</h3>
       <div class="rw-bar"><i style="width:${Math.min(100, Math.round(wn / R.WEEK_GOAL_DAYS * 100))}%"></i></div><p class="muted small">${t('rwWeekHelp', { goal: R.WEEK_GOAL_DAYS, b: R.WEEK_BONUS })}</p></div>
     <div class="rw-card"><h3>${t('rwShop')}</h3>${shop}<p class="muted small">${t('rwShopHelp')}</p></div>
+    ${coinsOn() ? `<div class="rw-card"><h3>${t('rwPacks')}</h3><div id="rw-packs" class="muted small">…</div><p class="muted small">${t('rwPacksHelp')}</p></div>` : ''}
     ${duelCard()}
     <div class="rw-card"><h3>${t('rwLeague')}</h3><p class="muted small">${t('rwLeagueText')}</p></div>`;
+  if (coinsOn()) loadPacks();
   document.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => {
     const c = R.CATALOG.find((x) => x.id === b.dataset.buy);
-    if (R.canBuy(rw, c.id) !== 'ok' || !confirm(t('rwBuyAsk', { n: c.price }))) return;
-    rw = { ...rw, owned: [...rw.owned, c.id] };
-    try { await store.saveRewards({ days: {}, bonus: {}, owned: [c.id] }); toast(t('rwBought')); } catch (e) { rw = { ...rw, owned: rw.owned.filter((x) => x !== c.id) }; console.error(e); }
+    if (R.canBuy(rw, c.id, paidCoins) !== 'ok' || !confirm(t('rwBuyAsk', { n: c.price }))) return;
+    const eb = Math.max(0, R.earnedBalance(rw));
+    try {
+      if (coinsOn() && eb < c.price) { await store.redeemGuide(c.id, eb); rw = await store.loadRewards(); } // part of the price comes from bought coins: the server settles it
+      else { rw = { ...rw, owned: [...rw.owned, c.id] }; await store.saveRewards({ days: {}, bonus: {}, owned: [c.id] }); }
+      toast(t('rwBought'));
+    } catch (e) { console.error(e); rw = { ...rw, owned: rw.owned.filter((x) => x !== c.id) }; toast(t('rwPackErr')); }
     renderRewards();
   });
+}
+async function loadPacks() {
+  const box = $('#rw-packs'); if (!box) return;
+  try {
+    await purchases.setup(store.familyId());
+    const packs = await purchases.coinPacks();
+    box.innerHTML = packs.map((p) => `<div class="rw-item"><div class="ic">🧶</div><div class="tx"><b>${p.coins}</b></div><button data-pack="${esc(p.id)}">${esc(p.price)}</button></div>`).join('') || t('rwPackErr');
+    box.querySelectorAll('[data-pack]').forEach((b) => b.onclick = async () => {
+      try { if (await purchases.buy(packs.find((p) => p.id === b.dataset.pack))) toast(t('rwPackOk')); } catch (e) { console.error(e); toast(t('rwPackErr')); }
+    });
+  } catch (e) { console.error(e); box.textContent = t('rwPackErr'); }
 }
 
 // ---------- navigation & settings ----------
