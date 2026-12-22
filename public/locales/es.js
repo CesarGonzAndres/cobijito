@@ -83,6 +83,8 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     unitLabel: 'Unidad de leche (en este teléfono)',
     patTitle: 'Su patrón', patLearning: 'Aún aprendiendo su patrón: {n} de {m} ciclos de vigilia anotados. Sigan anotando y aparecerá aquí.',
     patWake: 'Vigilia típica entre siestas', patWakeRef: 'Referencia por edad: {a}–{b}', patNap: 'Primera siesta suele ser', patBed: 'Sueño nocturno suele empezar', patBottleMl: 'Fórmula típica por toma', patBottlesDay: 'Tomas de fórmula por día (típico)', patFirstFeed: 'Primera toma del día suele ser', patDiapers: 'Pañales por día (típico)',
+    dcTitle: 'Su día', dcSub: 'según su patrón', dc_clock: 'Reloj de su día', dc_feed: 'Comida', dc_nap: 'Siesta', dc_bed: 'A dormir', dcNow: 'ya toca', dcLearning: 'Con unos días anotados, aquí verán cuándo suele tocar su comida, siesta y hora de dormir.', alertByPattern: ' (según su patrón)',
+    dcTitle_m: 'Su día', dcSub_m: 'según su patrón', dcLearning_m: 'Con unos días anotados, aquí verán cuándo suele tocar su comida, siesta y hora de dormir.', alertByPattern_m: ' (según su patrón)',
     patNote: 'Mediana de los últimos 14 días, así un día fuera de lo normal no la cambia. Es solo lo que han anotado, no un diagnóstico.', patHome: 'Su patrón: ~{t}',
     patTitle_m: 'Su patrón', patLearning_m: 'Aún aprendiendo su patrón: {n} de {m} ciclos de vigilia anotados. Sigan anotando y aparecerá aquí.',
     notifyNap: 'Avisos del teléfono en este dispositivo',

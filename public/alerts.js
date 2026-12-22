@@ -4,19 +4,21 @@ import { wakeRange, napRef, feedRef } from './refs.js';
 import { nightOverlap } from './stats.js';
 const MIN = 60000;
 
+// sleepWindow and feed are on by default but stay quiet until her OWN pattern is known (or the family switched them on
+// themselves), so a new family is not nagged with generic age numbers.
 export const KEYS = ['nap', 'sleepWindow', 'feed'];
 export const MARGINS = [0, 5, 10, 15, 30]; // minutes BEFORE the target time
 export const DEFAULTS = {
   nap: { on: true, mode: 'auto', minutes: 90, margin: 0 }, // when to wake her from a nap
-  sleepWindow: { on: false, mode: 'auto', minutes: 120, margin: 0 }, // when her next sleep window opens
-  feed: { on: false, mode: 'auto', minutes: 180, margin: 0 }, // time since the last feed
+  sleepWindow: { on: true, mode: 'auto', minutes: 120, margin: 0 }, // when her next sleep window opens
+  feed: { on: true, mode: 'auto', minutes: 180, margin: 0 }, // time since the last feed
 };
 export const NAP_FALLBACK = 90; // minutes, when there is neither a birth date nor enough of her own naps
 
 // settings.alerts holds what the family changed; anything missing falls back to the default. `legacy` keeps the old
 // per-phone "alert me when it is time to sleep" switch working for people who already had it on.
 export function cfg(settings, key, legacy = {}) {
-  const base = { ...DEFAULTS[key], ...(key === 'sleepWindow' && legacy.sleepWindow ? { on: true } : {}) };
+  const base = { ...DEFAULTS[key] };
   const c = { ...base, ...(settings?.alerts?.[key] || {}) };
   c.margin = MARGINS.includes(+c.margin) ? +c.margin : 0;
   c.minutes = Math.min(600, Math.max(5, Math.round(+c.minutes) || base.minutes));
@@ -37,26 +39,33 @@ export function napTarget(c, ageDays, napMs) {
 
 // events: any order. Returns the alerts that apply right now: { key, due, at } with at = due - margin.
 // `due` is the moment the thing is suggested; `at` is when the phone should speak up.
-export function computeAlerts({ events, settings, now, ageDays, napMs, night, legacy }) {
+export function computeAlerts({ events, settings, now, ageDays, napMs, wakeMs, feedMs, night, legacy = {} }) {
   const out = [];
   const byNew = [...events].sort((a, b) => b.start - a.start);
   const sleepRun = byNew.find((e) => e.type === 'sleep' && e.end == null);
   const lastSleep = byNew.find((e) => e.type === 'sleep' && e.end != null);
-  const add = (key, due, extra = {}) => { const c = cfg(settings, key, legacy); if (c.on) out.push({ key, due, at: due - c.margin * MIN, margin: c.margin, ...extra }); };
+  const add = (key, due, extra = {}) => {
+    const c = cfg(settings, key, legacy);
+    const chosen = settings?.alerts?.[key]?.on !== undefined || (key === 'sleepWindow' && legacy.sleepWindow); // the family decided
+    if (c.on && (chosen || key === 'nap' || extra.source === 'pattern' || extra.source === 'custom')) out.push({ key, due, at: due - c.margin * MIN, margin: c.margin, ...extra });
+  };
 
   if (sleepRun) {
     const isNight = nightOverlap(sleepRun.start, sleepRun.start + MIN, night) > 0;
     if (!isNight) { const tg = napTarget(cfg(settings, 'nap', legacy), ageDays, napMs); add('nap', sleepRun.start + tg.ms, { source: tg.source, ms: tg.ms }); }
   } else if (lastSleep) {
     const c = cfg(settings, 'sleepWindow', legacy), r = wakeRange(ageDays);
-    const from = c.mode === 'custom' ? lastSleep.end + c.minutes * MIN : r ? lastSleep.end + r.min : null;
-    if (from) add('sleepWindow', from, { to: c.mode === 'custom' ? from : lastSleep.end + r.max });
+    const own = c.mode === 'auto' && wakeMs;
+    const from = c.mode === 'custom' ? lastSleep.end + c.minutes * MIN : own ? lastSleep.end + wakeMs : r ? lastSleep.end + r.min : null;
+    const to = c.mode === 'custom' ? from : own ? from + 30 * MIN : r ? lastSleep.end + r.max : null;
+    if (from) add('sleepWindow', from, { to, source: c.mode === 'custom' ? 'custom' : own ? 'pattern' : 'age' });
   }
   const food = byNew.find((e) => (e.type === 'nursing' || e.type === 'bottle') && e.end != null);
   if (food && !byNew.some((e) => e.type === 'nursing' && e.end == null)) {
     const c = cfg(settings, 'feed', legacy), r = feedRef(ageDays);
-    const gap = c.mode === 'custom' ? c.minutes * MIN : r ? r.max : null;
-    if (gap) add('feed', food.start + gap, { since: food.start });
+    const own = c.mode === 'auto' && feedMs;
+    const gap = c.mode === 'custom' ? c.minutes * MIN : own ? feedMs : r ? r.max : null;
+    if (gap) add('feed', food.start + gap, { since: food.start, source: c.mode === 'custom' ? 'custom' : own ? 'pattern' : 'age' });
   }
   return out;
 }

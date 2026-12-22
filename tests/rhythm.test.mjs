@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { upcoming } from '../public/rhythm.js';
+const M = 60000, H = 60 * M;
+const night = { from: 19 * 60, to: 7 * 60 };
+const day0 = new Date(2026, 11, 20, 0, 0, 0, 0).getTime();
+const at = (h, m = 0) => day0 + h * H + m * M;
+const pat = { ready: true, wakeMs: 2 * H, napMs: 1 * H, feedMs: 3 * H, bedMin: 19 * 60 + 30 };
+
+// Awake since 10:00, last feed 10:30 at 11:00: next feed 13:30 (then 16:30), nap at 12:00, bedtime 19:30.
+let ev = [{ type: 'sleep', start: at(9), end: at(10) }, { type: 'bottle', start: at(10, 30), end: at(10, 30) }];
+let p = upcoming(ev, at(11), night, pat);
+assert.deepEqual(p.map((x) => [x.kind, x.at]), [['nap', at(12)], ['feed', at(13, 30)], ['feed', at(16, 30)], ['bed', at(19, 30)]].filter((x) => x[1] - at(11) <= 14 * H));
+// Usual time already passed: it sits at "now", flagged late.
+p = upcoming(ev, at(14), night, pat);
+assert.equal(p.find((x) => x.kind === 'nap').late, true); assert.equal(p.find((x) => x.kind === 'nap').at, at(14));
+// Sleeping a nap since 12:00: she is expected up at 13:00, next nap two hours after that.
+ev = [{ type: 'sleep', start: at(12), end: null }];
+p = upcoming(ev, at(12, 20), night, pat);
+assert.equal(p.find((x) => x.kind === 'nap').at, at(15));
+// Night sleep running: no nap and no bedtime.
+p = upcoming([{ type: 'sleep', start: at(20), end: null }], at(22), night, pat);
+assert.equal(p.some((x) => x.kind === 'nap' || x.kind === 'bed'), false);
+// Without a pattern nothing is guessed.
+assert.deepEqual(upcoming(ev, at(12, 20), night, { ready: false, wakeMs: null, napMs: null, feedMs: null, bedMin: null }), []);
+// Nursing in progress: no feed guess.
+assert.equal(upcoming([{ type: 'nursing', start: at(11), end: null }], at(11, 10), night, pat).some((x) => x.kind === 'feed'), false);
+console.log('ok: rhythm');

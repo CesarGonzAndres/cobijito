@@ -84,6 +84,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     unitLabel: 'Milk unit (on this phone)',
     patTitle: 'Her pattern', patLearning: 'Still learning her pattern: {n} of {m} awake windows logged. Keep logging and it will show up here.',
     patWake: 'Typical awake time between naps', patWakeRef: 'Age reference: {a}–{b}', patNap: 'First nap is usually around', patBed: 'Night sleep usually starts around', patBottleMl: 'Typical formula per feed', patBottlesDay: 'Formula feeds per day (typical)', patFirstFeed: 'First feed of the day is usually around', patDiapers: 'Diapers per day (typical)',
+    dcTitle: 'Her day', dcSub: 'from her pattern', dc_clock: 'Clock of her day', dc_feed: 'Feed', dc_nap: 'Nap', dc_bed: 'Bedtime', dcNow: 'due now', dcLearning: 'After a few days of logging, this shows when her feed, nap and bedtime usually come.', dcTitle_m: 'His day', dc_clock_m: 'Clock of his day', dcSub_m: 'from his pattern', dcLearning_m: 'After a few days of logging, this shows when his feed, nap and bedtime usually come.', alertByPattern: ' (from her pattern)', alertByPattern_m: ' (from his pattern)',
     patNote: 'Median of the last 14 days, so one unusual day does not change it. It only reflects what was logged, not a diagnosis.', patHome: 'Her pattern: ~{t}',
     patTitle_m: 'His pattern', patLearning_m: 'Still learning his pattern: {n} of {m} awake windows logged. Keep logging and it will show up here.', patHome_m: 'His pattern: ~{t}',
     notifyNap: 'Phone alerts on this device',

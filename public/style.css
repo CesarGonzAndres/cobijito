@@ -451,3 +451,37 @@ header { position: relative; }
 #gate .login-box { max-width: 360px; width: 100%; }
 .gate-icon { border-radius: 22px; margin-bottom: 4px; } .pay-today, .pay-today b { color: var(--text, #f4f5f7); } .pay-today { color: #e8eaee; }
 .login-box .pay-today, .login-box .pay-today b { color: var(--text); }
+
+/* ---------- day clock (Home) ---------- */
+.dayclock-card { text-align: center; padding: 14px 12px 12px; }
+.dayclock-title { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 4px; }
+.dayclock-title small { font-size: 12px; }
+.dayclock-wrap { width: min(260px, 72vw); margin: 0 auto; }
+.dayclock { width: 100%; height: auto; display: block; overflow: visible; }
+.dc-ring { fill: none; stroke-width: 14; stroke-linecap: butt; }
+.dc-ring.day { stroke: #f5b04266; }
+.dc-ring.night { stroke: #4b3fd699; }
+.dc-glyph { color: #fff; }
+.dc-glyph.day { color: #ffe3a3; }
+.dc-glyph.night { color: #cfc6ff; }
+.dc-tick { stroke: #ffffff2e; stroke-width: 1.5; stroke-linecap: round; }
+.dc-tick.big { stroke: #ffffff59; stroke-width: 2; }
+.dc-sleep { fill: none; stroke: #a78bfa; stroke-width: 7; stroke-linecap: round; }
+.dc-feed { fill: #f5b042; }
+.dc-hand { stroke: var(--text); stroke-linecap: round; }
+.dc-hand.hour { stroke-width: 4.5; }
+.dc-hand.min { stroke-width: 2.4; opacity: .8; }
+.dc-hub { fill: var(--text); }
+.dc-pred circle { fill: var(--bg2); stroke-width: 2; stroke-dasharray: 4 3; }
+.dc-pred { color: var(--text); }
+.dc-pred.k-feed circle { stroke: #f5b042; } .dc-pred.k-feed { color: #f5b042; }
+.dc-pred.k-nap circle { stroke: #a78bfa; } .dc-pred.k-nap { color: #c4b5fd; }
+.dc-pred.k-bed circle { stroke: #7a5cf0; fill: #2b2670; } .dc-pred.k-bed { color: #e4defe; }
+.dc-pred.late circle { stroke-dasharray: none; stroke: var(--gold); }
+.dc-next { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.dc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--tile); font-size: 13px; }
+.dc-chip i { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dc-chip.k-feed { color: #f5b042; } .dc-chip.k-nap { color: #c4b5fd; } .dc-chip.k-bed { color: #cfc6ff; }
+.dc-chip b { font-weight: 600; color: var(--text); }
+.dc-chip.late { box-shadow: inset 0 0 0 1.5px var(--gold); }
+body.night .dc-hand, body.night .dc-hub { stroke: var(--text); }
