@@ -31,7 +31,9 @@ const txt = await p.textContent('#rewards-body');
 const bal = Number((txt.match(/🧶 (\d+)/) || [])[1]);
 ok('coins banked from finished days (7 days x 15 = 105, no weekly bonus yet counted wrongly)', bal >= 105 && bal <= 105 + 40);
 ok('streak counts with rest days forgiven', /rw-streak/.test(await p.innerHTML('#rewards-body')) && Number(await p.textContent('.rw-streak b')) >= 5);
+ok('papá vs. mamá duel shows both names', /Papá/.test(await p.textContent('#rewards-body')) && /Mamá/.test(await p.textContent('#rewards-body')) && (await p.locator('.rw-duel').count()) === 2);
 ok('shop: first guide locked by price, others "soon"', (await p.locator('[data-buy]').count()) === 1);
+if (shots) await p.addStyleTag({ content: 'nav{display:none!important;position:static!important}' });
 if (shots) await p.screenshot({ path: shots + '/rewards-1.png', fullPage: true });
 // buy needs 300: give the family enough through the local ledger, then redeem
 await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('bt-rewards')); v.bonus.test = 400; localStorage.setItem('bt-rewards', JSON.stringify(v)); });

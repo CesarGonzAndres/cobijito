@@ -200,4 +200,9 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     "rs_juegos-por-etapa": "Games by stage",
     "rsd_juegos-por-etapa": "30 ideas with things from home.",
     "rwUnavailable": "This section is not ready on your account yet. Please try again later.",
+    "rwDuel": "Dad vs. mom",
+    "rwDuelHelp": "Each one's Stitches this week, Monday to Sunday. It is a game between you two: the team's Stitches are both of yours.",
+    "rwDuelNone": "When mom and dad both log, their weekly duel will show here.",
+    "rwDuelLast": "Last week {w} won by {n}. Great team!",
+    "rwDuelTie": "Last week was a tie. Great team!",
 };

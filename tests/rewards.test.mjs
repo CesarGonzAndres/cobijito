@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { scoreDay, settle, streakOf, emptyState, balance, canBuy, dayKey, DAY_CAP } from '../public/rewards.js';
+import { weeklyDuel, scoreDay, settle, streakOf, emptyState, balance, canBuy, dayKey, DAY_CAP } from '../public/rewards.js';
 const at = (k, h, m = 0) => { const [y, mo, d] = k.split('-').map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
 const ev = (k, h, type = 'diaper', by = 'Papá', m = 0) => ({ type, start: at(k, h, m), by });
 // cap: logging more never earns more
@@ -24,4 +24,6 @@ assert.equal(streakOf(mk(['2026-12-07', '2026-12-08']), at('2026-12-09', 9)).cur
 // shop
 const rich = mk([]); rich.bonus.x = 300; assert.equal(canBuy(rich, 'primeros-sabores'), 'ok'); rich.owned.push('primeros-sabores');
 assert.equal(balance(rich), 0); assert.equal(canBuy(rich, 'primeros-sabores'), 'owned'); assert.equal(canBuy(rich, 'alergenos'), 'soon');
+const duel = weeklyDuel([ev('2026-12-07', 8, 'diaper', 'Papá'), ev('2026-12-07', 9, 'bottle', 'Mamá'), ev('2026-12-07', 12, 'bottle', 'Mamá'), ev('2026-12-14', 8, 'diaper', 'Papá')], at('2026-12-15', 12));
+assert.deepEqual(duel.people.sort(), ['Mamá', 'Papá']); assert.equal(duel.lastWeek['Mamá'], 7); assert.equal(duel.lastWeek['Papá'], 6); assert.equal(duel.thisWeek['Papá'], 0 + 6 - 0);
 console.log('ok: rewards');
