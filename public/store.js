@@ -175,7 +175,8 @@ async function firebaseStore() {
     async joinFamily(code) {
       code = (code || '').trim().toUpperCase();
       let inv;
-      try { inv = await F.getDoc(F.doc(db, 'invites', code)); } catch { inv = null; }
+      try { inv = await F.getDoc(F.doc(db, 'invites', code)); }
+      catch (e) { if (e.code === 'permission-denied' || e.code === 'not-found') inv = null; else throw e; } // no connection must not read as "that code does not exist"
       if (!code || !inv?.exists()) throw Object.assign(new Error('invalid-code'), { code: 'invalid-code' });
       const id = inv.data().familyId, uid = me().uid;
       const role = inv.data().role === 'papa' ? 'mama' : 'papa'; // the invite carries the creator's seat; we take the other
