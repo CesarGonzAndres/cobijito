@@ -138,7 +138,15 @@ async function firebaseStore() {
     // ----- family -----
     async loadFamily() {
       const u = await F.getDoc(F.doc(db, 'users', me().uid));
-      const id = u.exists() ? u.data().familyId : null;
+      let id = u.exists() ? u.data().familyId : null;
+      if (!id) { // pointer missing (or never written): the member documents are the truth, so find our family by our email
+        try {
+          const q = await F.getDocs(F.query(F.collectionGroup(db, 'members'), F.where('email', '==', me().email)));
+          const m = q.docs.find((d) => d.id === me().uid); // only our own member document counts
+          id = m?.ref.parent.parent.id || null;
+          if (id) await F.setDoc(F.doc(db, 'users', me().uid), { familyId: id });
+        } catch (e) { console.error(e); }
+      }
       if (!id) return null;
       try { await F.getDoc(F.doc(db, 'families', id)); } // fails with permission-denied if we are no longer a member
       catch (e) { if (e.code === 'permission-denied') { await F.deleteDoc(F.doc(db, 'users', me().uid)); return null; } throw e; }
