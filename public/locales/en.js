@@ -49,6 +49,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     same: 'same', vsPrev: 'Arrows compare with the previous 7 days.', noPrev: 'With 2 weeks of data you will see the comparison.',
     daysSoFar: 'Averages over {n} days', daysSoFarOne: 'Average over 1 day', todaySoFar: 'Today so far. Per-day averages are today up to now.',
     sleepHoursByDay: 'Sleep hours per day', mlByDay: '{u} per day', summaryEmpty: 'No data for the summary yet.',
+    tTitle: 'Sleep trends', tSleep: 'Sleep per day', tNight: 'Night sleep', tDay: 'Day sleep', tNap: 'Average nap', tWakeups: 'Night wakings', tLongest: 'Longest stretch',
     insTitle: 'What we saw this week', inSleep: 'She slept {h} per day on average.',
     inSleepIn: 'That is within the typical range for her age ({lo}–{hi} h a day, general reference).', inSleepBelow: 'That is a little below the general typical range for her age ({lo}–{hi} h a day). Every baby is different.', inSleepAbove: 'That is a little above the general typical range for her age ({lo}–{hi} h a day). Every baby is different.',
     inSleepUp: 'That is {p}% more than the week before.', inSleepDown: 'That is {p}% less than the week before.',

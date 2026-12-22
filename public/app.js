@@ -599,7 +599,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
+  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep, series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '')
     + (rows.nursing ? card('♡', t('nursing'), rows.nursing) : '')
@@ -607,6 +607,19 @@ function renderSummary() {
     + card('◌', t('diaper'), rows.diaper)
     + screenCard()
     + `<p class="muted small center">${t('notMedical')}</p>`;
+}
+// Small "top trends" tiles: the baby's sleep numbers at a glance, with the change vs the previous week.
+function trendCards(c, p) {
+  const pv = (f) => (p ? f(p) : null);
+  const tiles = [
+    ['☾', t('tSleep'), hm(c.sleep.perDayMs), delta(c.sleep.perDayMs, pv((x) => x.sleep.perDayMs))],
+    ['🌙', t('tNight'), hm(c.sleep.nightPerDayMs), delta(c.sleep.nightPerDayMs, pv((x) => x.sleep.nightPerDayMs))],
+    ['🌤️', t('tDay'), hm(c.sleep.dayPerDayMs), delta(c.sleep.dayPerDayMs, pv((x) => x.sleep.dayPerDayMs))],
+    ['😴', t('tNap'), c.sleep.avgNapMs == null ? '–' : hm(c.sleep.avgNapMs), delta(c.sleep.avgNapMs, pv((x) => x.sleep.avgNapMs))],
+    ['⏰', t('tWakeups'), num(c.sleep.wakeupsPerDay), delta(c.sleep.wakeupsPerDay, pv((x) => x.sleep.wakeupsPerDay))],
+    ['🛌', t('tLongest'), hm(c.sleep.longestMs), ''],
+  ];
+  return `<section class="trends"><h3>${t('tTitle')}</h3><div class="tgrid">${tiles.map(([i, l, v, d]) => `<div class="tcard"><span class="ti">${i}</span><b>${esc(v)}</b><small>${esc(l)}</small>${d || ''}</div>`).join('')}</div></section>`;
 }
 function screenCard() {
   if (!settings.screenTime) return '';

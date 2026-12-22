@@ -48,6 +48,13 @@ export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
     if (allSleeps[i].end >= from && allSleeps[i].end < to && w > 0 && w < 10 * HOUR) windows.push(w);
   }
 
+  // Night wakings: awake gaps between two sleeps that sit entirely inside the night window (the final morning wake-up is not one).
+  let wakeups = 0;
+  for (let i = 0; i + 1 < allSleeps.length; i++) {
+    const a = allSleeps[i].end, b = allSleeps[i + 1].start, g = b - a;
+    if (a >= from && a < to && g > 0 && g < 4 * HOUR && nightOverlap(a, b, night) >= g) wakeups++;
+  }
+
   const bottles = evs.filter((e) => e.type === 'bottle' && e.start >= from && e.start < to).sort((a, b) => a.start - b.start);
   const gaps = [];
   for (let i = 1; i < bottles.length; i++) { const g = bottles[i].start - bottles[i - 1].start; if (g < 12 * HOUR) gaps.push(g); }
@@ -72,7 +79,7 @@ export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
       perDayMs: sleepMs / days, totalMs: sleepMs, count: own.length,
       nightPerDayMs: nightMs / days, dayPerDayMs: (sleepMs - nightMs) / days,
       longestMs: own.length ? Math.max(...own.map((s) => (s.end ?? now) - s.start)) : null,
-      napsPerDay: naps.length / days, avgNapMs: avg(naps.map((s) => (s.end ?? now) - s.start)),
+      napsPerDay: naps.length / days, wakeupsPerDay: wakeups / days, avgNapMs: avg(naps.map((s) => (s.end ?? now) - s.start)),
     },
     wake: { avgMs: avg(windows), count: windows.length },
     bottle: { count: bottles.length, perDayCount: bottles.length / days, ml, perDayMl: ml / days, avgMl: bottles.length ? ml / bottles.length : null, avgGapMs: avg(gaps) },

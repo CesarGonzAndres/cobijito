@@ -49,6 +49,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     same: 'igual', vsPrev: 'Las flechas comparan con los 7 días anteriores.', noPrev: 'Cuando haya 2 semanas de datos verás la comparación.',
     daysSoFar: 'Promedios de {n} días', daysSoFarOne: 'Promedio de 1 día', todaySoFar: 'Lo que va de hoy. Los promedios por día son del día de hoy hasta ahora.',
     sleepHoursByDay: 'Horas de sueño por día', mlByDay: '{u} por día', summaryEmpty: 'Todavía no hay datos para el resumen.',
+    tTitle: 'Tendencias de sueño', tSleep: 'Sueño al día', tNight: 'Sueño nocturno', tDay: 'Sueño diurno', tNap: 'Siesta promedio', tWakeups: 'Despertares por noche', tLongest: 'Tramo más largo',
     insTitle: 'Lo que vimos esta semana', inSleep: 'Durmió en promedio {h} por día.',
     inSleepIn: 'Eso está dentro del rango típico para su edad ({lo}–{hi} h al día, referencia general).', inSleepBelow: 'Eso está un poco por debajo del rango típico general para su edad ({lo}–{hi} h al día). Cada bebé es distinto.', inSleepAbove: 'Eso está un poco por encima del rango típico general para su edad ({lo}–{hi} h al día). Cada bebé es distinto.',
     inSleepUp: 'Es un {p}% más que la semana anterior.', inSleepDown: 'Es un {p}% menos que la semana anterior.',

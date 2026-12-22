@@ -48,6 +48,7 @@ export default {
     same: 'igual', vsPrev: 'As setas comparam com os 7 dias anteriores.', noPrev: 'Com 2 semanas de dados você verá a comparação.',
     daysSoFar: 'Médias de {n} dias', daysSoFarOne: 'Média de 1 dia', todaySoFar: 'O que passou de hoje. As médias por dia são de hoje até agora.',
     sleepHoursByDay: 'Horas de sono por dia', mlByDay: '{u} por dia', summaryEmpty: 'Ainda não há dados para o resumo.',
+    tTitle: 'Tendências do sono', tSleep: 'Sono por dia', tNight: 'Sono noturno', tDay: 'Sono diurno', tNap: 'Soneca média', tWakeups: 'Despertares por noite', tLongest: 'Maior período',
     insTitle: 'O que vimos esta semana', inSleep: 'Dormiu em média {h} por dia.',
     inSleepIn: 'Isso está dentro da faixa típica para a idade ({lo}–{hi} h por dia, referência geral).', inSleepBelow: 'Isso está um pouco abaixo da faixa típica geral para a idade ({lo}–{hi} h por dia). Cada bebê é diferente.', inSleepAbove: 'Isso está um pouco acima da faixa típica geral para a idade ({lo}–{hi} h por dia). Cada bebê é diferente.',
     inSleepUp: 'É {p}% a mais que na semana anterior.', inSleepDown: 'É {p}% a menos que na semana anterior.',
