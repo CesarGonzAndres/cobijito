@@ -1,6 +1,6 @@
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { doc, setDoc, getDoc, writeBatch, deleteDoc, updateDoc } from 'firebase/firestore';
+import { collectionGroup, query, where, getDocs, doc, setDoc, getDoc, writeBatch, deleteDoc, updateDoc } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-bt', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url),'utf8'), host:'127.0.0.1', port:8080 } });
 const A = env.authenticatedContext('a', { email: 'a@x.com', email_verified: true }).firestore();
 const B = env.authenticatedContext('b', { email: 'b@x.com', email_verified: true }).firestore();
@@ -94,4 +94,12 @@ await chk('read-only switch: reads still work', assertSucceeds(getDoc(doc(A,'fam
 await chk('read-only switch: deletes still work', assertSucceeds(deleteDoc(doc(A,'families/free/babies/k/events/z'))));
 await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(),'config/app'),{readOnly:false}); });
 await chk('switch off: writes work again', assertSucceeds(setDoc(doc(A,'families/free/babies/k/events/back'),{type:'sleep',start:2})));
+// Recovery: find my own family by my verified email (collection group), never anyone else's
+await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(),'families/rf/members/m1'),{email:'m1@x.com',role:'papa'}); });
+const M1 = env.authenticatedContext('m1', { email: 'm1@x.com', email_verified: true }).firestore();
+const M1u = env.authenticatedContext('m1', { email: 'm1@x.com', email_verified: false }).firestore();
+await chk('own member doc found by email', assertSucceeds((async()=>{const q=await getDocs(query(collectionGroup(M1,'members'),where('email','==','m1@x.com'))); if(q.size!==1) throw new Error('size '+q.size);})()));
+await chk('cannot look up another email', assertFails(getDocs(query(collectionGroup(C,'members'),where('email','==','m1@x.com')))));
+await chk('cannot list all members', assertFails(getDocs(collectionGroup(C,'members'))));
+await chk('unverified email cannot look up', assertFails(getDocs(query(collectionGroup(M1u,'members'),where('email','==','m1@x.com')))));
 console.log({ok,bad}); await env.cleanup(); process.exit(bad?1:0);

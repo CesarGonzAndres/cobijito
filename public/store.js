@@ -138,7 +138,15 @@ async function firebaseStore() {
     // ----- family -----
     async loadFamily() {
       const u = await F.getDoc(F.doc(db, 'users', me().uid));
-      const id = u.exists() ? u.data().familyId : null;
+      let id = u.exists() ? u.data().familyId : null;
+      if (!id) { // pointer missing (or never written): the member documents are the truth, so find our family by our email
+        try {
+          const q = await F.getDocs(F.query(F.collectionGroup(db, 'members'), F.where('email', '==', me().email)));
+          const m = q.docs.find((d) => d.id === me().uid); // only our own member document counts
+          id = m?.ref.parent.parent.id || null;
+          if (id) await F.setDoc(F.doc(db, 'users', me().uid), { familyId: id });
+        } catch (e) { console.error(e); }
+      }
       if (!id) return null;
       try { await F.getDoc(F.doc(db, 'families', id)); } // fails with permission-denied if we are no longer a member
       catch (e) { if (e.code === 'permission-denied') { await F.deleteDoc(F.doc(db, 'users', me().uid)); return null; } throw e; }
@@ -168,12 +176,21 @@ async function firebaseStore() {
       if (!code || !inv?.exists()) throw Object.assign(new Error('invalid-code'), { code: 'invalid-code' });
       const id = inv.data().familyId, uid = me().uid;
       const role = inv.data().role === 'papa' ? 'mama' : 'papa'; // the invite carries the creator's seat; we take the other
+      // Already a member (same account on another phone, or a double tap whose first attempt worked): just re-enter.
+      const already = async () => { try { return (await F.getDoc(F.doc(db, 'families', id, 'members', uid))).exists(); } catch { return false; } };
+      const enter = async () => {
+        await F.setDoc(F.doc(db, 'users', uid), { familyId: id });
+        fid = id;
+        const babies = (await F.getDocs(babiesCol())).docs.map((d) => ({ id: d.id }));
+        if (babies.length) pickBaby(babies);
+      };
+      if (await already()) return enter();
       const b = F.writeBatch(db);
       b.set(F.doc(db, 'families', id, 'roles', role), { uid });
       b.set(F.doc(db, 'families', id, 'members', uid), memberData({ code, role }));
       b.set(F.doc(db, 'users', uid), { familyId: id });
       try { await b.commit(); }
-      catch (e) { if (e.code === 'permission-denied') throw Object.assign(new Error('family-full'), { code: 'family-full' }); throw e; }
+      catch (e) { if (e.code === 'permission-denied') { if (await already()) return enter(); throw Object.assign(new Error('family-full'), { code: 'family-full' }); } throw e; }
       fid = id;
       const babies = (await F.getDocs(babiesCol())).docs.map((d) => ({ id: d.id }));
       if (babies.length) pickBaby(babies);

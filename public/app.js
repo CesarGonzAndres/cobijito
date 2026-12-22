@@ -2,6 +2,7 @@ import './monitor.js';
 import { t, setLang, setSex, getLang, applyStatic } from './i18n.js';
 import { createStore, isLocal } from './store.js';
 import { appConfig } from './app-config.js';
+import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
@@ -1034,10 +1035,14 @@ function showFamilyScreen() {
   $('#fam-code').value = localStorage.getItem('joinCode') || '';
   $('#fam-error').textContent = '';
 }
+let famWorking = false;
 const famBusy = async (fn) => {
+  if (famWorking) return; // a double tap must not send the join twice
+  famWorking = true;
   $('#fam-error').textContent = '';
   try { await fn(); localStorage.removeItem('joinCode'); startApp(); }
   catch (e) { console.error(e); $('#fam-error').textContent = e.code === 'invalid-code' ? t('badCode') : e.code === 'family-full' ? t('famFull') : e.message; }
+  finally { famWorking = false; }
 };
 $('#btn-create').onclick = () => famBusy(() => store.createFamily($('#fam-baby').value.trim(), $('#fam-role').value));
 $('#btn-join').onclick = () => famBusy(() => store.joinFamily($('#fam-code').value));
@@ -1061,7 +1066,7 @@ async function renderFamily() {
 }
 $('#btn-invite-share').onclick = async () => {
   const code = $('#fam-invite').value; if (!code) return;
-  const text = t('inviteText', { c: code, u: location.origin + location.pathname + '?join=' + code });
+  const text = t('inviteText', { c: code, u: inviteUrl(location, code) });
   if (await native.shareText(text, t('famShare'))) return;
   if (navigator.share) { try { await navigator.share({ text }); } catch {} }
   else { await navigator.clipboard?.writeText(text); toast(t('inviteCopied')); }
