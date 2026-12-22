@@ -423,3 +423,5 @@ body.night .tile .sub-main { color: var(--text); }
 .tcard b { font-size: 17px; font-variant-numeric: tabular-nums; }
 .tcard small { color: var(--muted); font-size: 11px; line-height: 1.2; }
 .tcard small.d { font-size: 11px; }
+
+.brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted, #9a96b0); margin-bottom: 4px; }
