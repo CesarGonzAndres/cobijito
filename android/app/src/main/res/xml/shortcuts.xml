@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="diaper_pee" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_diaper_pee" android:shortcutLongLabel="@string/sc_diaper_pee_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.cobijito" android:targetClass="app.cobijito.MainActivity" android:data="cobijito://quick/diaper-pee" />
+    </shortcut>
+    <shortcut android:shortcutId="sleep" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_sleep" android:shortcutLongLabel="@string/sc_sleep_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.cobijito" android:targetClass="app.cobijito.MainActivity" android:data="cobijito://quick/sleep" />
+    </shortcut>
+    <shortcut android:shortcutId="nursing" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_nursing" android:shortcutLongLabel="@string/sc_nursing_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.cobijito" android:targetClass="app.cobijito.MainActivity" android:data="cobijito://quick/nursing" />
+    </shortcut>
+    <shortcut android:shortcutId="bottle" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_bottle" android:shortcutLongLabel="@string/sc_bottle_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.cobijito" android:targetClass="app.cobijito.MainActivity" android:data="cobijito://quick/bottle" />
+    </shortcut>
+</shortcuts>

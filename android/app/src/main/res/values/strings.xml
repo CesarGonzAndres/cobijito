@@ -8,4 +8,12 @@
     <string name="w_food">Comida / Food</string>
     <string name="w_diaper">Pañal / Diaper</string>
     <string name="widget_description">Último sueño, comida y pañal</string>
+    <string name="sc_diaper_pee">Pipí</string>
+    <string name="sc_diaper_pee_long">Pañal: pipí</string>
+    <string name="sc_sleep">Sueño</string>
+    <string name="sc_sleep_long">Anotar sueño</string>
+    <string name="sc_nursing">Pecho</string>
+    <string name="sc_nursing_long">Anotar pecho</string>
+    <string name="sc_bottle">Mamadera</string>
+    <string name="sc_bottle_long">Anotar mamadera</string>
 </resources>

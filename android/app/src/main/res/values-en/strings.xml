@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_diaper_pee">Wet</string>
+    <string name="sc_diaper_pee_long">Diaper: wet</string>
+    <string name="sc_sleep">Sleep</string>
+    <string name="sc_sleep_long">Log sleep</string>
+    <string name="sc_nursing">Breast</string>
+    <string name="sc_nursing_long">Log breastfeeding</string>
+    <string name="sc_bottle">Bottle</string>
+    <string name="sc_bottle_long">Log bottle</string>
+</resources>

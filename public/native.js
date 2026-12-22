@@ -26,6 +26,12 @@ export async function scheduleNap(at, title, body) {
 }
 export const cancelNap = () => plug('LocalNotifications')?.cancel?.({ notifications: [{ id: NAP_ID }] });
 
+// Launcher shortcuts (long-press the app icon): Android hands the chosen action to the app through the bridge plugin.
+export async function takeQuick() {
+  if (!isNative()) return '';
+  try { return (await plug('WidgetBridge')?.takeQuick?.())?.name || ''; } catch { return ''; }
+}
+
 // ----- Home-screen widget (Android + iOS): last sleep / feed / diaper times (never anything else) -----
 let lastWidget = '';
 export function updateWidget(data) {
