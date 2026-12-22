@@ -1188,8 +1188,9 @@ async function fillPaywall(box, onDone) {
   const manage = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
   const legal = `<p class="muted small center"><a href="terms.html">${t('termsLink')}</a> · <a href="privacy.html">${t('privacyLink')}</a></p>`;
   if (!purchases.canBuy()) { box.innerHTML = `<p class="muted center">${t('payWebOnly')}</p>${legal}`; return; }
-  box.innerHTML = `<p class="muted center small">${t('payTrial')}</p><div id="pay-opts"><p class="muted center">…</p></div>
-    <p class="muted center small">${t('payRenew', { s: storeName() })}</p>
+  const first = new Date(Date.now() + 7 * 864e5).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
+  box.innerHTML = `<p class="pay-today"><b>${t('payToday')}</b><br>${t('payFirst', { d: first })}</p><div id="pay-opts"><p class="muted center">…</p></div>
+    <p class="muted center small">${t('payRenew', { s: storeName(), d: first })}</p>
     <div class="sheet-actions"><button class="ghost" id="pay-restore">${t('payRestore')}</button><a class="ghost btn-link" href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`;
   box.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); onDone?.(); } catch (e) { toast(t('payFail')); } };
   let pk = [];
