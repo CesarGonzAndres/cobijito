@@ -449,3 +449,5 @@ header { position: relative; }
 .pay-cta { width: 100%; margin: 10px 0 6px; padding: 16px; font-size: 17px; } .pay-secondary { text-align: center; font-size: 13px; color: var(--muted); margin: 8px 0; }
 .pay-secondary .linklike, .pay-secondary a { padding: 4px; font-size: 13px; }
 #gate .login-box { max-width: 360px; width: 100%; }
+.gate-icon { border-radius: 22px; margin-bottom: 4px; } .pay-today, .pay-today b { color: var(--text, #f4f5f7); } .pay-today { color: #e8eaee; }
+.login-box .pay-today, .login-box .pay-today b { color: var(--text); }

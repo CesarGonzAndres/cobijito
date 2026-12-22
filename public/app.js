@@ -1199,7 +1199,7 @@ async function fillPaywall(box, onDone) {
   const opts = box.querySelector('#pay-opts');
   if (!pk.length) { opts.innerHTML = `<p class="muted center">${t('payNone')}</p>`; return; }
   pk.sort((a, b) => (a.kind === 'annual') - (b.kind === 'annual'));
-  let sel = Math.max(0, pk.findIndex((p) => p.kind === 'annual')); // the yearly plan starts selected (best value)
+  let sel = Math.max(0, pk.findIndex((p) => p.kind === 'monthly')); // monthly starts selected: the trial rolls into the monthly plan unless the person picks yearly
   const cta = box.querySelector('#pay-cta'), sum = box.querySelector('#pay-sum');
   const draw = () => {
     opts.innerHTML = pk.map((p, i) => `<button class="plan-opt${i === sel ? ' on' : ''}" data-i="${i}" role="radio" aria-checked="${i === sel}"><span>${t(p.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${p.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(p.price)} <small>${t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth')}</small></b></button>`).join('');
