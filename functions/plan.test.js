@@ -28,3 +28,7 @@ test('unknown event types and empty input are ignored', () => {
 test('kindOf recognises annual product names', () => {
   assert.equal(kindOf('premium_yearly'), 'annual'); assert.equal(kindOf('premium_monthly'), 'monthly');
 });
+test('a store free-trial start (period_type TRIAL) unlocks the family until the trial end', () => {
+  const r = planFromEvent({ ...base, type: 'INITIAL_PURCHASE', period_type: 'TRIAL', product_id: 'cobijito_monthly_499' });
+  assert.equal(r.patch.plan, 'monthly'); assert.equal(r.patch.planEndsAt, 5000);
+});

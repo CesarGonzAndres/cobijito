@@ -9,11 +9,13 @@ const anon = env.unauthenticatedContext().firestore();
 let ok=0, bad=0; const chk=async(n,p)=>{ try{await p; ok++; console.log('ok  ',n);}catch(e){bad++; console.log('FAIL',n,e.message.slice(0,120));} };
 // A creates family
 let b = writeBatch(A);
-b.set(doc(A,'families/f1'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+86400000}); b.set(doc(A,'families/f1/roles/papa'),{uid:'a'}); b.set(doc(A,'families/f1/members/a'),{email:'a',role:'papa'}); b.set(doc(A,'users/a'),{familyId:'f1'});
+b.set(doc(A,'families/f1'),{ownerUid:'a',plan:'pending',createdAt:1,schemaVersion:1}); b.set(doc(A,'families/f1/roles/papa'),{uid:'a'}); b.set(doc(A,'families/f1/members/a'),{email:'a',role:'papa'}); b.set(doc(A,'users/a'),{familyId:'f1'});
 await chk('A creates family', assertSucceeds(b.commit()));
+await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(),'families/f1'),{plan:'free'}); }); // what the webhook / console does
 await chk('cannot create family as annual', assertFails(setDoc(doc(A,'families/fx'),{ownerUid:'a',plan:'annual',trialEndsAt:1})));
 await chk('member cannot upgrade plan', assertFails(updateDoc(doc(A,'families/f1'),{plan:'annual'})));
-await chk('cannot create family with a 30-day trial', assertFails(setDoc(doc(A,'families/fy'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+30*86400000})));
+await chk('cannot create family with a client-side trial', assertFails(setDoc(doc(A,'families/fy'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+86400000})));
+await chk('cannot create family with a planEndsAt', assertFails(setDoc(doc(A,'families/fz'),{ownerUid:'a',plan:'pending',planEndsAt:Date.now()+86400000})));
 await chk('A writes settings', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/meta/settings'),{babyName:'x'})));
 await chk('A writes event', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/events/e1'),{type:'sleep',start:1})));
 await chk('B cannot read events', assertFails(getDoc(doc(B,'families/f1/babies/k1/events/e1'))));
@@ -51,11 +53,15 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await mk('paid','a',{ plan:'annual', trialEndsAt: 1, planEndsAt: Date.now()+86400000 });
   await mk('lapsed','a',{ plan:'monthly', trialEndsAt: 1, planEndsAt: Date.now()-1000 });
   await mk('free','a',{ plan:'free', trialEndsAt: 1 });
+  await mk('pend','a',{ plan:'pending' });
 });
 await chk('expired demo: read ok', assertSucceeds(getDoc(doc(A,'families/exp/babies/k/events/old'))));
 await chk('expired demo: write blocked', assertFails(setDoc(doc(A,'families/exp/babies/k/events/n'),{type:'sleep',start:2})));
 await chk('expired demo: update blocked', assertFails(updateDoc(doc(A,'families/exp/babies/k/events/old'),{start:5})));
 await chk('expired demo: delete still allowed', assertSucceeds(deleteDoc(doc(A,'families/exp/babies/k/events/old'))));
+await chk('pending: baby + settings ok', assertSucceeds(setDoc(doc(A,'families/pend/babies/k2'),{name:'Luna',createdAt:1})));
+await chk('pending: settings ok', assertSucceeds(setDoc(doc(A,'families/pend/babies/k/meta/settings'),{babyName:'Luna'})));
+await chk('pending: events blocked', assertFails(setDoc(doc(A,'families/pend/babies/k/events/n'),{type:'sleep',start:2})));
 await chk('lapsed monthly: write blocked', assertFails(setDoc(doc(A,'families/lapsed/babies/k/events/n'),{type:'sleep',start:2})));
 await chk('paid annual: write ok', assertSucceeds(setDoc(doc(A,'families/paid/babies/k/events/n'),{type:'sleep',start:2})));
 await chk('free: write ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/events/n'),{type:'sleep',start:2})));
