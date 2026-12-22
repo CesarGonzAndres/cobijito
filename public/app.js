@@ -1034,10 +1034,14 @@ function showFamilyScreen() {
   $('#fam-code').value = localStorage.getItem('joinCode') || '';
   $('#fam-error').textContent = '';
 }
+let famWorking = false;
 const famBusy = async (fn) => {
+  if (famWorking) return; // a double tap must not send the join twice
+  famWorking = true;
   $('#fam-error').textContent = '';
   try { await fn(); localStorage.removeItem('joinCode'); startApp(); }
   catch (e) { console.error(e); $('#fam-error').textContent = e.code === 'invalid-code' ? t('badCode') : e.code === 'family-full' ? t('famFull') : e.message; }
+  finally { famWorking = false; }
 };
 $('#btn-create').onclick = () => famBusy(() => store.createFamily($('#fam-baby').value.trim(), $('#fam-role').value));
 $('#btn-join').onclick = () => famBusy(() => store.joinFamily($('#fam-code').value));
