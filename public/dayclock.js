@@ -25,10 +25,11 @@ export function dayClockSvg({ events, now, night, preds, icon, label }) {
   const [sx, sy] = pt(mid(dayA0, dayA1), 108), [mx, my] = pt(mid(nightA0, nightA1), 108);
   s += `<g class="dc-glyph day" transform="translate(${f(sx - 9)} ${f(sy - 9)})">${icon('sun', 18)}</g>`;
   s += `<g class="dc-glyph night" transform="translate(${f(mx - 9)} ${f(my - 9)})">${icon('moon', 18)}</g>`;
-  // hour ticks every 3 h, bigger at 0 / 6 / 12 / 18
-  for (let h = 0; h < 24; h += 3) {
-    const a = ang(h * 60), big = h % 6 === 0, [x0, y0] = pt(a, big ? 86 : 89), [x1, y1] = pt(a, 94);
+  // hour ticks every hour, numbers every 3 h (0 = midnight at the bottom, 12 = noon at the top)
+  for (let h = 0; h < 24; h++) {
+    const a = ang(h * 60), big = h % 3 === 0, [x0, y0] = pt(a, big ? 87 : 90), [x1, y1] = pt(a, 94);
     s += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" class="dc-tick${big ? ' big' : ''}"/>`;
+    if (big) { const [lx, ly] = pt(a, 77); s += `<text x="${f(lx)}" y="${f(ly)}" class="dc-num" text-anchor="middle" dominant-baseline="central">${h}</text>`; }
   }
   // today so far: sleeps as arcs, feeds as dots
   const t0 = startOfDay(now);
@@ -47,11 +48,11 @@ export function dayClockSvg({ events, now, night, preds, icon, label }) {
     let a = ang(minOf(p.at));
     for (const q of placed) if (Math.abs(((a - q + 540) % 360) - 180) < 22) a = q + 24; // nudge so badges do not stack
     placed.push(a);
-    const [x, y] = pt(a, 66);
+    const [x, y] = pt(a, 56);
     s += `<g class="dc-pred k-${p.kind}${p.late ? ' late' : ''}" transform="translate(${f(x - 14)} ${f(y - 14)})"><title>${label(p.kind)}</title><circle cx="14" cy="14" r="14"/><g transform="translate(5 5)">${icon(ICON[p.kind], 18)}</g></g>`;
   }
   // hands: short hour hand (one turn a day), long minute hand (one turn an hour)
-  const m = minOf(now), [hx, hy] = pt(ang(m), 44), [nx, ny] = pt((m % 60) * 6, 60);
+  const m = minOf(now), [hx, hy] = pt(ang(m), 36), [nx, ny] = pt((m % 60) * 6, 48);
   s += `<line x1="${C}" y1="${C}" x2="${f(hx)}" y2="${f(hy)}" class="dc-hand hour"/><line x1="${C}" y1="${C}" x2="${f(nx)}" y2="${f(ny)}" class="dc-hand min"/><circle cx="${C}" cy="${C}" r="5" class="dc-hub"/></svg>`;
   return s;
 }

@@ -489,3 +489,10 @@ body.night .dc-hand, body.night .dc-hub { stroke: var(--text); }
 .sleeptoday { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
 .sleeptoday small { display: block; color: var(--muted); font-size: 12px; }
 .sleeptoday b { font-size: 22px; font-weight: 650; }
+.dc-digital { font-size: 40px; font-weight: 750; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+.dc-num { fill: var(--text); font-size: 12px; font-weight: 650; opacity: .85; }
+.dayclock-wrap { width: min(250px, 68vw); }
+.dc-help { margin-top: 10px; text-align: left; font-size: 13px; color: var(--muted); }
+.dc-help summary { cursor: pointer; text-align: center; padding: 8px; min-height: 40px; }
+.dc-help ul { margin: 4px 0 0; padding-left: 20px; line-height: 1.5; }
+.dc-chip { cursor: help; }
