@@ -4,7 +4,7 @@ export const appConfig = {
   sentryLoaderKey: '71bbab33c51b386d9ff2b236a2361f9a',               // Sentry project loader key (errors without personal data); off while empty
   appCheckSiteKey: '6LfcxEwuAAAAAI99F5pXEoNbpm5tDXtP4O_fYRyS',               // reCAPTCHA Enterprise site key for web App Check; off while empty
   supportEmail: 'cesargonzandres@gmail.com',// shown in Settings > Help when set
-  revenueCatKeys: { ios: '', android: '' }, // public SDK keys from RevenueCat; purchases stay off while empty
+  revenueCatKeys: { ios: '', android: 'goog_XgUSAAcSrZkPhEUMpFMTNeHpUWJ' }, // public SDK keys from RevenueCat; purchases stay off while empty
   subscribeFirst: false,             // true once the store products + RevenueCat keys + webhook work: new families must subscribe (7 days free) before using the app. While false, new families get a 7-day in-app demo.
   rewards: false,                    // Puntadas tab (coins, streak, shop). Off for families until it is ready; add ?rewards=1 once (or localStorage rewards=1) to preview.
   buyCoins: false,                   // sell Puntadas packs (needs Cloud Functions deployed incl. redeemGuide, the 3 coin products in both stores and RevenueCat). Keep false until then: no buy button is shown.
