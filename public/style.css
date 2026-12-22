@@ -451,3 +451,7 @@ header { position: relative; }
 #gate .login-box { max-width: 360px; width: 100%; }
 .gate-icon { border-radius: 22px; margin-bottom: 4px; } .pay-today, .pay-today b { color: var(--text, #f4f5f7); } .pay-today { color: #e8eaee; }
 .login-box .pay-today, .login-box .pay-today b { color: var(--text); }
+
+.sleeptoday { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+.sleeptoday small { display: block; color: var(--muted); font-size: 12px; }
+.sleeptoday b { font-size: 22px; font-weight: 650; }

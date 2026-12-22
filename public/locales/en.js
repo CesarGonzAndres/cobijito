@@ -44,6 +44,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     rhythmTitle: 'Your day at a glance', rhythmWeek: 'Her routine this week',
     byDayTitle: 'Day by day', byDayHint: 'Tap a day to see it against the week average; tap a second day to compare the two.', weekAvgShort: 'Week avg', feedsLabel: 'Feeds', napCount: 'Naps', wetLabel: 'Wet', pooLabel: 'Poo',
     recentTitle: 'Today',
+    stTotal: 'Total sleep today', stNaps: 'Naps',
     bothSides: 'Both', pumpHow: 'Pumping · how much?', pumpPerDay: 'Pumping per day · sessions', pumpMlPerDay: 'Milk pumped per day', inPump: 'About {ml} were pumped per day over {n} sessions (≈{avg} each).',
     nursingPerDay: 'Nursing per day · length', diapersPerDay: 'Diapers per day', peePerDay: 'Wet per day', pooPerDay: 'Poo per day',
     same: 'same', vsPrev: 'Arrows compare with the previous 7 days.', noPrev: 'With 2 weeks of data you will see the comparison.',
