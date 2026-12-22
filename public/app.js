@@ -99,8 +99,8 @@ const legacyNotify = () => ({ sleepWindow: localStorage.getItem('notify') === '1
 const alertConfig = (key) => alertCfg(settings, key, legacyNotify());
 function currentAlerts() {
   const now = Date.now(), night = nightOf(settings);
-  const { napMs, wakeMs, feedMs } = pattern(events, now, night);
-  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, wakeMs, feedMs, night, legacy: legacyNotify() });
+  const { napMs, wakeMs, feedMs, bedMin } = pattern(events, now, night);
+  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, wakeMs, feedMs, bedMin, night, legacy: legacyNotify() });
 }
 // The running nap's timer, or null when it is a night sleep or the nap alert is off.
 function napTimer() {
@@ -146,10 +146,11 @@ function renderNap() {
   if (cls) tile.classList.add('due');
 }
 
-const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003 }; // 7001 kept: it is the old nap-window reminder
+const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003, bed: 7004 }; // 7001 kept: it is the old nap-window reminder
 function alertText(a) {
   const n = settings.babyName || t('appName');
   if (a.key === 'nap') return [t('alertNapTitle', { n }), t('alertNapBody', { d: dur(a.at - (a.due - a.ms)) })];
+  if (a.key === 'bed') return [t('alertBedTitle', { n }), t('alertBedBody', { b: clock(a.due) })];
   if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.due - a.since) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
   return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
 }
@@ -1107,6 +1108,7 @@ function alertCurrentValue(key) {
   if (key === 'nap') { const tg = napTarget(c, d, pattern(events, Date.now(), nightOf(settings)).napMs); return dur(tg.ms) + t(SRC_KEY[tg.source]); }
   const pt = pattern(events, Date.now(), nightOf(settings));
   if (key === 'sleepWindow' && pt.wakeMs) return dur(pt.wakeMs) + t('napBy_pattern');
+  if (key === 'bed') return pt.bedMin != null ? clock(new Date().setHours(0, pt.bedMin, 0, 0)) + t('napBy_pattern') : t('alertBedLearning');
   if (key === 'feed' && pt.feedMs) return dur(pt.feedMs) + t('napBy_pattern');
   if (key === 'sleepWindow') { const r = refWake(d); return r ? `${dur(r.min)}–${dur(r.max)}${t('napBy_age')}` : t('needBirth'); }
   const r = feedRef(d);
@@ -1122,7 +1124,7 @@ function renderAlertSettings() {
       <p class="muted small">${esc(t('alert' + K + 'Help'))}</p>
       <p class="muted small">${esc(t('alertNow', { v: alertCurrentValue(key) }))}</p>
       <div class="alert-opts">
-        <select data-f="mode"><option value="auto" ${c.mode === 'auto' ? 'selected' : ''}>${esc(t('alertAuto'))}</option><option value="custom" ${c.mode === 'custom' ? 'selected' : ''}>${esc(t('alertCustom' + (key === 'feed' ? 'Feed' : key === 'nap' ? 'Nap' : 'Wake')))}</option></select>
+        ${key === 'bed' ? '' : `<select data-f="mode"><option value="auto" ${c.mode === 'auto' ? 'selected' : ''}>${esc(t('alertAuto'))}</option><option value="custom" ${c.mode === 'custom' ? 'selected' : ''}>${esc(t('alertCustom' + (key === 'feed' ? 'Feed' : key === 'nap' ? 'Nap' : 'Wake')))}</option></select>`}
         ${c.mode === 'custom' ? `<input data-f="minutes" type="number" inputmode="numeric" min="5" max="600" value="${c.minutes}" aria-label="${esc(t('alertMinutes'))}">` : ''}
         <select data-f="margin">${MARGINS.map((m) => `<option value="${m}" ${m === c.margin ? 'selected' : ''}>${esc(m ? t('marginBefore', { m }) : t('marginNow'))}</option>`).join('')}</select>
       </div></div>`;

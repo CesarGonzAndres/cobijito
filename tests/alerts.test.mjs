@@ -82,4 +82,11 @@ const feedsEv = [];
 for (let d = -4; d < 0; d++) for (const h of [7, 10, 13, 16, 19]) feedsEv.push({ id: `f${d}${h}`, type: 'bottle', start: at(d, h), ml: 120 });
 assert.equal(pattern(feedsEv, at(0, 12), night).feedMs, 3 * H);
 assert.equal(pattern(feedsEv.slice(0, 10), at(0, 12), night).feedMs, null);
+// Bedtime alert: her usual clock time, only from her pattern, not while a night sleep runs.
+a = computeAlerts({ ...base, events: [], settings: { alerts: { bed: { margin: 15 } } }, bedMin: 19 * 60 + 30 });
+assert.equal(a.length, 1); assert.equal(a[0].key, 'bed'); assert.equal(a[0].due, at(0, 19, 30)); assert.equal(a[0].at, at(0, 19, 15));
+assert.equal(computeAlerts({ ...base, events: [], settings: {} }).length, 0);
+assert.equal(computeAlerts({ ...base, now: at(0, 22), events: [{ id: 1, type: 'sleep', start: at(0, 20), end: null }], settings: {}, bedMin: 19 * 60 + 30 }).length, 0);
+assert.equal(computeAlerts({ ...base, events: [], settings: { alerts: { bed: { on: false } } }, bedMin: 1170 }).length, 0);
+assert.equal(cfg({ alerts: { bed: { mode: 'custom' } } }, 'bed').mode, 'auto');
 console.log('ok: alerts');

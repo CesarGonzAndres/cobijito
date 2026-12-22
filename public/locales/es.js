@@ -98,6 +98,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     alertNapHelp: 'Cuenta regresiva cuando empieza una siesta de día.',
     alertSleepWindow: 'Hora de dormir',
     alertSleepWindowHelp: 'Cuando se abre su ventana de sueño después de despertar.',
+    alertBed: 'Acostarse de noche', alertBedHelp: 'Un aviso a su hora usual de acostarse, según los últimos días.', alertBedLearning: 'Aún aprendiendo su hora', alertBedTitle: '{n}: se acerca la hora de acostarse', alertBedBody: 'Suele acostarse hacia las {b}.',
     alertFeed: 'Comida',
     alertFeedHelp: 'Cuando pasó el tiempo típico desde la última comida.',
     alertNow: 'Ahora: {v}',

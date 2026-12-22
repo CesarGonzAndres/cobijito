@@ -96,6 +96,7 @@ export default {
     alertNapHelp: 'Contagem regressiva quando começa uma soneca do dia.',
     alertSleepWindow: 'Hora de dormir',
     alertSleepWindowHelp: 'Quando a janela de sono abre depois de acordar.',
+    alertBed: 'Dormir à noite', alertBedHelp: 'Um aviso na hora usual de dormir, pelos últimos dias.', alertBedLearning: 'Ainda aprendendo o horário', alertBedTitle: '{n}: está chegando a hora de dormir', alertBedBody: 'Costuma dormir por volta das {b}.',
     alertFeed: 'Mamada',
     alertFeedHelp: 'Quando passou o tempo típico desde a última mamada.',
     alertNow: 'Agora: {v}',
