@@ -21,10 +21,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 header { display: flex; justify-content: space-between; align-items: center; padding: 14px 22px 0; }
 .baby { font-weight: 650; font-size: 18px; }
-.sync { color: #5fd38d; font-size: 12px; transition: color .3s; }
-.sync.pending { color: var(--gold); }
+.sync { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; margin-right: 10px; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: #5fd38d; transition: background .3s; }
+.sync.pending i { background: var(--gold); }
+.sync span { display: none; }
+@media (min-width: 400px) { .sync span { display: inline; } }
 
-.view { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+.view { padding: 0 16px calc(84px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
 
 .hero { text-align: center; padding: 28px 0 26px; }
 .hero-label { color: var(--muted); font-size: 15px; min-height: 1.2em; }
@@ -51,13 +54,14 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 14px; opacity: .7; }
 
 nav {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom));
-  display: flex; gap: 4px; background: #171a20ee; backdrop-filter: blur(10px); border-radius: 999px; padding: 6px;
+  position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 600px; bottom: 0; z-index: 10; padding-bottom: env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: repeat(4, 1fr); background: #12151b; border-top: 1px solid #ffffff12; border-radius: 18px 18px 0 0;
 }
-nav button { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: 12px; }
+nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 60px; color: var(--muted); font-size: 12px; max-width: 140px; width: 100%; margin: 0 auto; }
 nav button b { font-weight: 500; }
-nav button span { font-size: 20px; line-height: 1.1; }
-nav button.active { color: var(--gold); background: #ffffff10; }
+nav button span { font-size: 22px; line-height: 1; }
+nav button.active { color: var(--gold); }
+nav button.active::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--gold); }
 
 h2 { margin: 18px 6px 10px; font-size: 24px; }
 .history-head { display: flex; justify-content: space-between; align-items: center; }
@@ -103,7 +107,7 @@ html.kb #sheet { padding-bottom: 14px; }
 .big-timer { text-align: center; font-size: 52px; font-weight: 750; font-variant-numeric: tabular-nums; }
 
 #toast {
-  position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top)); z-index: 20;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 20; /* low on the screen: Undo must be reachable with the thumb that holds the phone */
   background: #eef0ff; color: #1a1a2e; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px;
 }
 
@@ -126,9 +130,11 @@ html.kb #sheet { padding-bottom: 14px; }
 #toast button { color: #3949ab; font-weight: 700; text-transform: uppercase; font-size: 13px; }
 
 .age { color: var(--muted); font-size: 12px; }
-.nap { display: inline-block; margin-top: 12px; padding: 8px 14px; border-radius: 999px; background: #ffffff10; color: var(--text); font-size: 14px; font-weight: 600; }
-.nap.due { background: var(--gold); color: #1a1a2e; }
-.nap.late { background: #ff7a7a33; color: #ffb3b3; }
+.nap { display: flex; flex-direction: column; gap: 2px; align-items: center; margin: 12px auto 0; max-width: 340px; padding: 9px 16px; border-radius: 18px; background: #ffffff10; color: var(--text); font-size: 14px; border: 1px solid #ffffff14; }
+.nap b { font-weight: 650; }
+.nap small { font-size: 12px; color: var(--muted); }
+.nap.due { background: #ffc24d24; border-color: #ffc24d66; color: var(--gold); }
+.nap.late { background: #ff7a7a22; border-color: #ff7a7a55; color: #ffb3b3; }
 .tile.due { border-color: var(--gold); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px #f2c14e22; } }
 .check { display: flex; gap: 10px; align-items: center; margin: 16px 4px 4px; }
@@ -259,7 +265,7 @@ body.night .tile.active { background: #232842; }
 body.night .chip.done { background: #1d3029; border-color: #2f6b50; }
 body.night #toast { background: #2a2c36; color: var(--text); }
 body.night #toast button { color: var(--gold); }
-body.night nav { background: #11131d; }
+body.night nav { background: #0d0f16; }
 
 .tl { position: relative; height: 26px; background: var(--tile); border-radius: 8px; overflow: hidden; flex: 1; }
 .tl i { position: absolute; display: block; }
@@ -280,7 +286,7 @@ body.night nav { background: #11131d; }
 .feed-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
 
 /* Palette B: near-black with one saturated colour per kind of entry */
-.tile { border: 0; color: #fff; }
+.tile { border: 0; color: #fff; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .tile[data-type=sleep] { background: var(--c-sleep); }
 .tile[data-type=food] { background: var(--c-food); }
 .tile[data-type=diaper] { background: var(--c-diaper); }
@@ -293,11 +299,9 @@ body.night nav { background: #11131d; }
 .feed-ic { background: #232832; }
 .chip { background: #232832; }
 .chip.done { background: #12382f; border-color: #34c8a0; }
-nav button.active { background: #ffc24d22; color: var(--gold); }
 body.night { --c-sleep: linear-gradient(135deg, #2b2670, #40337f); --c-food: linear-gradient(135deg, #7a4a18, #8a6a2a); --c-diaper: linear-gradient(135deg, #0d5a4e, #1b7a62); }
 body.night .tile { color: var(--text); }
 body.night .tile .tile-sub, body.night .tile .tile-time { color: #cdbd9cc0; }
-body.night nav button.active { background: #c58f3a22; }
 
 /* Home with icons instead of names (concept I3) */
 .tile-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0 !important; }
@@ -365,3 +369,48 @@ button.dd-row:not(:disabled) { cursor: pointer; } .dd-row.sel { background: #fff
 .napcard.due .ring-fg { stroke: var(--gold); }
 .napcard.due .nc-label { color: var(--gold); }
 .napcard.due .nc-big { font-size: 22px; }
+/* ---------- babies in Settings ---------- */
+.sec { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 22px 6px 8px; font-weight: 600; }
+.wide { width: 100%; margin-top: 10px; }
+.baby-list { display: flex; flex-direction: column; gap: 8px; }
+.baby-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 12px 14px; background: var(--bg2); border: 2px solid transparent; border-radius: 20px; }
+.baby-card.on { border-color: var(--gold); background: #2f356022; }
+.baby-card:active { background: var(--tile-hi); }
+.baby-av { width: 52px; height: 52px; }
+.baby-card-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.baby-card-main b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.baby-card-main small { color: var(--muted); font-size: 13px; }
+.pill { flex: none; font-size: 12px; padding: 5px 11px; border-radius: 999px; background: #ffffff12; color: var(--muted); font-weight: 600; }
+.pill.on { background: var(--gold); color: #1a1a2e; }
+#sheet .error { text-align: center; }
+/* The open menu of the child switcher is drawn by the system: give it the dark palette so names stay readable. */
+#baby-select { color-scheme: dark; background-color: var(--tile); color: var(--text); }
+#baby-select option { background: var(--tile); color: var(--text); font-size: 17px; font-weight: 600; }
+/* On wide screens the header lines up with the content column instead of hugging the window's left edge. */
+header { max-width: 560px; margin: 0 auto; box-sizing: border-box; }
+/* Child switcher: let the closed select grow to the full name (the phone's menu takes its width from it) and wrap in the menu. */
+#baby-select { max-width: calc(100vw - 170px); width: auto; text-overflow: clip; }
+#baby-select option { white-space: normal; }
+
+/* ---------- "Su patrón" card ---------- */
+.pat h3 { margin-bottom: 12px; }
+.pat-hero { background: var(--tile); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+.pat-hero small, .pat-tile small { display: block; color: var(--muted); font-size: 13px; line-height: 1.25; }
+.pat-hero b { display: block; font-size: 30px; font-variant-numeric: tabular-nums; margin: 2px 0 10px; }
+.pat-range { position: relative; height: 8px; border-radius: 999px; background: #ffffff14; }
+.pat-range .zone { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: #7a5cf055; }
+.pat-range .dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--gold); border: 3px solid var(--tile); box-sizing: border-box; }
+.pat-ref { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.pat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pat-tile { background: var(--tile); border-radius: 14px; padding: 12px 14px; border-left: 4px solid var(--muted); min-width: 0; }
+.pat-tile b { display: block; margin-top: 4px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.pat-tile.sleep { border-left-color: #7a5cf0; } .pat-tile.food { border-left-color: #f5b042; } .pat-tile.diaper { border-left-color: #34c8a0; }
+.pat .muted.small { margin: 12px 2px 0; }
+
+/* Tile text hierarchy: big how-long, bold what, dim details */
+.tile .tile-sub { display: flex; flex-direction: column; gap: 1px; }
+.tile .sub-main { font-size: 16px; font-weight: 650; color: #fff; }
+.tile .sub-dim { font-size: 13px; opacity: .8; }
+body.night .tile .sub-main { color: var(--text); }
+.tile .tile-time { font-size: 30px; }
+.tile[data-type=sleep].active { outline-offset: 0; }

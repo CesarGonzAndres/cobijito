@@ -66,7 +66,7 @@
       <div>
         <div class="baby-row"><span class="baby" id="baby-name"></span><select id="baby-select" class="hidden"></select><button id="btn-add-baby" class="plus" aria-label="+">+</button></div>
         <div class="age" id="baby-age"></div></div>
-      <div class="head-right"><div class="sync" id="sync">●</div><div id="avatar" class="avatar" role="img"></div></div>
+      <div class="head-right"><div class="sync" id="sync" role="status"><i></i><span></span></div><div id="avatar" class="avatar" role="img"></div></div>
     </header>
 
     <main id="view-home" class="view">
@@ -156,55 +156,68 @@
 
     <main id="view-settings" class="view hidden">
       <h2 data-i18n="settings"></h2>
-      <label class="field"><span data-i18n="babyName"></span>
-        <input id="set-name" type="text" maxlength="30">
-      </label>
-      <label class="field"><span data-i18n="unitLabel"></span>
-        <select id="set-unit"><option value="ml">ml</option><option value="oz">oz</option></select>
-      </label>
-      <label class="field"><span data-i18n="sexLabel"></span>
-        <select id="set-sex"><option value="girl" data-i18n="sexGirl"></option><option value="boy" data-i18n="sexBoy"></option></select>
-      </label>
-      <label class="field"><span data-i18n="birthDate"></span>
-        <input id="set-birth" type="date">
-      </label>
-      <div class="field"><span data-i18n="nightWindow"></span>
-        <div class="two-cols"><label class="field"><span data-i18n="nightFrom"></span><input id="set-nfrom" type="time"></label>
-        <label class="field"><span data-i18n="nightTo"></span><input id="set-nto" type="time"></label></div>
-        <p class="muted small" data-i18n="nightHelp"></p></div>
-      <label class="check"><input id="set-screen" type="checkbox"> <span data-i18n="screenSetting"></span></label>
-      <p class="muted small" data-i18n="screenHelp"></p>
-      <label class="check"><input id="set-dim" type="checkbox"> <span data-i18n="dimNight"></span></label>
-      <div class="field"><span data-i18n="dailySettings"></span>
-        <div id="daily-items"></div>
-        <div class="inline"><input id="daily-new" type="text" maxlength="30" data-i18n-ph="dailyPh"><button class="ghost" id="daily-add" data-i18n="dailyAddBtn"></button></div>
-        <p class="muted small" data-i18n="dailyHelp"></p></div>
-      <div class="field"><span data-i18n="alertsTitle"></span>
-        <p class="muted small" data-i18n="alertsHelp"></p>
-        <div id="alerts-list"></div>
+
+      <h3 class="sec" data-i18n="secBabies"></h3>
+      <div id="baby-list" class="baby-list"></div>
+      <button class="ghost wide" id="btn-new-baby" data-i18n="babyAddBtn"></button>
+
+      <h3 class="sec" id="sec-baby"></h3>
+      <section class="card">
+        <label class="field"><span data-i18n="babyName"></span>
+          <input id="set-name" type="text" maxlength="30">
+        </label>
+        <label class="field"><span data-i18n="sexLabel"></span>
+          <select id="set-sex"><option value="girl" data-i18n="sexGirl"></option><option value="boy" data-i18n="sexBoy"></option></select>
+        </label>
+        <label class="field"><span data-i18n="birthDate"></span>
+          <input id="set-birth" type="date">
+        </label>
+        <div class="field"><span data-i18n="nightWindow"></span>
+          <div class="two-cols"><label class="field"><span data-i18n="nightFrom"></span><input id="set-nfrom" type="time"></label>
+          <label class="field"><span data-i18n="nightTo"></span><input id="set-nto" type="time"></label></div>
+          <p class="muted small" data-i18n="nightHelp"></p></div>
+        <label class="check"><input id="set-screen" type="checkbox"> <span data-i18n="screenSetting"></span></label>
+        <p class="muted small" data-i18n="screenHelp"></p>
+        <label class="check"><input id="set-dim" type="checkbox"> <span data-i18n="dimNight"></span></label>
+        <div class="field"><span data-i18n="dailySettings"></span>
+          <div id="daily-items"></div>
+          <div class="inline"><input id="daily-new" type="text" maxlength="30" data-i18n-ph="dailyPh"><button class="ghost" id="daily-add" data-i18n="dailyAddBtn"></button></div>
+          <p class="muted small" data-i18n="dailyHelp"></p></div>
+        <div class="field"><span data-i18n="alertsTitle"></span>
+          <p class="muted small" data-i18n="alertsHelp"></p>
+          <div id="alerts-list"></div></div>
+        <details class="refs"><summary data-i18n="refsTitle"></summary><div id="refs-body"></div></details>
+        <button class="ghost wide" id="btn-export"></button>
+        <button class="danger wide" id="btn-delete-baby"></button>
+      </section>
+
+      <h3 class="sec" data-i18n="secFamily"></h3>
+      <section class="card">
+        <label class="field"><span data-i18n="unitLabel"></span>
+          <select id="set-unit"><option value="ml">ml</option><option value="oz">oz</option></select>
+        </label>
         <label class="check"><input id="set-notify" type="checkbox"> <span data-i18n="notifyNap"></span></label>
-        <p class="muted small" id="notify-note"></p></div>
-      <details class="refs"><summary data-i18n="refsTitle"></summary><div id="refs-body"></div></details>
-      <label class="field"><span data-i18n="language"></span>
-        <select id="set-lang">
-          <option value="es">Español</option>
-          <option value="en">English</option>
-          <option value="pt-BR">Português</option>
-        </select>
-      </label>
-      <div class="field"><span data-i18n="famSection"></span>
-        <div class="inline"><input id="fam-invite" type="text" readonly><button class="ghost" id="btn-invite-share" data-i18n="famShare"></button></div>
-        <p class="muted small" id="fam-members"></p>
-        <p class="muted small" id="fam-plan"></p>
-        <p class="muted small" data-i18n="famInviteHelp"></p>
-        <button class="ghost hidden" id="btn-import" data-i18n="famImport"></button>
-        <button class="ghost" id="btn-leave" data-i18n="famLeave"></button></div>
-      <div class="field"><span data-i18n="helpSection"></span>
-        <button class="ghost" id="btn-plans2" data-i18n="lockBtn"></button>
-        <button class="ghost" id="btn-export" data-i18n="exportCsv"></button>
-        <a class="ghost btn-link hidden" id="link-support" data-i18n="helpContact"></a>
-        <a class="ghost btn-link" id="link-manage" target="_blank" rel="noopener" data-i18n="payManage"></a>
-        <p class="muted small"><a href="terms.html" data-i18n="termsLink"></a> · <a href="privacy.html" data-i18n="privacyLink"></a></p></div>
+        <p class="muted small" id="notify-note"></p>
+        <label class="field"><span data-i18n="language"></span>
+          <select id="set-lang">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+            <option value="pt-BR">Português</option>
+          </select>
+        </label>
+        <div class="field"><span data-i18n="famSection"></span>
+          <div class="inline"><input id="fam-invite" type="text" readonly><button class="ghost" id="btn-invite-share" data-i18n="famShare"></button></div>
+          <p class="muted small" id="fam-members"></p>
+          <p class="muted small" id="fam-plan"></p>
+          <p class="muted small" data-i18n="famInviteHelp"></p>
+          <button class="ghost hidden" id="btn-import" data-i18n="famImport"></button>
+          <button class="ghost" id="btn-leave" data-i18n="famLeave"></button></div>
+        <div class="field"><span data-i18n="helpSection"></span>
+          <button class="ghost" id="btn-plans2" data-i18n="lockBtn"></button>
+          <a class="ghost btn-link hidden" id="link-support" data-i18n="helpContact"></a>
+          <a class="ghost btn-link" id="link-manage" target="_blank" rel="noopener" data-i18n="payManage"></a>
+          <p class="muted small"><a href="terms.html" data-i18n="termsLink"></a> · <a href="privacy.html" data-i18n="privacyLink"></a></p></div>
+      </section>
       <p class="muted" id="who"></p>
       <button id="btn-logout" class="ghost" data-i18n="logout"></button>
       <button id="btn-delete-account" class="danger" data-i18n="deleteAccount"></button>

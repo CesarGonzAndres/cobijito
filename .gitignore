@@ -16,3 +16,4 @@ android/app/src/main/assets/capacitor.plugins.json
 android/app/src/main/res/xml/config.xml
 android/app/google-services.json
 ios/App/App/GoogleService-Info.plist
+journey-shots/

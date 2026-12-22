@@ -65,9 +65,9 @@ function wakeWindows() {
 
 // ---------- wake window by age ----------
 // Reference tables (wake windows, naps, sleep, feeds) and their sources live in refs.js.
-function ageDays() {
-  if (!settings.birthDate) return null;
-  const b = new Date(settings.birthDate + 'T00:00:00').getTime();
+function ageDays(birthDate = settings.birthDate) {
+  if (!birthDate) return null;
+  const b = new Date(birthDate + 'T00:00:00').getTime();
   return Math.max(0, Math.floor((Date.now() - b) / DAY));
 }
 function ageLabel(d) {
@@ -132,8 +132,9 @@ function renderNap() {
   else if (now <= n.to) { msg = t('napNow', { b: clock(n.to) }); cls = 'due'; }
   else { msg = t('napLate', { t: dur(now - n.to) }); cls = 'late'; }
   const pw = pattern(events, now, nightOf(settings)).wakeMs;
-  if (pw) msg += ' · ' + t('patHome', { t: dur(pw) });
-  el.className = 'nap ' + cls; el.textContent = msg;
+  el.className = 'nap ' + cls;
+  const main = document.createElement('b'); main.textContent = msg; el.replaceChildren(main);
+  if (pw) { const s = document.createElement('small'); s.textContent = t('patHome', { t: dur(pw) }); el.append(s); }
   if (cls) tile.classList.add('due');
 }
 
@@ -177,9 +178,18 @@ function setStrip(boxes) {
   el.innerHTML = boxes.map((b) => `<div class="box ${b.on ? 'on' : ''}"><small>${b.icon} ${esc(b.label)}</small><b>${esc(b.val)}</b><small>${esc(b.sub)}</small></div>`).join('');
 }
 
+// A tile's second line: what it is (bold) and, dimmer underneath, the details.
+function setSub(sel, main, dim = '') {
+  const el = $(sel); if (el.dataset.k === main + '|' + dim) return; el.dataset.k = main + '|' + dim;
+  const a = document.createElement('span'); a.className = 'sub-main'; a.textContent = main;
+  const kids = [a]; if (dim) { const d = document.createElement('span'); d.className = 'sub-dim'; d.textContent = dim; kids.push(d); }
+  el.replaceChildren(...kids);
+}
 function setIcon(sel, name) { const el = $(sel); if (el.dataset.i !== name) { el.dataset.i = name; el.innerHTML = icon(name, 34); } }
+function renderSync() { const el = $('#sync'); el.title = el.lastElementChild.textContent = t(el.classList.contains('pending') ? 'syncPending' : 'syncOk'); }
 function renderHome() {
   const now = Date.now();
+  renderSync();
   renderLock();
   const sleepRun = running('sleep'), sleepLast = lastDone('sleep');
   if (sleepRun) {
@@ -215,20 +225,27 @@ function renderHome() {
   setIcon('#diaper-icon', 'diaper');
   for (const k of ['sleep', 'food', 'diaper']) document.querySelector(`[data-type=${k}]`).setAttribute('aria-label', t(k));
   $('#sleep-title').textContent = t('sleep');
-  $('#sleep-time').textContent = '';
-  $('#sleep-sub').textContent = sleepRun ? t('tapToWake') : t('tapToSleep');
+  // same shape as the other tiles: big "how long", then what a tap does
+  $('#sleep-time').textContent = sleepRun ? dur(now - sleepRun.start) : sleepLast ? ago(sleepLast.end) : '';
+  setSub('#sleep-sub', sleepRun ? t('tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : '');
 
   // food tile: latest of breast / formula / pumping
   const nRun = running('nursing');
   const food = [ofType('nursing')[0], ofType('bottle')[0], ofType('pump')[0]].filter(Boolean).sort((x, y) => y.start - x.start)[0];
   document.querySelector('[data-type=food]').classList.toggle('active', !!nRun);
   $('#food-title').textContent = nRun ? t('nursingNow') : t('food');
-  $('#food-time').textContent = nRun ? t('since', { t: clock(nRun.start) }) : food ? clock(food.start) : '';
-  $('#food-sub').textContent = nRun ? `${sideName(nRun.side)} · ${dur(now - nRun.start)}` : food ? `${ago(food.end ?? food.start)} · ${foodLabel(food)}` : t('never');
+  // "how long ago" is the big number (that is what a parent asks at 3am); the clock time goes small underneath
+  const mlToday = [...ofType('bottle'), ...ofType('pump')].filter((e) => e.start >= startOfToday()).reduce((a, e) => a + (e.ml || 0), 0);
+  $('#food-time').textContent = nRun ? dur(now - nRun.start) : food ? ago(food.end ?? food.start) : '';
+  if (nRun) setSub('#food-sub', sideName(nRun.side), t('since', { t: clock(nRun.start) }));
+  else if (food) setSub('#food-sub', foodLabel(food), [clock(food.start), mlToday && mlToday !== food.ml ? t('mlToday', { v: vol(mlToday) }) : ''].filter(Boolean).join(' · '));
+  else setSub('#food-sub', t('never'));
 
   const d = ofType('diaper')[0];
-  $('#diaper-time').textContent = d ? clock(d.start) : '';
-  $('#diaper-sub').textContent = d ? `${ago(d.start)} · ${t(d.kind)}` : t('never');
+  const poo = ofType('diaper').find((e) => e.kind !== 'pee');
+  $('#diaper-time').textContent = d ? ago(d.start) : '';
+  if (d) setSub('#diaper-sub', t(d.kind), [clock(d.start), poo && poo !== d ? t('lastPoo', { t: ago(poo.start) }) : ''].filter(Boolean).join(' · '));
+  else setSub('#diaper-sub', t('never'));
 
   $('#tile-screen').classList.toggle('hidden', !settings.screenTime);
   if (settings.screenTime) {
@@ -481,15 +498,19 @@ function patternCard() {
   const hhmm = (m) => clock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime());
   if (!p.ready) return `<section class="card"><h3>🌱 ${t('patTitle')}</h3><p class="muted">${esc(t('patLearning', { n: p.cycles, m: p.needed }))}</p></section>`;
   const r = wakeRange();
-  const rows = [[t('patWake'), hm(p.wakeMs), r ? `<small class="d">${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}</small>` : '']];
-  if (p.napMin != null) rows.push([t('patNap'), hhmm(p.napMin), '']);
-  if (p.bedMin != null) rows.push([t('patBed'), hhmm(p.bedMin), '']);
-  if (p.bottles) {
-    if (p.bottles.ml) rows.push([t('patBottleMl'), vol(p.bottles.ml), '']);
-    rows.push([t('patBottlesDay'), num(p.bottles.perDay), ''], [t('patFirstFeed'), hhmm(p.bottles.firstMin), '']);
+  const tile = (cls, label, value) => `<div class="pat-tile ${cls}"><small>${esc(label)}</small><b>${esc(value)}</b></div>`;
+  // Awake time: the typical value as a dot on a bar, with the age reference range shaded behind it.
+  let wake = `<div class="pat-hero"><small>${esc(t('patWake'))}</small><b>${esc(hm(p.wakeMs))}</b>`;
+  if (r) {
+    const lo = r.min * 0.5, hi = r.max * 1.5, pos = (v) => Math.max(2, Math.min(98, ((v - lo) / (hi - lo)) * 100));
+    wake += `<div class="pat-range" role="img" aria-label="${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}"><i class="zone" style="left:${pos(r.min)}%;width:${pos(r.max) - pos(r.min)}%"></i><i class="dot" style="left:${pos(p.wakeMs)}%"></i></div>
+      <span class="pat-ref">${esc(t('patWakeRef', { a: dur(r.min), b: dur(r.max) }))}</span>`;
   }
-  if (p.diapers) rows.push([t('patDiapers'), num(p.diapers.perDay), '']);
-  return `<section class="card"><h3>🌱 ${t('patTitle')}</h3>${rows.map(([l, v, d]) => `<div class="stat"><span>${esc(l)}</span><b>${esc(v)}</b>${d || '<small></small>'}</div>`).join('')}<p class="muted small">${esc(t('patNote'))}</p></section>`;
+  wake += '</div>';
+  const sleep = [p.napMin != null && tile('sleep', t('patNap'), hhmm(p.napMin)), p.bedMin != null && tile('sleep', t('patBed'), hhmm(p.bedMin))].filter(Boolean);
+  const food = p.bottles ? [p.bottles.ml && tile('food', t('patBottleMl'), vol(p.bottles.ml)), tile('food', t('patBottlesDay'), num(p.bottles.perDay)), tile('food', t('patFirstFeed'), hhmm(p.bottles.firstMin))].filter(Boolean) : [];
+  const dia = p.diapers ? [tile('diaper', t('patDiapers'), num(p.diapers.perDay))] : [];
+  return `<section class="card pat"><h3>🌱 ${t('patTitle')}</h3>${wake}<div class="pat-grid">${[...sleep, ...food, ...dia].join('')}</div><p class="muted small">${esc(t('patNote'))}</p></section>`;
 }
 function rhythmCard() {
   const today = startOfToday();
@@ -574,7 +595,7 @@ function renderSummary() {
   const rows = summaryRows(cur, prev);
   const card = (icon, title, list, extra = '') => `<section class="card"><h3>${icon} ${esc(title)}</h3>${list.map(([l, v, d]) => `<div class="stat"><span>${esc(l)}</span><b>${esc(v)}</b>${d || '<small></small>'}</div>`).join('')}${extra}</section>`;
   const note = period === 'week'
-    ? `<p class="muted small center">${cur.days < 7 ? t('daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t('vsPrev') : t('noPrev')}</p>`
+    ? `<p class="muted small center">${cur.days < 7 ? t(cur.days === 1 ? 'daysSoFarOne' : 'daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t('vsPrev') : t('noPrev')}</p>`
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
@@ -684,7 +705,7 @@ function onSleep() {
   const offsets = [0, 5, 10, 15, 30].filter((m) => Date.now() - m * MIN > minStart);
   const nt = r ? napTimer() : null; // nap countdown (null for night sleep or when the nap alert is off)
   openSheet(`<h3>${r ? t('asleepFor') : t('awakeFor')}</h3>
-    <div class="big-timer" id="st">${since ? dur(Date.now() - since) : '–'}</div>
+    ${since ? `<div class="big-timer" id="st">${dur(Date.now() - since)}</div>` : ''}
     ${nt ? `<p class="nap-line" id="st-nap">${esc(napLine(nt))}</p>` : ''}
     <p class="muted center">${r ? t('wokeUpWhen') : t('fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
@@ -794,7 +815,17 @@ function onScreen() {
   });
 }
 const TAP = { sleep: onSleep, food: onFood, diaper: onDiaper, screen: onScreen };
-document.querySelectorAll('.tile').forEach((el) => el.onclick = () => TAP[el.dataset.type]());
+document.querySelectorAll('.tile').forEach((el) => el.onclick = () => { if (held) { held = false; return; } TAP[el.dataset.type](); });
+// Hold the diaper card: wet diaper logged at once (the most common one), with Undo. One thumb, no sheet, no looking.
+let held = false;
+(() => {
+  const el = document.querySelector('.tile[data-type=diaper]'); let timer, x0, y0;
+  const stop = () => clearTimeout(timer);
+  el.addEventListener('pointerdown', (e) => { held = false; x0 = e.clientX; y0 = e.clientY; stop(); timer = setTimeout(() => { held = true; act(() => addU({ type: 'diaper', kind: 'pee', start: Date.now(), end: Date.now() }), `${t('diaper')} · ${t('pee')}`); }, 600); });
+  el.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+})();
 
 // ---------- edit / add ----------
 const toLocalInput = (ts) => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
@@ -910,6 +941,10 @@ $('#btn-email-reset').onclick = async () => {
 
 function renderSettings() {
   $('#set-lang').value = getLang();
+  renderBabyList();
+  $('#sec-baby').textContent = settings.babyName ? t('babySettings', { n: settings.babyName }) : t('babySettingsNone');
+  $('#btn-export').textContent = t('exportBaby', { n: settings.babyName || t('babyNoName') });
+  $('#btn-delete-baby').textContent = t('delBabyBtn', { n: settings.babyName || t('babyNoName') });
   $('#set-name').value = settings.babyName || '';
   $('#set-name').placeholder = t('babyName');
   $('#set-birth').value = settings.birthDate || '';
@@ -1065,7 +1100,8 @@ $('#btn-plans').onclick = openPaywall; $('#btn-plans2').onclick = openPaywall;
 // ---------- export, help, updates ----------
 // A leading = + - @ would run as a formula when the file is opened in a spreadsheet, so neutralise it.
 const csvCell = (v) => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
-$('#btn-export').onclick = async () => {
+$('#btn-export').onclick = () => exportCsv();
+async function exportCsv() {
   const all = await store.allEvents();
   const kids = Object.fromEntries(babies.map((b) => [b.id, b.name]));
   const rows = [['date', 'time', 'type', 'end', 'minutes', 'ml', 'side', 'kind', 'by', 'child']];
@@ -1078,7 +1114,7 @@ $('#btn-export').onclick = async () => {
   const file = new File([csv], 'cobijito.csv', { type: 'text/csv' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'cobijito.csv'; a.click(); toast(t('exportDone'));
-};
+}
 if (appConfig.supportEmail) { const a = $('#link-support'); a.href = 'mailto:' + appConfig.supportEmail; a.classList.remove('hidden'); }
 $('#link-manage').href = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
 // Old builds of the store app can be told to update (config/app.minBuild in Firestore, written from the console).
@@ -1089,15 +1125,27 @@ async function checkMinBuild() {
   if (appConfig.appBuild && (c.minBuild || 0) > appConfig.appBuild) { $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#update-screen').classList.remove('hidden'); }
 }
 
+// When the other parent logs something (not backdated, not mine), say so for a few seconds so nobody logs it twice.
+let seenIds = null;
+function noticePartner(evs) {
+  const ids = new Set(evs.map((e) => e.id));
+  if (seenIds) for (const e of evs) {
+    if (seenIds.has(e.id) || !e.by || e.by === store.user?.name || Date.now() - e.start > 10 * MIN) continue;
+    const what = e.type === 'diaper' ? `${t('diaper')} · ${t(e.kind)}` : e.type === 'sleep' ? t('sleep') : e.type === 'screen' ? t('screen') : e.type === 'daily' ? e.item : foodLabel(e);
+    toast(t('partnerLogged', { n: e.by, x: what }), null, 5000);
+  }
+  seenIds = ids;
+}
 let unsubSet = null, unsubBabies = null, unsubPlan = null;
 function openBaby() { older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
   unsubSet?.(); unsub?.(); events = []; settings = {};
   unsubSet = store.subscribeSettings((s) => { const was = settings.sex; settings = s; setSex(s.sex); if (was !== s.sex) applyStatic(); render(); renderSettings(); });
-  unsub = store.subscribe((evs) => { events = evs; render(); }, (err) => {
+  seenIds = null;
+  unsub = store.subscribe((evs) => { events = evs; noticePartner(evs); render(); }, (err) => {
     console.error(err);
     if (err.code === 'permission-denied') { $('#login-error').textContent = t('notAllowed'); store.logout(); }
   });
-  render(); renderSettings();
+  renderBabySwitch(); render(); renderSettings();
 }
 function renderBabySwitch() {
   const sel = $('#baby-select');
@@ -1107,17 +1155,96 @@ function renderBabySwitch() {
   $('#baby-name').classList.toggle('hidden', babies.length > 1);
 }
 $('#baby-select').onchange = (e) => { store.setBaby(e.target.value); openBaby(); };
-$('#btn-add-baby').onclick = async () => {
-  const name = (prompt(t('addBabyAsk')) || '').trim(); if (!name) return;
-  store.setBaby(await store.addBaby(name)); openBaby();
+$('#btn-add-baby').onclick = () => openAddBaby();
+$('#btn-new-baby').onclick = () => openAddBaby();
+$('#btn-delete-baby').onclick = () => openDeleteBaby();
+
+// ---------- babies (Settings) ----------
+// One card per child; the highlighted one is the active child that Home, History and the per-child settings below act on.
+let babyInfos = {}; // id -> settings of that child (birth date, sex), read once per list change for the cards
+async function loadBabyInfos() {
+  const list = babies.slice();
+  const infos = await Promise.all(list.map((b) => store.babyInfo(b.id).catch(() => ({}))));
+  babyInfos = Object.fromEntries(list.map((b, i) => [b.id, infos[i]]));
+  renderBabyList();
+}
+function renderBabyList() {
+  const box = $('#baby-list');
+  box.innerHTML = babies.map((b) => {
+    const on = b.id === store.babyId, info = on ? settings : babyInfos[b.id] || {};
+    const d = ageDays(info.birthDate), name = on ? settings.babyName ?? b.name : b.name;
+    return `<button class="baby-card${on ? ' on' : ''}" data-id="${esc(b.id)}"><span class="avatar baby-av" data-sex="${info.sex === 'boy' ? 'boy' : 'girl'}"></span>
+      <span class="baby-card-main"><b>${esc(name || t('babyNoName'))}</b><small>${d == null ? t('babyNoBirth') : ageLabel(d)}</small></span>
+      <span class="pill${on ? ' on' : ''}">${on ? t('babyActive') : t('babyUse')}</span></button>`;
+  }).join('');
+  box.querySelectorAll('.baby-av').forEach((el) => renderAvatar(el, [], t, undefined, el.dataset.sex));
+}
+$('#baby-list').onclick = (ev) => {
+  const c = ev.target.closest('.baby-card'); if (!c || c.dataset.id === store.babyId) return;
+  store.setBaby(c.dataset.id); openBaby();
 };
+function openAddBaby() {
+  openSheet(`<h3>${t('addBabyTitle')}</h3>
+    <label class="field"><span>${t('babyName')}</span><input id="nb-name" type="text" maxlength="30"></label>
+    <label class="field"><span>${t('sexLabel')}</span><select id="nb-sex"><option value="girl">${t('sexGirl')}</option><option value="boy">${t('sexBoy')}</option></select></label>
+    <label class="field"><span>${t('birthDate')}</span><input id="nb-birth" type="date"></label>
+    <p class="error" id="nb-err"></p>
+    <div class="sheet-actions"><button class="ghost" id="nb-cancel">${t('cancel')}</button><button class="primary" id="nb-save">${t('addBabySave')}</button></div>`, (sh) => {
+    sh.querySelector('#nb-cancel').onclick = () => closeSheet();
+    sh.querySelector('#nb-save').onclick = async () => {
+      const name = sh.querySelector('#nb-name').value.trim();
+      if (!name) { sh.querySelector('#nb-err').textContent = t('babyNameNeeded'); return; }
+      const extra = { sex: sh.querySelector('#nb-sex').value }; const bd = sh.querySelector('#nb-birth').value; if (bd) extra.birthDate = bd;
+      sh.querySelector('#nb-save').disabled = true;
+      try { const id = await store.addBaby(name, extra); closeSheet(); store.setBaby(id); openBaby(); toast(t('babyAdded', { n: name })); }
+      catch (e) { console.error(e); sh.querySelector('#nb-save').disabled = false; sh.querySelector('#nb-err').textContent = t('babyAddFail'); }
+    };
+    sh.querySelector('#nb-name').focus();
+  });
+}
+// Deleting needs a strong confirmation: the child's name typed in, and a chance to export first. The last child can't be removed.
+async function openDeleteBaby() {
+  const name = settings.babyName || '', shown = name || t('babyNoName');
+  if (babies.length < 2) {
+    openSheet(`<h3>${t('delOnlyTitle', { n: shown })}</h3><p class="muted">${t('delOnlyBody')}</p>
+      <div class="sheet-actions"><button class="ghost" id="do-close">${t('cancel')}</button><button class="primary" id="do-add">${t('babyAddBtn')}</button></div>`, (sh) => {
+      sh.querySelector('#do-close').onclick = () => closeSheet();
+      sh.querySelector('#do-add').onclick = () => { closeSheet(); setTimeout(openAddBaby, 50); };
+    });
+    return;
+  }
+  const id = store.babyId, others = babies.filter((b) => b.id !== id);
+  const count = (await store.allEvents().catch(() => [])).length, word = name || t('delWord');
+  openSheet(`<h3>${t('delBabyTitle', { n: shown })}</h3>
+    <p class="muted">${t('delBabyBody', { c: count, n: shown })}</p>
+    <button class="ghost wide" id="dd-export">${t('delBabyExport')}</button>
+    <label class="field"><span>${t('delBabyType', { w: esc(word) })}</span><input id="dd-word" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="error" id="dd-err"></p>
+    <div class="sheet-actions"><button class="ghost" id="dd-cancel">${t('cancel')}</button><button class="danger" id="dd-go" disabled>${t('delBabyConfirm')}</button></div>`, (sh) => {
+    const inp = sh.querySelector('#dd-word'), go = sh.querySelector('#dd-go');
+    inp.oninput = () => { go.disabled = inp.value.trim().toLowerCase() !== word.toLowerCase(); };
+    sh.querySelector('#dd-cancel').onclick = () => closeSheet();
+    sh.querySelector('#dd-export').onclick = () => exportCsv();
+    go.onclick = async () => {
+      go.disabled = true; inp.disabled = true; go.textContent = t('delBabyBusy');
+      try {
+        store.setBaby(others[0].id); openBaby(); // leave the child first so nothing keeps listening to what is being removed
+        await store.deleteBaby(id);
+        closeSheet(); toast(t('delBabyDone', { n: shown }));
+      } catch (e) {
+        console.error(e); store.setBaby(id); openBaby(); // couldn't finish: go back to the child still being deleted
+        go.textContent = t('delBabyConfirm'); inp.disabled = false; go.disabled = false; sh.querySelector('#dd-err').textContent = t('delBabyFail');
+      }
+    };
+  });
+}
 function startApp() {
   $('#login').classList.add('hidden'); $('#family').classList.add('hidden'); $('#app').classList.remove('hidden');
   renderFamily(); checkMinBuild();
   if (!store._guarded) { const o = store.saveSettings.bind(store); store.saveSettings = (x) => (isLocked() ? (toast(t('lockedToast')), Promise.resolve()) : o(x)); store._guarded = true; }
   purchases.setup(store.familyId()).catch(() => {});
   unsubPlan?.(); unsubPlan = store.subscribePlan((p) => { planInfo = p; renderLock(); renderFamilyPlan(); });
-  unsubBabies?.(); unsubBabies = store.subscribeBabies((bs) => { babies = bs; renderBabySwitch(); renderHeaderName(); });
+  unsubBabies?.(); unsubBabies = store.subscribeBabies((bs) => { babies = bs; renderBabySwitch(); renderHeaderName(); renderBabyList(); loadBabyInfos(); });
   openBaby();
 }
 function renderHeaderName() { $('#baby-name').textContent = settings.babyName || t('addName'); $('#baby-name').classList.toggle('hidden', babies.length > 1); }
@@ -1126,7 +1253,7 @@ function renderHeaderName() { $('#baby-name').textContent = settings.babyName ||
 async function boot() {
   applyStatic();
   store = await createStore();
-  store.onSync((ok) => $('#sync').classList.toggle('pending', !ok));
+  store.onSync((ok) => { $('#sync').classList.toggle('pending', !ok); renderSync(); });
   store.onAuth(async (user) => {
     unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
     if (!user) { $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }

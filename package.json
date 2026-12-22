@@ -7,6 +7,7 @@
     "cap:sync": "cap sync",
     "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
     "android:release": "cap sync android && cd android && ./gradlew bundleRelease",
+    "e2e": "node tests/e2e-local.mjs && node tests/e2e-babies.mjs && node tests/e2e-journeys.mjs",
     "test": "node tests/locales.test.mjs && node tests/pattern.test.mjs && node tests/alerts.test.mjs && (cd functions && node --test)",
     "load": "firebase emulators:exec --only firestore --project demo-load \"node tests/load.mjs 300\""
   },

@@ -28,3 +28,9 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node tests/e2e-local.mjs
+          node tests/e2e-babies.mjs
+      - name: Parent journeys + smoke (phone, one hand, local mode)
+        run: node tests/e2e-journeys.mjs --shots journey-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: journey-shots, path: journey-shots, if-no-files-found: ignore }
