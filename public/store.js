@@ -5,6 +5,7 @@
 //          side?: 'L'|'R', ml?: number, kind?: 'pee'|'poo'|'both', by?: string }
 import { firebaseConfig } from './firebase-config.js';
 import { appConfig } from './app-config.js';
+import { parseInviteCode } from './invite-link.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 export const RECENT_DAYS = 14;
@@ -173,7 +174,7 @@ async function firebaseStore() {
       localStorage.setItem('bid:' + fid, bid);
     },
     async joinFamily(code) {
-      code = (code || '').trim().toUpperCase();
+      code = parseInviteCode(code);
       let inv;
       try { inv = await F.getDoc(F.doc(db, 'invites', code)); }
       catch (e) { if (e.code === 'permission-denied' || e.code === 'not-found') inv = null; else throw e; } // no connection must not read as "that code does not exist"
