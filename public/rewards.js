@@ -92,3 +92,15 @@ export function canBuy(state, id) {
   if (state.owned.includes(id)) return 'owned';
   return balance(state) >= item.price ? 'ok' : 'poor';
 }
+
+// Papá vs. mamá: each person's Puntadas for a week (Monday to Sunday), from their own entries. Friendly, family-only.
+export function weeklyDuel(events, now = Date.now()) {
+  const today = dayKey(now), wk = weekStart(today), last = addDays(wk, -7);
+  const people = [...new Set(events.map((e) => e.by).filter(Boolean))];
+  const total = (start) => Object.fromEntries(people.map((who) => {
+    let n = 0;
+    for (let i = 0; i < 7; i++) { const k = addDays(start, i); if (k > today) break; n += scoreDay(events.filter((e) => e.by === who && dayKey(e.start) === k)).pts; }
+    return [who, n];
+  }));
+  return { people, thisWeek: total(wk), lastWeek: total(last) };
+}

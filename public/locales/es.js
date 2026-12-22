@@ -198,4 +198,9 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     "rs_juegos-por-etapa": "Juegos por etapa",
     "rsd_juegos-por-etapa": "30 ideas con cosas de la casa.",
     "rwUnavailable": "Esta sección todavía no está lista en tu cuenta. Vuelve a probar más tarde.",
+    "rwDuel": "Papá vs. mamá",
+    "rwDuelHelp": "Puntadas de cada uno esta semana, de lunes a domingo. Es un juego entre ustedes: las Puntadas del equipo son las de los dos.",
+    "rwDuelNone": "Cuando mamá y papá registren, verán aquí su duelo semanal.",
+    "rwDuelLast": "La semana pasada ganó {w} por {n}. ¡Buen equipo!",
+    "rwDuelTie": "La semana pasada empataron. ¡Buen equipo!",
 };

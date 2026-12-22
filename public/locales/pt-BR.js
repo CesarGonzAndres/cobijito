@@ -197,4 +197,9 @@ export default {
     "rs_juegos-por-etapa": "Brincadeiras por fase",
     "rsd_juegos-por-etapa": "30 ideias com coisas de casa.",
     "rwUnavailable": "Esta seção ainda não está pronta na sua conta. Tente novamente mais tarde.",
+    "rwDuel": "Papai vs. mamãe",
+    "rwDuelHelp": "Pontinhos de cada um nesta semana, de segunda a domingo. É um jogo entre vocês: os Pontinhos da equipe são os dos dois.",
+    "rwDuelNone": "Quando a mamãe e o papai registrarem, o duelo semanal aparece aqui.",
+    "rwDuelLast": "Semana passada {w} ganhou por {n}. Ótima equipe!",
+    "rwDuelTie": "Semana passada foi empate. Ótima equipe!",
 };

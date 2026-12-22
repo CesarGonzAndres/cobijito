@@ -442,3 +442,4 @@ header { position: relative; }
 .rw-item .ic { font-size: 28px; width: 40px; text-align: center; } .rw-item .tx { flex: 1; } .rw-item .tx small { display: block; color: var(--muted); font-size: 13px; }
 .rw-item button, .rw-item a { min-width: 92px; text-align: center; padding: 10px 12px; border-radius: 14px; background: var(--gold); color: #1b1206; font-weight: 700; text-decoration: none; border: 0; font-size: 14px; }
 .rw-item button:disabled { background: #ffffff14; color: var(--muted); }
+.rw-duel { display: grid; grid-template-columns: 70px 1fr 36px; align-items: center; gap: 10px; } .rw-duel b { text-align: right; font-variant-numeric: tabular-nums; }

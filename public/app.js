@@ -925,6 +925,15 @@ async function rewardsTick() {
   if (Object.keys(patch.days).length || Object.keys(patch.bonus).length) { rw = state; store.saveRewards(patch).catch((e) => console.error(e)); }
   if (!$('#view-rewards').classList.contains('hidden')) renderRewards();
 }
+function duelCard() {
+  const d = R.weeklyDuel(loaded()), who = d.people.slice(0, 2);
+  if (who.length < 2) return `<div class="rw-card"><h3>${t('rwDuel')}</h3><p class="muted small">${t('rwDuelNone')}</p></div>`;
+  const max = Math.max(1, ...who.map((w) => d.thisWeek[w]));
+  const rows = who.map((w) => `<div class="rw-duel"><span>${esc(w)}</span><div class="rw-bar"><i style="width:${Math.round(d.thisWeek[w] / max * 100)}%"></i></div><b>${d.thisWeek[w]}</b></div>`).join('');
+  const [a, b2] = who, la = d.lastWeek[a], lb = d.lastWeek[b2];
+  const last = la + lb === 0 ? '' : la === lb ? t('rwDuelTie') : t('rwDuelLast', { w: esc(la > lb ? a : b2), n: Math.abs(la - lb) });
+  return `<div class="rw-card"><h3>${t('rwDuel')}</h3>${rows}<p class="muted small">${t('rwDuelHelp')}</p>${last ? `<p class="small">${last}</p>` : ''}</div>`;
+}
 function renderRewards() {
   if (!rw) { if (rwFailed) $('#rewards-body').innerHTML = `<div class="rw-card"><p class="muted">${t('rwUnavailable')}</p></div>`; else rewardsTick(); return; }
   const now = Date.now(), today = R.dayKey(now), bal = R.balance(rw);
@@ -954,6 +963,7 @@ function renderRewards() {
       <h3 style="margin-top:12px">${t('rwWeek', { n: wn, goal: R.WEEK_GOAL_DAYS })}</h3>
       <div class="rw-bar"><i style="width:${Math.min(100, Math.round(wn / R.WEEK_GOAL_DAYS * 100))}%"></i></div><p class="muted small">${t('rwWeekHelp', { goal: R.WEEK_GOAL_DAYS, b: R.WEEK_BONUS })}</p></div>
     <div class="rw-card"><h3>${t('rwShop')}</h3>${shop}<p class="muted small">${t('rwShopHelp')}</p></div>
+    ${duelCard()}
     <div class="rw-card"><h3>${t('rwLeague')}</h3><p class="muted small">${t('rwLeagueText')}</p></div>`;
   document.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => {
     const c = R.CATALOG.find((x) => x.id === b.dataset.buy);
