@@ -25,6 +25,9 @@ service cloud.firestore {
     function isMember(fid) { return signedIn() && exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)); }
     function str(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
 
+    // Written only by the server (RevenueCat webhook) when a store free trial starts: that person has used their one free trial.
+    match /trialsUsed/{uid} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
+
     // Each user keeps a pointer to their family and the date they accepted the terms.
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

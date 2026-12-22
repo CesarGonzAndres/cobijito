@@ -40,6 +40,10 @@ export const revenuecatWebhook = onRequest({ ...LIMITS, secrets: [webhookAuth] }
     if ((snap.data().planEventMs || 0) > r.patch.planEventMs) return; // an older event arriving late
     const patch = Object.fromEntries(Object.entries(r.patch).filter(([, v]) => v !== undefined));
     tx.update(ref, patch);
+    if (patch.trialUsedAt) { // remember it per person too, so a new family from the same account gets no second trial
+      const members = await ref.collection('members').get();
+      for (const m of members.docs) tx.set(db.doc(`trialsUsed/${m.id}`), { at: patch.trialUsedAt }, { merge: true });
+    }
   });
   res.status(200).send('ok');
 });

@@ -13,13 +13,21 @@ export async function setup(familyId) {
   await plugin().configure({ apiKey: appConfig.revenueCatKeys[platform()], appUserID: familyId });
   configuredFor = familyId;
 }
-// -> [{ id, kind: 'monthly'|'annual', price: '$4.99', raw }]
+// -> [{ id, kind: 'monthly'|'annual', price: '$4.99', trial: bool, raw }]
+// `trial` = the store says THIS Google/Apple account can still get the free trial (new subscribers only):
+// Android: Google only offers the free phase to eligible accounts; iOS: ask RevenueCat for the intro-offer eligibility.
 export async function packages() {
   const { current } = await plugin().getOfferings();
-  return (current?.availablePackages || []).map((p) => ({
+  const list = current?.availablePackages || [];
+  let elig = {};
+  if (platform() === 'ios') {
+    try { elig = await plugin().checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: list.map((p) => p.product.identifier) }); } catch { elig = {}; }
+  }
+  return list.map((p) => ({
     id: p.identifier,
     kind: p.packageType === 'ANNUAL' ? 'annual' : 'monthly',
     price: p.product.priceString,
+    trial: platform() === 'ios' ? elig[p.product.identifier]?.status === 2 && !!p.product.introPrice : !!p.product.defaultOption?.freePhase,
     raw: p,
   }));
 }
