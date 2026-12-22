@@ -7,6 +7,7 @@ import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap } from './stats.js';
 import { pattern } from './pattern.js';
+import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
@@ -703,7 +704,7 @@ const vibrate = () => native.haptic();
 async function act(fn, msg = t('saved')) {
   if (isLocked()) { toast(t('lockedToast')); openPaywall(); return; }
   try { const undo = await fn(); vibrate(); toast(msg, typeof undo === 'function' ? undo : null); }
-  catch (e) { console.error(e); toast(e.message || 'Error'); }
+  catch (e) { console.error(e); toast(friendly(e, t)); }
 }
 const addU = async (ev) => { const id = await store.add(ev); return () => store.remove(id); };
 const updU = async (e, patch) => {
@@ -1022,12 +1023,12 @@ $('#set-notify').onchange = async (e) => {
 };
 $('#btn-logout').onclick = () => store.logout();
 if (window.Capacitor?.getPlatform?.() === 'ios') $('#btn-login-apple').classList.remove('hidden'); // only inside the iPhone app
-$('#btn-login-apple').onclick = () => store.loginApple().catch((e) => { $('#login-error').textContent = e.message; });
+$('#btn-login-apple').onclick = () => store.loginApple().catch((e) => { $('#login-error').textContent = friendly(e, t); });
 const loginGuard = (fn) => async () => {
   $('#login-error').textContent = '';
   if (!$('#consent').checked) { $('#login-error').textContent = t('needConsent'); return; }
   localStorage.setItem('consentPending', String(Date.now()));
-  try { await fn(); } catch (e) { $('#login-error').textContent = e.message; }
+  try { await fn(); } catch (e) { console.error(e); $('#login-error').textContent = friendly(e, t); }
 };
 $('#btn-login').onclick = loginGuard(() => store.login());
 $('#btn-login-apple').onclick = loginGuard(() => store.loginApple());
@@ -1035,13 +1036,13 @@ const emailArgs = () => { const e = $('#login-email').value.trim(), p = $('#logi
 $('#btn-email-in').onclick = loginGuard(() => store.loginEmail(...emailArgs()));
 $('#btn-email-up').onclick = loginGuard(() => store.signUpEmail(...emailArgs()));
 $('#btn-verified').onclick = async () => {
-  try { const u = await store.refreshUser(); if (u.verified) location.reload(); else $('#verify-msg').textContent = t('verifyNot'); } catch (e) { $('#verify-msg').textContent = e.message; }
+  try { const u = await store.refreshUser(); if (u.verified) location.reload(); else $('#verify-msg').textContent = t('verifyNot'); } catch (e) { $('#verify-msg').textContent = friendly(e, t); }
 };
-$('#btn-resend').onclick = async () => { try { await store.resendVerification(); $('#verify-msg').textContent = t('verifySent'); } catch (e) { $('#verify-msg').textContent = e.message; } };
+$('#btn-resend').onclick = async () => { try { await store.resendVerification(); $('#verify-msg').textContent = t('verifySent'); } catch (e) { $('#verify-msg').textContent = friendly(e, t); } };
 $('#btn-verify-logout').onclick = () => store.logout();
 $('#btn-email-reset').onclick = async () => {
   const e = $('#login-email').value.trim(); if (!e) { $('#login-error').textContent = t('needEmail'); return; }
-  try { await store.resetPassword(e); $('#login-error').textContent = t('resetSent'); } catch (err) { $('#login-error').textContent = err.message; }
+  try { await store.resetPassword(e); $('#login-error').textContent = t('resetSent'); } catch (err) { $('#login-error').textContent = friendly(err, t); }
 };
 
 function renderSettings() {
@@ -1132,7 +1133,7 @@ const famBusy = async (fn) => {
   famWorking = true;
   $('#fam-error').textContent = '';
   try { await fn(); localStorage.removeItem('joinCode'); startApp(); }
-  catch (e) { console.error(e); $('#fam-error').textContent = e.code === 'invalid-code' ? t('badCode') : e.code === 'family-full' ? t('famFull') : e.message; }
+  catch (e) { console.error(e); $('#fam-error').textContent = e.code === 'invalid-code' ? t('badCode') : e.code === 'family-full' ? t('famFull') : friendly(e, t); }
   finally { famWorking = false; }
 };
 $('#btn-create').onclick = () => famBusy(() => store.createFamily($('#fam-baby').value.trim(), $('#fam-role').value));
@@ -1166,7 +1167,7 @@ $('#btn-import').onclick = async () => { await store.importLegacy(); localStorag
 $('#btn-leave').onclick = async () => { if (confirm(t('famLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
 $('#btn-delete-account').onclick = $('#btn-gate-delete').onclick = async () => {
   if (!confirm(t('deleteAsk'))) return;
-  try { await store.deleteAccount(); location.reload(); } catch (e) { console.error(e); toast(e.message); }
+  try { await store.deleteAccount(); location.reload(); } catch (e) { console.error(e); toast(friendly(e, t)); }
 };
 
 // ---------- plan, lock and paywall ----------
@@ -1405,7 +1406,7 @@ async function boot() {
     if (localStorage.getItem('consentPending')) { store.saveConsent().then(() => localStorage.removeItem('consentPending')).catch(() => {}); }
     let fam;
     try { fam = await store.loadFamily(); }
-    catch (e) { console.error(e); $('#login-error').textContent = e.message; store.logout(); return; }
+    catch (e) { console.error(e); $('#login-error').textContent = friendly(e, t); store.logout(); return; }
     if (!fam) showFamilyScreen(); else startApp();
   });
   setInterval(renderHome, 15000);
