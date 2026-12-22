@@ -25,6 +25,19 @@ export function nightOverlap(s, e, night = DEFAULT_NIGHT) {
   return total;
 }
 
+// Sleep since midnight: total, and the part that was naps (sleeps mostly outside the night window).
+export function sleepToday(events, now, night = DEFAULT_NIGHT) {
+  const from = dayStart(now), to = addDays(from, 1);
+  let totalMs = 0, napMs = 0, napCount = 0;
+  for (const e of events) {
+    if (e.type !== 'sleep') continue;
+    const end = e.end ?? now, ms = overlap(e.start, end, from, to);
+    if (ms <= 0) continue;
+    totalMs += ms;
+    if (nightOverlap(e.start, end, night) * 2 < end - e.start) { napMs += ms; napCount++; }
+  }
+  return { totalMs, napMs, napCount, nightMs: totalMs - napMs };
+}
 // Stats for [from, to). `now` closes sleeps/feeds still running.
 export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
   const evs = events.filter((e) => e.start < to && (e.end ?? now) >= from);
