@@ -199,4 +199,5 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     "rsd_recetas-hierro": "10 illustrated recipes.",
     "rs_juegos-por-etapa": "Games by stage",
     "rsd_juegos-por-etapa": "30 ideas with things from home.",
+    "rwUnavailable": "This section is not ready on your account yet. Please try again later.",
 };

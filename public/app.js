@@ -910,14 +910,15 @@ $('#btn-add').onclick = () => {
 // Hidden for families until appConfig.rewards is true. To preview: open the app with ?rewards=1 once (remembered on this device; ?rewards=0 clears it).
 if (location.search.includes('rewards=')) localStorage.setItem('rewards', location.search.includes('rewards=1') ? '1' : '0');
 const rewardsOn = () => appConfig.rewards || localStorage.getItem('rewards') === '1';
-let rw = null, rwLoading = false;
+let rw = null, rwLoading = false, rwFailed = false;
 async function rewardsTick() {
   const nav = $('#nav-rewards'); if (!nav) return;
   nav.classList.toggle('hidden', !rewardsOn());
   if (!rewardsOn() || !store) return;
   if (!rw) {
-    if (rwLoading) return; rwLoading = true;
-    try { rw = await store.loadRewards(); } catch (e) { console.error(e); rwLoading = false; return; }
+    if (rwLoading || rwFailed) return; rwLoading = true;
+    // Before the new Firestore rules are deployed this read is denied: show a calm note instead of an error, and do not retry in a loop.
+    try { rw = await store.loadRewards(); } catch (e) { console.error(e); rwFailed = true; rwLoading = false; if (!$('#view-rewards').classList.contains('hidden')) renderRewards(); return; }
     rwLoading = false;
   }
   const { patch, state } = R.settle(rw, loaded());
@@ -925,7 +926,7 @@ async function rewardsTick() {
   if (!$('#view-rewards').classList.contains('hidden')) renderRewards();
 }
 function renderRewards() {
-  if (!rw) { rewardsTick(); return; }
+  if (!rw) { if (rwFailed) $('#rewards-body').innerHTML = `<div class="rw-card"><p class="muted">${t('rwUnavailable')}</p></div>`; else rewardsTick(); return; }
   const now = Date.now(), today = R.dayKey(now), bal = R.balance(rw);
   const todayEvs = loaded().filter((e) => R.dayKey(e.start) === today), td = R.scoreDay(todayEvs);
   const st = R.streakOf(rw, now, td.pts > 0);
@@ -1247,7 +1248,7 @@ async function flushQuick() {
 }
 window.__quickNative = flushQuick;
 let unsubSet = null, unsubBabies = null, unsubPlan = null;
-function openBaby() { rw = null; older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
+function openBaby() { rw = null; rwFailed = false; older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
   unsubSet?.(); unsub?.(); events = []; settings = {};
   unsubSet = store.subscribeSettings((s) => { const was = settings.sex; settings = s; setSex(s.sex); if (was !== s.sex) applyStatic(); render(); renderSettings(); });
   seenIds = null;

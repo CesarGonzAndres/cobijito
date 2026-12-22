@@ -196,4 +196,5 @@ export default {
     "rsd_recetas-hierro": "10 receitas ilustradas.",
     "rs_juegos-por-etapa": "Brincadeiras por fase",
     "rsd_juegos-por-etapa": "30 ideias com coisas de casa.",
+    "rwUnavailable": "Esta seção ainda não está pronta na sua conta. Tente novamente mais tarde.",
 };

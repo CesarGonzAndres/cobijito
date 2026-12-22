@@ -197,4 +197,5 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     "rsd_recetas-hierro": "10 recetas ilustradas.",
     "rs_juegos-por-etapa": "Juegos por etapa",
     "rsd_juegos-por-etapa": "30 ideas con cosas de la casa.",
+    "rwUnavailable": "Esta sección todavía no está lista en tu cuenta. Vuelve a probar más tarde.",
 };
