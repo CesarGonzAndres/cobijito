@@ -445,3 +445,7 @@ header { position: relative; }
 .rw-duel { display: grid; grid-template-columns: 70px 1fr 36px; align-items: center; gap: 10px; } .rw-duel b { text-align: right; font-variant-numeric: tabular-nums; }
 .pay-today { text-align: center; background: #ffffff12; border-radius: 14px; padding: 12px; margin: 8px 0; font-size: 14px; } .pay-today b { font-size: 17px; }
 #sheet a:not(.btn-link), #gate a { color: var(--muted); text-decoration: underline; }
+.plan-opt { border: 2px solid transparent; text-align: left; } .plan-opt.on { border-color: var(--accent, #ffb86b); background: #ffffff1c; }
+.pay-cta { width: 100%; margin: 10px 0 6px; padding: 16px; font-size: 17px; } .pay-secondary { text-align: center; font-size: 13px; color: var(--muted); margin: 8px 0; }
+.pay-secondary .linklike, .pay-secondary a { padding: 4px; font-size: 13px; }
+#gate .login-box { max-width: 360px; width: 100%; }

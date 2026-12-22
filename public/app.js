@@ -1190,19 +1190,29 @@ async function fillPaywall(box, onDone) {
   if (!purchases.canBuy()) { box.innerHTML = `<p class="muted center">${t('payWebOnly')}</p>${legal}`; return; }
   const first = new Date(Date.now() + 7 * 864e5).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
   box.innerHTML = `<p class="pay-today"><b>${t('payToday')}</b><br>${t('payFirst', { d: first })}</p><div id="pay-opts"><p class="muted center">…</p></div>
+    <button class="primary pay-cta hidden" id="pay-cta">${t('payCta')}</button><p class="muted center small hidden" id="pay-sum"></p>
     <p class="muted center small">${t('payRenew', { s: storeName(), d: first })}</p>
-    <div class="sheet-actions"><button class="ghost" id="pay-restore">${t('payRestore')}</button><a class="ghost btn-link" href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`;
+    <div class="pay-secondary"><button class="linklike" id="pay-restore">${t('payRestore')}</button> · <a href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`;
   box.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); onDone?.(); } catch (e) { toast(t('payFail')); } };
   let pk = [];
   try { await purchases.setup(store.familyId()); pk = await purchases.packages(); } catch (e) { console.error(e); }
   const opts = box.querySelector('#pay-opts');
   if (!pk.length) { opts.innerHTML = `<p class="muted center">${t('payNone')}</p>`; return; }
   pk.sort((a, b) => (a.kind === 'annual') - (b.kind === 'annual'));
-  opts.innerHTML = pk.map((p, i) => `<button class="plan-opt" data-i="${i}"><span>${t(p.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${p.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(p.price)} <small>${t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth')}</small></b></button>`).join('')
-    + `<p class="muted center small">${t('payBuy')}</p>`;
-  opts.querySelectorAll('[data-i]').forEach((b) => b.onclick = async () => {
-    try { if (await purchases.buy(pk[+b.dataset.i])) { toast(t('payThanks')); onDone?.(); } } catch (e) { console.error(e); toast(t('payFail')); }
-  });
+  let sel = Math.max(0, pk.findIndex((p) => p.kind === 'annual')); // the yearly plan starts selected (best value)
+  const cta = box.querySelector('#pay-cta'), sum = box.querySelector('#pay-sum');
+  const draw = () => {
+    opts.innerHTML = pk.map((p, i) => `<button class="plan-opt${i === sel ? ' on' : ''}" data-i="${i}" role="radio" aria-checked="${i === sel}"><span>${t(p.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${p.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(p.price)} <small>${t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth')}</small></b></button>`).join('');
+    opts.querySelectorAll('[data-i]').forEach((el) => el.onclick = () => { sel = +el.dataset.i; draw(); });
+    const p = pk[sel]; sum.textContent = t('payThen', { d: first, price: p.price, per: t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth') });
+    cta.classList.remove('hidden'); sum.classList.remove('hidden');
+  };
+  draw();
+  cta.onclick = async () => {
+    cta.disabled = true;
+    try { if (await purchases.buy(pk[sel])) { toast(t('payThanks')); onDone?.(); } } catch (e) { console.error(e); toast(t('payFail')); }
+    cta.disabled = false;
+  };
 }
 function openPaywall() {
   openSheet(`<h3>${t('payTitle')}</h3><div id="pay-box"></div>`, (sh) => fillPaywall(sh.querySelector('#pay-box'), closeSheet));
@@ -1216,7 +1226,7 @@ function renderGate() {
   $('#gate').classList.toggle('hidden', !on);
   if (on) $('#app').classList.add('hidden'); else if (gateShown) $('#app').classList.remove('hidden');
   if (on && !gateShown) {
-    $('#gate-text').textContent = t(purchases.canBuy() ? 'gateText' : 'gateWeb');
+    $('#gate-text').textContent = t(purchases.canBuy() ? 'gateBenefit' : 'gateWeb');
     fillPaywall($('#gate-body'), () => { $('#gate-text').textContent = t('gateWaiting'); });
   }
   gateShown = on;
