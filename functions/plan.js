@@ -17,7 +17,9 @@ export function planFromEvent(event) {
   if (!familyId) return null;
   const at = event.event_timestamp_ms || Date.now();
   const end = event.expiration_at_ms || 0;
-  if (ACTIVE.has(event.type)) return { familyId, patch: { plan: kindOf(event.product_id), planEndsAt: end, planEventMs: at } };
+  // A store free trial starting (or ending in a paid conversion) means this person has used their one trial.
+  const trial = event.period_type === 'TRIAL' || event.is_trial_conversion === true ? { trialUsedAt: at } : {};
+  if (ACTIVE.has(event.type)) return { familyId, patch: { plan: kindOf(event.product_id), planEndsAt: end, planEventMs: at, ...trial } };
   if (event.type === 'EXPIRATION') return { familyId, patch: { plan: 'expired', planEndsAt: end, planEventMs: at } };
   if (KEEP.has(event.type)) return { familyId, patch: { planEndsAt: end || undefined, planEventMs: at } };
   return null;

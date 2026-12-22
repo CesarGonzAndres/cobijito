@@ -32,3 +32,8 @@ test('a store free-trial start (period_type TRIAL) unlocks the family until the 
   const r = planFromEvent({ ...base, type: 'INITIAL_PURCHASE', period_type: 'TRIAL', product_id: 'cobijito_monthly_499' });
   assert.equal(r.patch.plan, 'monthly'); assert.equal(r.patch.planEndsAt, 5000);
 });
+test('a trial start records that the free trial was used; a plain renewal does not', () => {
+  assert.equal(planFromEvent({ ...base, type: 'INITIAL_PURCHASE', period_type: 'TRIAL', product_id: 'cobijito_monthly_499' }).patch.trialUsedAt, 1000);
+  assert.equal(planFromEvent({ ...base, type: 'RENEWAL', period_type: 'NORMAL', product_id: 'cobijito_monthly_499' }).patch.trialUsedAt, undefined);
+  assert.equal(planFromEvent({ ...base, type: 'INITIAL_PURCHASE', period_type: 'NORMAL', product_id: 'cobijito_monthly_499' }).patch.trialUsedAt, undefined);
+});

@@ -1184,28 +1184,37 @@ function renderLock() {
 }
 const storeName = () => (purchases.platform() === 'ios' ? t('storeApple') : t('storeGoogle'));
 // Fills `box` with the subscription options (or the "buy it in the app" note on the web). `onDone` runs after a purchase or restore.
-async function fillPaywall(box, onDone) {
+// `head` (optional) = { title, text } elements of the full-screen gate; they follow the free-trial eligibility too.
+async function fillPaywall(box, onDone, head) {
   const manage = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
   const legal = `<p class="muted small center"><a href="terms.html">${t('termsLink')}</a> · <a href="privacy.html">${t('privacyLink')}</a></p>`;
   if (!purchases.canBuy()) { box.innerHTML = `<p class="muted center">${t('payWebOnly')}</p>${legal}`; return; }
   const first = new Date(Date.now() + 7 * 864e5).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
-  box.innerHTML = `<p class="pay-today"><b>${t('payToday')}</b><br>${t('payFirst', { d: first })}</p><div id="pay-opts"><p class="muted center">…</p></div>
-    <button class="primary pay-cta hidden" id="pay-cta">${t('payCta')}</button><p class="muted center small hidden" id="pay-sum"></p>
-    <p class="muted center small">${t('payRenew', { s: storeName(), d: first })}</p>
+  box.innerHTML = `<p class="pay-today hidden" id="pay-top"></p><div id="pay-opts"><p class="muted center">…</p></div>
+    <button class="primary pay-cta hidden" id="pay-cta"></button><p class="muted center small hidden" id="pay-sum"></p>
+    <p class="muted center small hidden" id="pay-renew"></p>
     <div class="pay-secondary"><button class="linklike" id="pay-restore">${t('payRestore')}</button> · <a href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`;
   box.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); onDone?.(); } catch (e) { toast(t('payFail')); } };
-  let pk = [];
+  let pk = [], used = false;
   try { await purchases.setup(store.familyId()); pk = await purchases.packages(); } catch (e) { console.error(e); }
+  try { used = await store.trialUsed(); } catch { used = false; }
   const opts = box.querySelector('#pay-opts');
   if (!pk.length) { opts.innerHTML = `<p class="muted center">${t('payNone')}</p>`; return; }
   pk.sort((a, b) => (a.kind === 'annual') - (b.kind === 'annual'));
   let sel = Math.max(0, pk.findIndex((p) => p.kind === 'monthly')); // monthly starts selected: the trial rolls into the monthly plan unless the person picks yearly
-  const cta = box.querySelector('#pay-cta'), sum = box.querySelector('#pay-sum');
+  const cta = box.querySelector('#pay-cta'), sum = box.querySelector('#pay-sum'), top = box.querySelector('#pay-top'), renew = box.querySelector('#pay-renew');
+  const per = (p) => t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth');
+  // One free trial per person: the server remembers it (used) and the store reports eligibility (p.trial). No trial left = say the real price, no "7 days" wording.
   const draw = () => {
-    opts.innerHTML = pk.map((p, i) => `<button class="plan-opt${i === sel ? ' on' : ''}" data-i="${i}" role="radio" aria-checked="${i === sel}"><span>${t(p.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${p.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(p.price)} <small>${t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth')}</small></b></button>`).join('');
+    const p = pk[sel], trial = !used && p.trial;
+    opts.innerHTML = pk.map((q, i) => `<button class="plan-opt${i === sel ? ' on' : ''}" data-i="${i}" role="radio" aria-checked="${i === sel}"><span>${t(q.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${q.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(q.price)} <small>${per(q)}</small></b></button>`).join('');
     opts.querySelectorAll('[data-i]').forEach((el) => el.onclick = () => { sel = +el.dataset.i; draw(); });
-    const p = pk[sel]; sum.textContent = t('payThen', { d: first, price: p.price, per: t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth') });
-    cta.classList.remove('hidden'); sum.classList.remove('hidden');
+    top.innerHTML = trial ? `<b>${t('payToday')}</b><br>${t('payFirst', { d: first })}` : `<b>${t('payNoTrialTitle')}</b><br>${t('payNoTrial', { price: p.price, per: per(p) })}`;
+    cta.textContent = trial ? t('payCta') : t('payCtaNow', { price: p.price });
+    sum.textContent = trial ? t('payThen', { d: first, price: p.price, per: per(p) }) : t('payNowSum');
+    renew.textContent = trial ? t('payRenew', { s: storeName(), d: first }) : t('payRenewNow', { s: storeName() });
+    for (const el of [top, cta, sum, renew]) el.classList.remove('hidden');
+    if (head) { head.title.textContent = t(trial ? 'gateTitle' : 'gateTitleNoTrial'); head.text.textContent = t(trial ? 'gateBenefit' : 'gateBenefitNoTrial'); }
   };
   draw();
   cta.onclick = async () => {
@@ -1227,7 +1236,7 @@ function renderGate() {
   if (on) $('#app').classList.add('hidden'); else if (gateShown) $('#app').classList.remove('hidden');
   if (on && !gateShown) {
     $('#gate-text').textContent = t(purchases.canBuy() ? 'gateBenefit' : 'gateWeb');
-    fillPaywall($('#gate-body'), () => { $('#gate-text').textContent = t('gateWaiting'); });
+    fillPaywall($('#gate-body'), () => { $('#gate-text').textContent = t('gateWaiting'); }, { title: $('#gate h1'), text: $('#gate-text') });
   }
   gateShown = on;
 }

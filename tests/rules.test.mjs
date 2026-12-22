@@ -63,6 +63,11 @@ await chk('expired demo: delete still allowed', assertSucceeds(deleteDoc(doc(A,'
 await chk('pending: baby + settings ok', assertSucceeds(setDoc(doc(A,'families/pend/babies/k2'),{name:'Luna',createdAt:1})));
 await chk('pending: settings ok', assertSucceeds(setDoc(doc(A,'families/pend/babies/k/meta/settings'),{babyName:'Luna'})));
 await chk('pending: events blocked', assertFails(setDoc(doc(A,'families/pend/babies/k/events/n'),{type:'sleep',start:2})));
+await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(),'trialsUsed/a'),{at:1}); });
+await chk('person can read their own trialsUsed', assertSucceeds(getDoc(doc(A,'trialsUsed/a'))));
+await chk('person cannot read another trialsUsed', assertFails(getDoc(doc(B,'trialsUsed/a'))));
+await chk('client cannot write trialsUsed', assertFails(setDoc(doc(A,'trialsUsed/a'),{at:2})));
+await chk('client cannot delete trialsUsed', assertFails(deleteDoc(doc(A,'trialsUsed/a'))));
 await chk('lapsed monthly: write blocked', assertFails(setDoc(doc(A,'families/lapsed/babies/k/events/n'),{type:'sleep',start:2})));
 await chk('paid annual: write ok', assertSucceeds(setDoc(doc(A,'families/paid/babies/k/events/n'),{type:'sleep',start:2})));
 await chk('free: write ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/events/n'),{type:'sleep',start:2})));

@@ -56,6 +56,7 @@ function localStore() {
     async inviteCode() { return 'LOCAL000'; }, async newInviteCode() { return 'LOCAL000'; },
     async members() { return [{ uid: 'local', name: 'Test', role: 'papa' }]; },
     async plan() { return { plan: 'free' }; },
+    async trialUsed() { return false; },
     subscribePlan(cb) { cb({ plan: 'free' }); return () => {}; },
     familyId() { return 'local'; },
     async loginEmail() {}, async signUpEmail() {}, async resendVerification() {}, async refreshUser() { return this.user; }, async controls() { return {}; }, async resetPassword() {}, async saveConsent() {},
@@ -214,6 +215,11 @@ async function firebaseStore() {
       if (old) b.delete(F.doc(db, 'invites', old));
       await b.commit();
       return code;
+    },
+    // The free trial is once per person: the server records it on the family and on every member (trialsUsed/{uid}) when the store trial starts.
+    async trialUsed() {
+      try { if ((await F.getDoc(fam())).data()?.trialUsedAt) return true; } catch {}
+      try { return (await F.getDoc(F.doc(db, 'trialsUsed', me().uid))).exists(); } catch { return false; }
     },
     async plan() { const f = (await F.getDoc(fam())).data(); return { plan: f.plan || 'pending', trialEndsAt: f.trialEndsAt || null, planEndsAt: f.planEndsAt || null }; },
     // Live: the server (RevenueCat webhook) changes the plan while the app is open.
