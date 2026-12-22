@@ -65,14 +65,20 @@ jobs:
       - name: Release AAB (signed)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ORG_GRADLE_PROJECT_android.injected.signing.store.password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ORG_GRADLE_PROJECT_android.injected.signing.key.alias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ORG_GRADLE_PROJECT_android.injected.signing.key.password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          COBIJITO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          COBIJITO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          COBIJITO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
         run: |
-          echo "$KS_B64" | base64 -d > app/release.keystore
-          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$PWD/app/release.keystore \
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export COBIJITO_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          ./gradlew bundleRelease \
             -Pcobijito.versionName=${{ needs.guard.outputs.version }} -Pcobijito.versionCode=${{ github.run_number }}
+      - name: Verify the AAB is signed with the upload key
+        run: |
+          out=$(keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab 2>&1) || { echo "$out"; echo "AAB is NOT signed" >&2; exit 1; }
+          echo "$out" | grep -E "SHA1:|Owner" 
+          echo "$out" | grep -q "SHA1: 57:12:52:CC:82:B6:5B:C4:A4:D4:47:7E:3F:CC:69:D8:9F:2F:27:E7" || { echo "AAB signed with an unexpected key" >&2; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
           name: cobijito-release-aab

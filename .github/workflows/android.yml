@@ -23,3 +23,9 @@ jobs:
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v7
         with: { name: cobijito-debug-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
+      - name: Release AAB signs with the key from the environment (throwaway key, no secrets)
+        working-directory: android
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/t.jks" -alias t -keyalg RSA -keysize 2048 -validity 2 -storepass testpass1 -keypass testpass1 -dname "CN=ci"
+          COBIJITO_KEYSTORE="$RUNNER_TEMP/t.jks" COBIJITO_KEYSTORE_PASSWORD=testpass1 COBIJITO_KEY_ALIAS=t COBIJITO_KEY_PASSWORD=testpass1 ./gradlew bundleRelease
+          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -q "Owner: CN=ci" || { echo "AAB not signed" >&2; exit 1; }

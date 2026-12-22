@@ -23,8 +23,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // AGP 9 ignores the old android.injected.signing.* properties: the upload key is read from the environment (release.yml).
+        // Without COBIJITO_KEYSTORE the release build stays unsigned (local builds).
+        release {
+            if (System.getenv('COBIJITO_KEYSTORE')) {
+                storeFile file(System.getenv('COBIJITO_KEYSTORE'))
+                storePassword System.getenv('COBIJITO_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('COBIJITO_KEY_ALIAS')
+                keyPassword System.getenv('COBIJITO_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv('COBIJITO_KEYSTORE')) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
