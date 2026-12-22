@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { errorKey, friendly } from '../public/errors.js';
+const t = (k) => `T:${k}`;
+assert.equal(friendly({ code: 'auth/popup-closed-by-user' }, t), '');
+assert.equal(friendly({ code: 'auth/invalid-credential', message: 'Firebase: Error (auth/invalid-credential).' }, t), 'T:errCreds');
+assert.equal(friendly({ code: 'auth/network-request-failed' }, t), 'T:errNet');
+assert.equal(friendly({ code: 'unavailable' }, t), 'T:errNet');
+assert.equal(friendly(new TypeError('Failed to fetch'), t), 'T:errNet');
+assert.equal(friendly({ code: 'auth/something-new', message: 'Firebase: Error (auth/something-new).' }, t), 'T:errGeneric');
+assert.equal(friendly(new Error('Escribe tu correo y tu contraseña.'), t), 'Escribe tu correo y tu contraseña.');
+assert.equal(errorKey({ code: 'auth/weak-password' }), 'errWeakPass');
+console.log('ok: errors');
