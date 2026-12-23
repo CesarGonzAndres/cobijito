@@ -1031,6 +1031,33 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   if (b.dataset.view === 'summary') renderSummary();
   if (b.dataset.view === 'rewards') renderRewards();
 });
+// Swipe left/right on the main screens moves to the next/previous tab (same order as the bottom bar).
+// Ignored while a sheet is open, on form controls and inside horizontally scrollable areas.
+{
+  let sx = null, sy = 0, st = 0;
+  const blocked = (el) => {
+    if (!$('#sheet').classList.contains('hidden')) return true;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)) return true;
+      if (n.scrollWidth > n.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true;
+    }
+    return false;
+  };
+  window.addEventListener('touchstart', (e) => {
+    sx = e.touches.length === 1 && !blocked(e.target) ? e.touches[0].clientX : null;
+    sy = e.touches[0].clientY; st = Date.now();
+  }, { passive: true });
+  window.addEventListener('touchend', (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st > 700) return;
+    const btns = [...document.querySelectorAll('nav button')].filter((b) => !b.classList.contains('hidden'));
+    const i = btns.findIndex((b) => b.classList.contains('active'));
+    const n = btns[i + (dx < 0 ? 1 : -1)];
+    if (n) n.click();
+  }, { passive: true });
+}
 $('#set-lang').onchange = (e) => { setLang(e.target.value); render(); renderSettings(); };
 document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => { setLang(b.dataset.lang); $('#set-lang').value = getLang(); });
 // Tapping the name in the header goes to Settings with the name field ready.

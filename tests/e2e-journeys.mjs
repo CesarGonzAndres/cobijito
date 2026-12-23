@@ -191,5 +191,23 @@ for (const [w, h] of [[360, 740], [390, 780], [1280, 800]]) {
   r = await open('nonsense'); ok('an unknown shortcut does nothing and breaks nothing', await r.z.isHidden('#sheet') && real(r.pr).length === 0, real(r.pr).join(' | ')); await r.ctx.close();
 }
 
+// ---------- SWIPE between tabs ----------
+{
+  const { page: z, ctx } = await phone(b, { shots }); await z.goto(srv.url); await z.waitForTimeout(700);
+  const swipe = (dx, dy = 0, sel = '#view-home') => z.evaluate(([dx, dy, sel]) => {
+    const el = document.querySelector(sel) || document.body; const mk = (type, x, y) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: y }); return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); };
+    el.dispatchEvent(mk('touchstart', 200, 300)); el.dispatchEvent(mk('touchend', 200 + dx, 300 + dy));
+  }, [dx, dy, sel]);
+  const cur = () => z.evaluate(() => document.querySelector('nav button.active').dataset.view);
+  await swipe(-120); ok('swipe left on Home goes to History', (await cur()) === 'history');
+  await swipe(-120, 0, '#view-history'); ok('swipe left again goes to Summary', (await cur()) === 'summary');
+  await swipe(120, 0, '#view-summary'); ok('swipe right goes back to History', (await cur()) === 'history');
+  await swipe(-30, 0, '#view-history'); ok('a short swipe does nothing', (await cur()) === 'history');
+  await swipe(-100, 120, '#view-history'); ok('a mostly vertical drag does nothing', (await cur()) === 'history');
+  await z.tap('nav [data-view=home]'); await swipe(120); ok('swipe right on the first tab stays put', (await cur()) === 'home');
+  await z.tap('.tile[data-type=sleep]'); await swipe(-120, 0, '#sheet'); ok('swipe inside an open sheet does not change tab', (await cur()) === 'home');
+  await ctx.close();
+}
+
 ok('no errors during the whole journey', real(problems).length === 0, real(problems).join(' | '));
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);
