@@ -5,7 +5,7 @@ import { appConfig } from './app-config.js';
 import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay } from './stats.js';
 import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
 import { skySvg } from './dayclock.js';
@@ -106,19 +106,20 @@ function currentAlerts() {
 }
 // The running nap's timer, or null when it is a night sleep or the nap alert is off.
 function napTimer() {
-  const a = currentAlerts().find((x) => x.key === 'nap'); if (!a) return null;
-  return { due: a.due, ms: a.ms, source: a.source };
+  const all = currentAlerts(), a = all.find((x) => x.key === 'lastNap') || all.find((x) => x.key === 'nap'); if (!a) return null;
+  return { due: a.due, ms: a.ms, source: a.source, last: a.key === 'lastNap', bed: a.bed };
 }
+const napBy = (n) => (n.last ? ' · ' + t('napLastSub', { b: clock(n.bed) }) : t('napBy_' + n.source));
 const napLine = (n, now = Date.now()) => now < n.due
-  ? t('napTimerLeft', { a: clock(n.due), in: dur(n.due - now) }) + t('napBy_' + n.source)
-  : t('napTimerDone', { d: dur(now - (n.due - n.ms)) }) + t('napBy_' + n.source);
+  ? t('napTimerLeft', { a: clock(n.due), in: dur(n.due - now) }) + napBy(n)
+  : t('napTimerDone', { d: dur(now - (n.due - n.ms)) }) + napBy(n);
 // Nap countdown card: a ring that fills as the nap goes on, the suggested wake-up time, and how long is left.
 const RING = 2 * Math.PI * 27;
 function napCardHtml(n, now) {
   const late = now >= n.due, frac = Math.min(1, Math.max(0, (now - (n.due - n.ms)) / n.ms));
-  const by = t('napBy_' + n.source).replace(/^ · /, '');
+  const by = napBy(n).replace(/^ · /, '');
   return `<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="ring-bg"/><circle cx="32" cy="32" r="27" class="ring-fg" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${((1 - frac) * RING).toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
-    <div class="nc-text"><small class="nc-label">${esc(late ? t('napGentle') : t('napWakeAt'))}</small>
+    <div class="nc-text"><small class="nc-label">${esc(late ? t('napGentle') : t(n.last ? 'napLastLabel' : 'napWakeAt'))}</small>
       <b class="nc-big">${esc(late ? t('napDoneLine', { d: dur(now - (n.due - n.ms)) }) : clock(n.due))}</b>
       <small class="nc-sub">${esc(late ? clock(n.due) + ' · ' + by : t('napLeftShort', { in: dur(n.due - now) }) + ' · ' + by)}</small></div>`;
 }
@@ -148,10 +149,11 @@ function renderNap() {
   if (cls) tile.classList.add('due');
 }
 
-const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003, bed: 7004 }; // 7001 kept: it is the old nap-window reminder
+const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003, bed: 7004, lastNap: 7005 }; // 7001 kept: it is the old nap-window reminder
 function alertText(a) {
   const n = settings.babyName || t('appName');
   if (a.key === 'nap') return [t('alertNapTitle', { n }), t('alertNapBody', { d: dur(a.at - (a.due - a.ms)) })];
+  if (a.key === 'lastNap') return [t('alertLastNapTitle', { n }), t('alertLastNapBody', { b: clock(a.bed) })];
   if (a.key === 'bed') return [t('alertBedTitle', { n }), t('alertBedBody', { b: clock(a.due) })];
   if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.due - a.since) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
   return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
@@ -641,7 +643,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
+  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep.filter((_, i) => i !== 1 && i !== 2), series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + (cur.bottle.count || !(cur.nursing.count || cur.pump.count) ? card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '') : '')
     + (series && (cur.nursing.count || cur.bottle.count) ? `<section class="card"><h3>♡ ${t('feedsByDay')}</h3>${bars(series, 'feeds', (v) => (v ? num(v, 0) : ''))}</section>` : '')
@@ -650,6 +652,12 @@ function renderSummary() {
     + card('◌', t('diaper'), rows.diaper, series ? `<p class="chart-t">${t('diapersByDay')}</p>${bars(series, 'diapers', (v) => (v ? num(v, 0) : ''))}` : '')
     + screenCard()
     + `<p class="muted small center">${t('notMedical')}</p>`;
+}
+// "Last nap of the day": when it ended, how long it was and when she fell asleep that night. Her own data, not a rule.
+function lastNapCard() {
+  const rows = lastNapsByDay(events, Date.now(), nightOf(settings), period === 'month' ? 14 : 7);
+  if (rows.length < 2) return '';
+  return `<section class="card"><h3>😴 ${esc(t('lnTitle'))}</h3>${rows.map((r) => `<div class="stat"><span>${esc(new Date(r.day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }))}</span><b>${esc(t('lnRow', { a: clock(r.end), d: dur(r.ms) }))}</b><small>${esc(r.bed ? t('lnBed', { b: clock(r.bed) }) : t('lnNoBed'))}</small></div>`).join('')}<p class="muted small">${esc(t('lnNote'))}</p></section>`;
 }
 // Small "top trends" tiles: the baby's sleep numbers at a glance, with the change vs the previous week.
 function trendCards(c, p) {
@@ -1143,6 +1151,7 @@ function alertCurrentValue(key) {
   if (key === 'nap') { const tg = napTarget(c, d, pattern(events, Date.now(), nightOf(settings)).napMs); return dur(tg.ms) + t(SRC_KEY[tg.source]); }
   const pt = pattern(events, Date.now(), nightOf(settings));
   if (key === 'sleepWindow' && pt.wakeMs) return dur(pt.wakeMs) + t('napBy_pattern');
+  if (key === 'lastNap') return t('alertLastNapNow');
   if (key === 'bed') return pt.bedMin != null ? clock(new Date().setHours(0, pt.bedMin, 0, 0)) + t('napBy_pattern') : t('alertBedLearning');
   if (key === 'feed' && pt.feedMs) return dur(pt.feedMs) + t('napBy_pattern');
   if (key === 'sleepWindow') { const r = refWake(d); return r ? `${dur(r.min)}–${dur(r.max)}${t('napBy_age')}` : t('needBirth'); }
@@ -1159,7 +1168,7 @@ function renderAlertSettings() {
       <p class="muted small">${esc(t('alert' + K + 'Help'))}</p>
       <p class="muted small">${esc(t('alertNow', { v: alertCurrentValue(key) }))}</p>
       <div class="alert-opts">
-        ${key === 'bed' ? '' : `<select data-f="mode"><option value="auto" ${c.mode === 'auto' ? 'selected' : ''}>${esc(t('alertAuto'))}</option><option value="custom" ${c.mode === 'custom' ? 'selected' : ''}>${esc(t('alertCustom' + (key === 'feed' ? 'Feed' : key === 'nap' ? 'Nap' : 'Wake')))}</option></select>`}
+        ${key === 'bed' || key === 'lastNap' ? '' : `<select data-f="mode"><option value="auto" ${c.mode === 'auto' ? 'selected' : ''}>${esc(t('alertAuto'))}</option><option value="custom" ${c.mode === 'custom' ? 'selected' : ''}>${esc(t('alertCustom' + (key === 'feed' ? 'Feed' : key === 'nap' ? 'Nap' : 'Wake')))}</option></select>`}
         ${c.mode === 'custom' ? `<input data-f="minutes" type="number" inputmode="numeric" min="5" max="600" value="${c.minutes}" aria-label="${esc(t('alertMinutes'))}">` : ''}
         <select data-f="margin">${MARGINS.map((m) => `<option value="${m}" ${m === c.margin ? 'selected' : ''}>${esc(m ? t('marginBefore', { m }) : t('marginNow'))}</option>`).join('')}</select>
       </div></div>`;
