@@ -542,3 +542,5 @@ header { position: relative; }
 .tile[data-type=food] .count, .tile[data-type=diaper] .count { top: 10px; right: 12px; }
 .tile#tile-screen { grid-column: span 2; }
 @media (max-width: 380px) { .tile[data-type=food] .tile-time, .tile[data-type=diaper] .tile-time { font-size: 21px; } }
+.card.learn p { font-size: 15px; margin: 10px 0; }
+.card.learn p small { display: block; margin-top: 2px; }

@@ -14,6 +14,17 @@ export function median(a) {
   const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
+// Weighted quantile of [{v, w}] (w = how much the value counts). Recent days get a bigger weight so the result follows her as she grows.
+export function wQuantile(items, q) {
+  if (!items.length) return null;
+  const s = [...items].sort((a, b) => a.v - b.v), tot = s.reduce((t, x) => t + x.w, 0);
+  let acc = 0;
+  for (const x of s) { acc += x.w; if (acc >= tot * q - 1e-9) return x.v; }
+  return s[s.length - 1].v;
+}
+export const RECENT_HALF_LIFE_DAYS = 7; // a day a week ago counts half as much as today
+export const MIN_NAP_SAMPLES = 4; // samples needed before the 1st / 2nd / 3rd nap get their own numbers
+export const MAX_NAP_SLOTS = 5;
 // Median clock time (minutes since midnight). Times before `cut` count as after midnight so 23:30 and 00:30 average well.
 const clockMedian = (mins, cut = 0) => { const m = median(mins.map((x) => (x < cut ? x + 1440 : x))); return m == null ? null : Math.round(m) % 1440; };
 
@@ -71,8 +82,31 @@ export function pattern(events, now, night = { from: 19 * 60, to: 7 * 60 }) {
     if (feeds[i + 1].start >= from && g >= 20 * MIN && g < 8 * HOUR && !isNight(feeds[i + 1])) feedGaps.push(g);
   }
 
+  // Each nap of the day on its own (the 1st is not like the last): awake time before it and how long it lasts, weighted toward recent days.
+  const byNapRaw = [];
+  for (let i = 0; i < sleeps.length; i++) {
+    const s = sleeps[i];
+    if (s.start < from || isNight(s) || odd(s)) continue; // an out-of-the-ordinary nap does not teach the pattern
+    const idx = Math.min(recent.filter((x) => !isNight(x)).filter((x) => dayStart(x.start) === dayStart(s.start) && x.start <= s.start).length, MAX_NAP_SLOTS) - 1;
+    const w = Math.pow(0.5, (today - dayStart(s.start)) / (RECENT_HALF_LIFE_DAYS * 24 * HOUR));
+    const prev = sleeps[i - 1], wake = prev && prev.end != null && !(odd(prev) && !isNight(prev)) ? s.start - prev.end : null;
+    (byNapRaw[idx] ||= { wake: [], nap: [] });
+    if (wake != null && wake > 0 && wake < 10 * HOUR) byNapRaw[idx].wake.push({ v: wake, w });
+    byNapRaw[idx].nap.push({ v: s.end - s.start, w });
+  }
+  const byNap = [...Array(MAX_NAP_SLOTS)].map((_, i) => {
+    const r = byNapRaw[i];
+    if (!r || r.wake.length < MIN_NAP_SAMPLES || r.nap.length < MIN_NAP_SAMPLES) return null;
+    return {
+      n: i + 1, samples: Math.min(r.wake.length, r.nap.length),
+      wakeMs: wQuantile(r.wake, 0.5), wakeLo: wQuantile(r.wake, 0.25), wakeHi: wQuantile(r.wake, 0.75),
+      napMs: wQuantile(r.nap, 0.5), napLo: wQuantile(r.nap, 0.25), napHi: wQuantile(r.nap, 0.75),
+    };
+  });
+
   const ready = wakes.length >= MIN_CYCLES;
   return {
+    byNap, // per nap of the day (index 0 = 1st nap); null where there are too few samples
     usualHow: usual, cycles: wakes.length, needed: MIN_CYCLES, ready,
     wakeMs: ready ? median(wakes) : null,
     feedMs: feedGaps.length >= MIN_CYCLES ? median(feedGaps) : null, // typical time between daytime feeds
