@@ -1493,7 +1493,6 @@ function renderBabySwitch() {
   $('#baby-name').classList.toggle('hidden', babies.length > 1);
 }
 $('#baby-select').onchange = (e) => { store.setBaby(e.target.value); openBaby(); };
-$('#btn-add-baby').onclick = () => openAddBaby();
 $('#btn-new-baby').onclick = () => openAddBaby();
 $('#btn-delete-baby').onclick = () => openDeleteBaby();
 
