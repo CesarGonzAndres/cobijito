@@ -49,7 +49,7 @@ export function skySvg({ events, now, night, preds, icon }) {
     if (e.type === 'sleep') { const a = Math.max(e.start, ph.from); if (a < Math.min(e.end ?? now, now) && a <= ph.to) marks.push({ ts: a, ic: 'moonDay', kind: 'sleep' }); }
     else if ((e.type === 'nursing' || e.type === 'bottle') && e.start >= ph.from && e.start <= now) marks.push({ ts: e.start, ic: 'bottle', kind: 'feed' });
   }
-  const placed = [];
+  const placed = [{ a: ang(now), r: R }]; // the sun/moon is placed first, so a bubble due about now steps inward instead of hiding under it
   const put = (ts, r) => { // keep bubbles from sitting on each other: step inwards when two are close
     let rad = r; const a = ang(ts);
     for (const q of placed) if (Math.abs(q.a - a) < 13 && Math.abs(q.r - rad) < 22) rad -= 24;
