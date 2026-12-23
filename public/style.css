@@ -488,3 +488,8 @@ header { position: relative; }
 .sleep-stats .ss small { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .sleep-stats .ss.ss-total b { color: #b9a6ff; }
 .sleep-stats .ss.ss-naps b { color: #ffd98a; }
+/* gradual bedtime plan (Settings) */
+.bedplan .bp-now { display: flex; align-items: baseline; gap: 10px; }
+.bedplan .bp-now b { font-size: 2rem; line-height: 1; }
+.bedplan .bp-bar { height: 8px; border-radius: 99px; background: #ffffff1a; margin: 10px 0; overflow: hidden; }
+.bedplan .bp-bar i { display: block; height: 100%; background: var(--sleep, #8b7cf6); border-radius: 99px; }

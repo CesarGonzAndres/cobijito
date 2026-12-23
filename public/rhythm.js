@@ -38,7 +38,7 @@ export function upcoming(events, now, night, pat) {
       if (!isNight(at)) put('nap', at);
     }
   }
-  if (pat.ready && pat.bedMin != null && !(sleepRun && isNight(sleepRun.start))) {
+  if ((pat.ready || pat.planned) && pat.bedMin != null && !(sleepRun && isNight(sleepRun.start))) {
     let bed = dayStart(now) + pat.bedMin * MIN;
     if (bed < now - HOUR) bed += 24 * HOUR;
     put('bed', bed);
