@@ -300,11 +300,12 @@ function renderDayClock(now) {
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
   $('#dayclock-svg').innerHTML = sky.svg;
-  // the plan card below already lists naps and bedtime: here only feeds, so no time is shown twice
-  const rows = hasPlan ? preds.filter((p) => p.kind === 'feed') : preds;
-  $('#dayclock-next').innerHTML = rows.length
-    ? rows.map((p) => `<div class="dc-row k-${p.kind}${p.late ? ' late' : ''}"><span class="dc-ic">${icon(CLOCK_ICON[p.kind], 22)}</span><span class="dc-txt"><b>${esc(t('dc_' + p.kind))}</b></span><span class="dc-when"><b>${p.late ? esc(t('dcNow')) : clock(p.at)}</b>${p.late ? '' : `<small>${esc(t('dcIn', { d: dur(p.at - now) }))}</small>`}</span></div>`).join('')
-    : hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
+  // centre of the sky: where we are now, and what probably comes next (the plan card below lists the rest of the day)
+  const run = running('sleep'), last = lastDone('sleep');
+  const state = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
+  const nxt = preds.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: dur(p.at - now) }))}${p.late ? '' : ` · ${clock(p.at)}`}</span>`).join('');
+  $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
+  $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
 // "Plan de hoy": wake-up, naps so far, naps and bedtime still to come. Moves by itself with the last wake-up.
