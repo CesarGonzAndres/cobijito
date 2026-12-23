@@ -118,6 +118,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     bpFrom: 'Falls asleep around', bpTo: 'Goal', bpStep: 'Step each time', bpEvery: 'Every how many days',
     bpMin: '{n} min', bpDays: '{n} days', bpStart: 'Start plan', bpStop: 'Stop plan', bpFinish: 'Close plan', bpBad: 'Check the times: the goal must be different.',
     bpToday: "Today's bedtime", bpGoal: 'Goal {b}', bpNext: 'in {d} d it moves to {b}', bpDone: 'Goal reached! Keep this time.',
+    bpWakeToo: 'Also move the morning wake-up', bpWakeFrom: 'Wakes up around', bpWakeTo: 'Wake-up goal', bpWakeToday: "Today's wake-up", dc_wake: 'Wake-up',
     napBy_plan: ' · from the plan', alertBedPlanBody: "Today's bedtime is around {b}, following the plan.",
     napBy_pattern: ' · from her pattern',
     napBy_age: ' · from her age',

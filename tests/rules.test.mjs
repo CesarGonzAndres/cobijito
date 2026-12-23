@@ -92,6 +92,7 @@ await chk('valid settings ok', assertSucceeds(setDoc(doc(A,'families/free/babies
 await chk('alert settings ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/meta/settings'),{alerts:{nap:{on:true,mode:'auto',minutes:90,margin:5},feed:{on:false}}})))
 await chk('alert settings with unknown alert rejected', assertFails(setDoc(doc(A,'families/free/babies/k/meta/settings'),{alerts:{evil:{on:true}}})))
 await chk('bed alert + bed plan settings ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/meta/settings'),{alerts:{bed:{on:true}},bedPlan:{from:'2026-12-23',start:1350,target:1230,step:15,every:3}})));
+await chk('bed plan with morning wake ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/meta/settings'),{bedPlan:{from:'2026-12-23',start:1350,target:1230,step:15,every:3,wStart:510,wTarget:420}})));
 await chk('bed plan can be cleared', assertSucceeds(setDoc(doc(A,'families/free/babies/k/meta/settings'),{bedPlan:null})));
 await chk('bed plan with bad step rejected', assertFails(setDoc(doc(A,'families/free/babies/k/meta/settings'),{bedPlan:{from:'2026-12-23',start:1350,target:1230,step:7,every:3}})));
 await chk('bed plan with extra key rejected', assertFails(setDoc(doc(A,'families/free/babies/k/meta/settings'),{bedPlan:{from:'2026-12-23',start:1350,target:1230,step:15,every:3,x:1}})));

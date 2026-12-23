@@ -34,3 +34,13 @@ assert.equal(ph.day, false); assert.equal(ph.from, at(19)); assert.equal(ph.to, 
 ph = phase(at(3), night);
 assert.equal(ph.day, false); assert.equal(ph.from, at(-5)); assert.equal(ph.to, at(7));
 console.log('ok: sky phase');
+// Bedtime plan with a morning wake-up: while she sleeps the night, the wake row shows the planned time (next morning).
+{
+  const pw = { ...pat, planned: true, planWakeMin: 8 * 60 };
+  const nightSleep = [{ type: 'sleep', start: at(21), end: null }];
+  const w = upcoming(nightSleep, at(23), night, pw).find((x) => x.kind === 'wake');
+  assert.equal(w.at, at(8) + 24 * H);
+  assert.equal(upcoming(nightSleep, at(5) + 24 * H, night, pw).find((x) => x.kind === 'wake').at, at(8) + 24 * H); // after midnight: this morning
+  assert.equal(upcoming([{ type: 'sleep', start: at(12), end: null }], at(12, 30), night, pw).some((x) => x.kind === 'wake'), false);
+  console.log('ok: rhythm wake plan');
+}

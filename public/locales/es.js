@@ -118,6 +118,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     bpFrom: 'Se duerme hoy hacia las', bpTo: 'Meta', bpStep: 'Cambio cada vez', bpEvery: 'Cada cuántos días',
     bpMin: '{n} min', bpDays: '{n} días', bpStart: 'Empezar plan', bpStop: 'Detener plan', bpFinish: 'Cerrar plan', bpBad: 'Revisa las horas: la meta debe ser distinta.',
     bpToday: 'Hora de dormir de hoy', bpGoal: 'Meta {b}', bpNext: 'en {d} d pasa a {b}', bpDone: '¡Llegaron a la meta! Mantengan esta hora.',
+    bpWakeToo: 'Adelantar también el despertar', bpWakeFrom: 'Despierta hoy hacia las', bpWakeTo: 'Meta de despertar', bpWakeToday: 'Despertar de hoy', dc_wake: 'Despertar',
     napBy_plan: ' · según el plan', alertBedPlanBody: 'Hoy toca acostarse hacia las {b}, según el plan.',
     napBy_pattern: ' · según su patrón',
     napBy_age: ' · según su edad',
