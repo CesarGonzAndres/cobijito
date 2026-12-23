@@ -1,58 +1,68 @@
-// Round 24-hour clock for Home: midnight at the bottom, noon at the top. The outer ring shows night and day,
-// the middle ring what was logged today, the badges inside where her own pattern says the next feed, nap and
-// bedtime probably are. Pure: returns an SVG string, no DOM access.
-const DAY = 86400000, MIN = 60000;
-const C = 120;
-const minOf = (ts) => { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
-const ang = (m) => (m / 1440) * 360 + 180; // degrees clockwise from the top
-const pt = (a, r) => { const x = (a * Math.PI) / 180; return [C + r * Math.sin(x), C - r * Math.cos(x)]; };
+// Home "sky": a half circle with the sun crossing it by day and the moon by night, so day or night and how far along
+// we are read at a glance with no legend. Logged sleeps and feeds sit on the path, dashed bubbles are what probably
+// comes next (from her own pattern). Pure: returns an SVG string and a phase object, no DOM access.
+const MIN = 60000, DAY = 86400000;
+const CX = 170, CY = 165, R = 140;
 const f = (n) => n.toFixed(1);
-function arc(a0, a1, r) { // clockwise arc from a0 to a1 degrees
-  let span = (a1 - a0) % 360; if (span <= 0) span += 360;
-  const [x0, y0] = pt(a0, r), [x1, y1] = pt(a0 + span, r);
-  return `M${f(x0)} ${f(y0)} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${f(x1)} ${f(y1)}`;
-}
+const at = (ts, a, r) => { const x = (a * Math.PI) / 180; return [CX + r * Math.sin(x), CY - r * Math.cos(x)]; };
 const startOfDay = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const hm = (ts) => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
-// opts: { events, now, night:{from,to} minutes, preds:[{kind,at,late}], icon(name,size), label(kind) }
-export function dayClockSvg({ events, now, night, preds, icon, label }) {
-  const nightA0 = ang(night.from), nightA1 = ang(night.to);
-  const dayA0 = nightA1, dayA1 = nightA0;
-  const mid = (a0, a1) => { let s = (a1 - a0) % 360; if (s <= 0) s += 360; return a0 + s / 2; };
-  const ring = (a0, a1, cls) => `<path d="${arc(a0, a1, 108)}" class="dc-ring ${cls}"/>`;
-  let s = `<svg class="dayclock" viewBox="0 0 240 240" role="img" aria-label="${label('clock')}">`;
-  s += ring(dayA0, dayA1, 'day') + ring(nightA0, nightA1, 'night');
-  const [sx, sy] = pt(mid(dayA0, dayA1), 108), [mx, my] = pt(mid(nightA0, nightA1), 108);
-  s += `<g class="dc-glyph day" transform="translate(${f(sx - 9)} ${f(sy - 9)})">${icon('sun', 18)}</g>`;
-  s += `<g class="dc-glyph night" transform="translate(${f(mx - 9)} ${f(my - 9)})">${icon('moon', 18)}</g>`;
-  // hour ticks every hour, numbers every 3 h (0 = midnight at the bottom, 12 = noon at the top)
-  for (let h = 0; h < 24; h++) {
-    const a = ang(h * 60), big = h % 3 === 0, [x0, y0] = pt(a, big ? 87 : 90), [x1, y1] = pt(a, 94);
-    s += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" class="dc-tick${big ? ' big' : ''}"/>`;
-    if (big) { const [lx, ly] = pt(a, 77); s += `<text x="${f(lx)}" y="${f(ly)}" class="dc-num" text-anchor="middle" dominant-baseline="central">${h}</text>`; }
+// The day or night we are in: { day, from, to } as timestamps. night = { from, to } in minutes since midnight.
+export function phase(now, night) {
+  const d0 = startOfDay(now), nf = night.from * MIN, nt = night.to * MIN;
+  const crosses = night.from > night.to;
+  // candidate boundaries: sunrise = night.to, sunset = night.from, around today
+  for (const base of [d0 - DAY, d0, d0 + DAY]) {
+    const rise = base + nt, set = base + nf;
+    const dayEnd = set > rise ? set : set + DAY;
+    if (now >= rise && now < dayEnd) return { day: true, from: rise, to: dayEnd };
   }
-  // today so far: sleeps as arcs, feeds as dots
-  const t0 = startOfDay(now);
-  for (const e of events) {
-    if (e.type === 'sleep') {
-      const a = Math.max(e.start, t0), b = Math.min(e.end ?? now, now);
-      if (b - a >= 5 * MIN && b <= t0 + DAY) s += `<path d="${arc(ang(minOf(a)), ang(minOf(a)) + ((b - a) / DAY) * 360, 96)}" class="dc-sleep"/>`;
-    } else if ((e.type === 'nursing' || e.type === 'bottle') && e.start >= t0 && e.start <= now) {
-      const [x, y] = pt(ang(minOf(e.start)), 96); s += `<circle cx="${f(x)}" cy="${f(y)}" r="3.6" class="dc-feed"/>`;
-    }
+  for (const base of [d0 - DAY, d0, d0 + DAY]) {
+    const set = base + nf, rise = crosses || nt <= nf ? base + DAY + nt : base + nt;
+    if (now >= set && now < rise) return { day: false, from: set, to: rise };
   }
-  // what probably comes next
-  const ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon' };
-  let placed = [];
-  for (const p of preds) {
-    let a = ang(minOf(p.at));
-    for (const q of placed) if (Math.abs(((a - q + 540) % 360) - 180) < 22) a = q + 24; // nudge so badges do not stack
-    placed.push(a);
-    const [x, y] = pt(a, 56);
-    s += `<g class="dc-pred k-${p.kind}${p.late ? ' late' : ''}" transform="translate(${f(x - 14)} ${f(y - 14)})"><title>${label(p.kind)}</title><circle cx="14" cy="14" r="14"/><g transform="translate(5 5)">${icon(ICON[p.kind], 18)}</g></g>`;
-  }
-  // hands: short hour hand (one turn a day), long minute hand (one turn an hour)
-  const m = minOf(now), [hx, hy] = pt(ang(m), 36), [nx, ny] = pt((m % 60) * 6, 48);
-  s += `<line x1="${C}" y1="${C}" x2="${f(hx)}" y2="${f(hy)}" class="dc-hand hour"/><line x1="${C}" y1="${C}" x2="${f(nx)}" y2="${f(ny)}" class="dc-hand min"/><circle cx="${C}" cy="${C}" r="5" class="dc-hub"/></svg>`;
-  return s;
+  return { day: true, from: d0 + nt, to: d0 + nf };
 }
+
+// opts: { events, now, night, preds:[{kind,at,late}], icon(name,size) }
+export function skySvg({ events, now, night, preds, icon }) {
+  const ph = phase(now, night), span = ph.to - ph.from;
+  const pos = (ts) => Math.min(1, Math.max(0, (ts - ph.from) / span));
+  const ang = (ts) => -90 + pos(ts) * 180;
+  const id = ph.day ? 'skyd' : 'skyn';
+  let s = `<svg class="sky ${ph.day ? 'day' : 'night'}" viewBox="0 -40 340 240" role="img" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${ph.day ? '<stop offset="0" stop-color="#2d5a8f"/><stop offset="1" stop-color="#f0b36a"/>' : '<stop offset="0" stop-color="#0b0e22"/><stop offset="1" stop-color="#2a2370"/>'}</linearGradient></defs>`;
+  s += `<path d="M${CX - R - 14} ${CY} A${R + 14} ${R + 14} 0 0 1 ${CX + R + 14} ${CY} Z" fill="url(#${id})"/>`;
+  if (!ph.day) for (const [x, y, r] of [[60, 100, 1.4], [92, 56, 1.8], [128, 92, 1.2], [205, 44, 1.6], [250, 84, 1.3], [290, 122, 1.8], [160, 70, 1.1], [60, 138, 1.2], [270, 50, 1.2]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#e8e8ff" opacity=".8"/>`;
+  const [ax, ay] = at(0, -90, R), [bx, by] = at(0, 90, R);
+  s += `<path d="M${f(ax)} ${f(ay)} A${R} ${R} 0 0 1 ${f(bx)} ${f(by)}" fill="none" stroke="#ffffff66" stroke-width="2" stroke-dasharray="3 6"/><line x1="12" y1="${CY}" x2="328" y2="${CY}" stroke="#ffffff66" stroke-width="2"/>`;
+  // hour labels sit OUTSIDE the arc (about every 3 h) with a small tick, so nothing covers them
+  const n3 = Math.max(2, Math.round(span / (3 * 60 * MIN)));
+  for (let i = 1; i < n3; i++) {
+    const ts = ph.from + (span / n3) * i, a = ang(ts), [x, y] = at(0, a, R + 28), [x0, y0] = at(0, a, R + 6), [x1, y1] = at(0, a, R + 14);
+    s += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke="#ffffff99" stroke-width="2"/><text x="${f(x)}" y="${f(y)}" class="sky-h" text-anchor="middle" dominant-baseline="central">${hm(ts)}</text>`;
+  }
+  s += `<text x="14" y="${CY + 18}" class="sky-e">${hm(ph.from)}</text><text x="326" y="${CY + 18}" class="sky-e" text-anchor="end">${hm(ph.to)}</text>`;
+  // what is logged in this day / night
+  const marks = [];
+  for (const e of events) {
+    if (e.type === 'sleep') { const a = Math.max(e.start, ph.from); if (a < Math.min(e.end ?? now, now) && a <= ph.to) marks.push({ ts: a, ic: 'moonDay', kind: 'sleep' }); }
+    else if ((e.type === 'nursing' || e.type === 'bottle') && e.start >= ph.from && e.start <= now) marks.push({ ts: e.start, ic: 'bottle', kind: 'feed' });
+  }
+  const placed = [];
+  const put = (ts, r) => { // keep bubbles from sitting on each other: step inwards when two are close
+    let rad = r; const a = ang(ts);
+    for (const q of placed) if (Math.abs(q.a - a) < 13 && Math.abs(q.r - rad) < 22) rad -= 24;
+    placed.push({ a, r: rad }); return at(0, a, Math.max(rad, 50));
+  };
+  for (const m of marks) { const [x, y] = put(m.ts, R); s += `<g class="sky-log ${m.kind}"><circle cx="${f(x)}" cy="${f(y)}" r="10"/><g transform="translate(${f(x - 7)} ${f(y - 7)})">${icon(m.ic, 14)}</g></g>`; }
+  for (const p of preds) {
+    if (p.at > ph.to) continue;
+    const [x, y] = put(p.at, R); s += `<g class="sky-pred k-${p.kind}${p.late ? ' late' : ''}"><circle cx="${f(x)}" cy="${f(y)}" r="15"/><g transform="translate(${f(x - 9)} ${f(y - 9)})">${icon({ feed: 'bottle', nap: 'moonDay', bed: 'moon' }[p.kind], 18)}</g></g>`;
+  }
+  // the sun or moon: where we are now
+  const [px, py] = at(0, ang(now), R);
+  s += `<g class="sky-now ${ph.day ? 'sun' : 'moon'}"><circle cx="${f(px)}" cy="${f(py)}" r="19"/><g transform="translate(${f(px - 13)} ${f(py - 13)})">${icon(ph.day ? 'sun' : 'moon', 26)}</g></g></svg>`;
+  return { svg: s, day: ph.day };
+}
+const _esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

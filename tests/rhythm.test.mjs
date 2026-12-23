@@ -25,3 +25,12 @@ assert.deepEqual(upcoming(ev, at(12, 20), night, { ready: false, wakeMs: null, n
 // Nursing in progress: no feed guess.
 assert.equal(upcoming([{ type: 'nursing', start: at(11), end: null }], at(11, 10), night, pat).some((x) => x.kind === 'feed'), false);
 console.log('ok: rhythm');
+// Sky phase: day between night.to and night.from, night across midnight.
+import { phase } from '../public/dayclock.js';
+let ph = phase(at(14, 40), night);
+assert.equal(ph.day, true); assert.equal(ph.from, at(7)); assert.equal(ph.to, at(19));
+ph = phase(at(23, 30), night);
+assert.equal(ph.day, false); assert.equal(ph.from, at(19)); assert.equal(ph.to, at(31));
+ph = phase(at(3), night);
+assert.equal(ph.day, false); assert.equal(ph.from, at(-5)); assert.equal(ph.to, at(7));
+console.log('ok: sky phase');
