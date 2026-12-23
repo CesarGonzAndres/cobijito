@@ -293,11 +293,12 @@ function renderDayClock(now) {
     : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
-// Home card: sleep so far today, with the naps counted separately.
+// Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
 function renderSleepToday() {
   const s = sleepToday(events, Date.now(), nightOf(settings));
   const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs);
-  el.innerHTML = `<div><small>${esc(t('stTotal'))}</small><b>${esc(dur(s.totalMs))}</b></div><div><small>${esc(t('stNaps'))}${s.napCount ? ` · ${s.napCount}` : ''}</small><b>${esc(dur(s.napMs))}</b></div>`;
+  const chip = (cls, v, l) => `<span class="ss ${cls}"><b>${esc(v)}</b><small>${esc(l)}</small></span>`;
+  el.innerHTML = chip('tot', dur(s.totalMs), t('stTotal')) + chip('nap', dur(s.napMs), t('stNaps') + (s.napCount ? ` (${s.napCount})` : ''));
 }
 // Last few entries of today on Home, so the day reads as a short feed.
 function renderRecent() {

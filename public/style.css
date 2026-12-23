@@ -479,3 +479,12 @@ header { position: relative; }
 
 .bars.long { gap: 2px; }
 .bars.long .bar small { font-size: 9px; white-space: nowrap; overflow: visible; }
+
+/* sleep today: two glanceable numbers inside the sleep tile */
+.sleep-stats { display: flex; align-items: stretch; align-self: stretch; gap: 8px; margin-top: 8px; }
+.sleep-stats .ss { flex: 1; }
+.sleep-stats.hidden { display: none; }
+.sleep-stats .ss { display: flex; flex-direction: column; gap: 1px; padding: 6px 12px; border-radius: 14px; background: #00000033; min-width: 0; }
+.sleep-stats .ss b { font-size: 18px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
+.sleep-stats .ss small { font-size: 12px; opacity: .85; color: #fff; white-space: nowrap; }
+.sleep-stats .ss.tot { background: #ffffff2e; }

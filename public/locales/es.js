@@ -44,7 +44,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     rhythmTitle: 'Tu día de un vistazo', rhythmWeek: 'Su rutina de la semana',
     byDayTitle: 'Día por día', byDayHint: 'Toca un día para verlo contra el promedio de la semana; toca un segundo día para compararlos.', weekAvgShort: 'Prom. semana', feedsLabel: 'Comidas', napCount: 'Siestas', wetLabel: 'Mojados', pooLabel: 'Caca',
     recentTitle: 'Hoy',
-    stTotal: 'Sueño total hoy', stNaps: 'Siestas',
+    stTotal: 'durmió hoy', stNaps: 'Siestas',
     bothSides: 'Ambos', pumpHow: 'Extracción · ¿cuánta?', pumpPerDay: 'Extracción por día · veces', pumpMlPerDay: 'Leche extraída por día', inPump: 'Se extrajo unos {ml} por día en {n} sesiones (≈{avg} cada una).',
     nursingPerDay: 'Pecho por día · duración', diapersPerDay: 'Pañales por día', peePerDay: 'Con pipí por día', pooPerDay: 'Con caca por día',
     periodMonth: 'Últimos 30 días', vsPrevMonth: 'Las flechas comparan con los 30 días anteriores.', noPrevMonth: 'Con 2 meses de datos verás la comparación.', feedsByDay: 'Tomas por día', diapersByDay: 'Pañales por día',
