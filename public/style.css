@@ -553,18 +553,32 @@ header { position: relative; }
 .sc-state { font-size: 21px; }
 .sc-next { font-size: 14px; }
 
-/* Su día, one card: state now (big), what comes next, progress to the nap window, stats, then the day list with an AHORA line */
-.dayclock-card { text-align: left; }
-.dc-state { font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; margin-top: 2px; }
-.dc-state:empty { display: none; }
-.dc-nextline { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; } .dc-nextline:empty { display: none; }
-.dc-nextline .sc-next { font-size: 16px; }
-.dc-bar { margin: 14px 0 4px; } .dc-bar.hidden { display: none; }
-.dcb-track { position: relative; height: 22px; border-radius: 12px; background: #ffffff14; overflow: hidden; }
-.dcb-track i { position: absolute; left: 0; top: 0; bottom: 0; background: #ffd35a; border-radius: 12px; }
-.dcb-track u { position: absolute; right: 0; top: 0; bottom: 0; width: 24%; border: 1.5px dashed #a78bfa; border-radius: 12px; background: repeating-linear-gradient(90deg, #a78bfa44 0 6px, #a78bfa1a 6px 12px); }
-.dcb-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 6px; }
-.dayclock-card .sleep-stats { margin: 12px 0 8px; }
-.dayclock-card .dayplan { padding: 0; margin-top: 6px; }
-.dp-nowline { display: flex; align-items: center; gap: 8px; color: #ffd35a; font-weight: 700; font-size: 12px; letter-spacing: .08em; margin: 4px 0; }
-.dp-nowline::before, .dp-nowline::after { content: ''; height: 2px; background: #ffd35a; border-radius: 2px; flex: 1; } .dp-nowline::before { flex: 0 0 10px; }
+/* Home, simple: the sky on top, the three buttons, and everything else folded into one "see the full day" section */
+.dayclock-card { padding-top: 10px; margin-bottom: 4px; }
+.more { background: var(--bg2); border-radius: 22px; padding: 4px 14px; margin-top: 14px; }
+.more > summary { list-style: none; cursor: pointer; padding: 14px 4px; font-weight: 650; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: '▾'; transition: transform .2s; } .more[open] > summary::after { transform: rotate(180deg); }
+.more .card { background: none; padding: 8px 0; box-shadow: none; } .more .dayplan { padding: 6px 0; }
+.more .sleep-stats { margin: 0 0 8px; }
+.dayclock-card { padding-bottom: 14px; } .sky-box { margin-bottom: -14px; } .dayclock-card .dc-next:empty { display: none; }
+
+/* Home, thumb layout: sky on top, the three buttons at the bottom where the thumb reaches. The sky + "Ver el día completo" take the top, the buttons sit on the floor of the screen. */
+#view-home:not(.hidden) { display: flex; flex-direction: column; min-height: calc(100dvh - 92px); }
+#view-home > .tiles { margin-top: auto; margin-bottom: 10px; }
+#view-home > .hint { margin-top: 0; }
+/* Night mode (small hours): the sky turns into one big number, buttons get bigger, everything dimmer */
+body.night #dayclock-svg { display: none; }
+body.night .sky-box { margin: 0; }
+body.night .dayclock-card { padding: 22px 16px 18px; text-align: center; background: none; }
+body.night .sky-center { position: static; transform: none; width: auto; background: none; text-shadow: none; padding: 0; gap: 8px; }
+body.night .sc-state { font-size: 44px; font-weight: 800; letter-spacing: -1px; color: var(--text); }
+body.night .sc-next { font-size: 16px; color: var(--muted); }
+body.night .tile[data-type=sleep].wide { min-height: 150px; }
+body.night .tile[data-type=sleep] .tile-time { font-size: 34px; }
+body.night .tile.wide[data-type=food], body.night .tile.wide[data-type=diaper] { min-height: 118px; }
+body.night .more { background: none; }
+body.night .tile[data-type=sleep] .tile-time { display: none; }
+#view-home > .more { margin-top: 14px; margin-bottom: 14px; }
+body.night .tile[data-type=sleep] .sub-main { font-size: 22px; }
+@media (max-height: 700px) { .dayclock-card { padding: 4px 8px 10px; } .more > summary { padding: 8px 4px; } #view-home > .more { margin: 8px 0; } .tile[data-type=sleep].wide { min-height: 78px; } .tile.wide[data-type=food], .tile.wide[data-type=diaper] { padding: 10px 14px; } .hint { display: none; } }

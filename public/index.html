@@ -87,6 +87,10 @@
         <p id="lock-text" class="muted small"></p>
         <button id="btn-plans" class="primary" data-i18n="lockBtn"></button>
       </section>
+      <section id="dayclock" class="card dayclock-card">
+        <div class="sky-box"><div id="dayclock-svg" class="dayclock-wrap"></div><div id="sky-center" class="sky-center"></div></div>
+        <div id="dayclock-next" class="dc-next"></div>
+      </section>
       <section class="hero">
         <div class="hero-label" id="hero-label"></div>
         <div class="hero-time" id="hero-time">–</div>
@@ -96,6 +100,19 @@
         <div class="napcard hidden" id="napcard"></div>
       </section>
 
+      <details id="more" class="more">
+        <summary data-i18n="moreDay"></summary>
+        <div class="sleep-stats hidden" id="sleeptoday"></div>
+        <div id="dayplan" class="dayplan hidden">
+          <div class="dp-head"><b data-i18n="dpTitle"></b></div>
+          <div id="dayplan-list" class="dp-list"></div>
+          <small id="dayplan-foot" class="muted dp-foot"></small>
+        </div>
+      <section id="recent" class="card hidden">
+        <h3><span data-i18n="recentTitle"></span></h3>
+        <div id="recent-list"></div>
+      </section>
+      </details>
       <div class="tiles">
         <button class="tile wide" data-type="sleep">
           <span class="badge" id="sleep-icon"></span>
@@ -134,22 +151,6 @@
           <span class="count" id="screen-count"></span>
         </button>
       </div>
-      <section id="dayclock" class="card dayclock-card">
-        <div class="dayclock-title"><b data-i18n="dcTitle"></b></div>
-        <div id="dc-state" class="dc-state"></div>
-        <div id="dc-nextline" class="dc-nextline"></div>
-        <div id="dc-bar" class="dc-bar hidden"></div>
-        <div class="sleep-stats hidden" id="sleeptoday"></div>
-        <div id="dayclock-next" class="dc-next"></div>
-        <div id="dayplan" class="dayplan hidden">
-          <div id="dayplan-list" class="dp-list"></div>
-          <small id="dayplan-foot" class="muted dp-foot"></small>
-        </div>
-      </section>
-      <section id="recent" class="card hidden">
-        <h3><span data-i18n="recentTitle"></span></h3>
-        <div id="recent-list"></div>
-      </section>
       <section id="daily" class="card hidden">
         <h3>✓ <span data-i18n="dailyTitle"></span></h3>
         <div id="daily-list" class="chips"></div>
