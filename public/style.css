@@ -562,3 +562,23 @@ header { position: relative; }
 .more .card { background: none; padding: 8px 0; box-shadow: none; } .more .dayplan { padding: 6px 0; }
 .more .sleep-stats { margin: 0 0 8px; }
 .dayclock-card { padding-bottom: 14px; } .sky-box { margin-bottom: -14px; } .dayclock-card .dc-next:empty { display: none; }
+
+/* Home, thumb layout: sky on top, the three buttons at the bottom where the thumb reaches. The sky + "Ver el día completo" take the top, the buttons sit on the floor of the screen. */
+#view-home:not(.hidden) { display: flex; flex-direction: column; min-height: calc(100dvh - 92px); }
+#view-home > .tiles { margin-top: auto; margin-bottom: 10px; }
+#view-home > .hint { margin-top: 0; }
+/* Night mode (small hours): the sky turns into one big number, buttons get bigger, everything dimmer */
+body.night #dayclock-svg { display: none; }
+body.night .sky-box { margin: 0; }
+body.night .dayclock-card { padding: 22px 16px 18px; text-align: center; background: none; }
+body.night .sky-center { position: static; transform: none; width: auto; background: none; text-shadow: none; padding: 0; gap: 8px; }
+body.night .sc-state { font-size: 44px; font-weight: 800; letter-spacing: -1px; color: var(--text); }
+body.night .sc-next { font-size: 16px; color: var(--muted); }
+body.night .tile[data-type=sleep].wide { min-height: 150px; }
+body.night .tile[data-type=sleep] .tile-time { font-size: 34px; }
+body.night .tile.wide[data-type=food], body.night .tile.wide[data-type=diaper] { min-height: 118px; }
+body.night .more { background: none; }
+body.night .tile[data-type=sleep] .tile-time { display: none; }
+#view-home > .more { margin-top: 14px; margin-bottom: 14px; }
+body.night .tile[data-type=sleep] .sub-main { font-size: 22px; }
+@media (max-height: 700px) { .dayclock-card { padding: 4px 8px 10px; } .more > summary { padding: 8px 4px; } #view-home > .more { margin: 8px 0; } .tile[data-type=sleep].wide { min-height: 78px; } .tile.wide[data-type=food], .tile.wide[data-type=diaper] { padding: 10px 14px; } .hint { display: none; } }

@@ -100,6 +100,19 @@
         <div class="napcard hidden" id="napcard"></div>
       </section>
 
+      <details id="more" class="more">
+        <summary data-i18n="moreDay"></summary>
+        <div class="sleep-stats hidden" id="sleeptoday"></div>
+        <div id="dayplan" class="dayplan hidden">
+          <div class="dp-head"><b data-i18n="dpTitle"></b></div>
+          <div id="dayplan-list" class="dp-list"></div>
+          <small id="dayplan-foot" class="muted dp-foot"></small>
+        </div>
+      <section id="recent" class="card hidden">
+        <h3><span data-i18n="recentTitle"></span></h3>
+        <div id="recent-list"></div>
+      </section>
+      </details>
       <div class="tiles">
         <button class="tile wide" data-type="sleep">
           <span class="badge" id="sleep-icon"></span>
@@ -138,19 +151,6 @@
           <span class="count" id="screen-count"></span>
         </button>
       </div>
-      <details id="more" class="more">
-        <summary data-i18n="moreDay"></summary>
-        <div class="sleep-stats hidden" id="sleeptoday"></div>
-        <div id="dayplan" class="dayplan hidden">
-          <div class="dp-head"><b data-i18n="dpTitle"></b></div>
-          <div id="dayplan-list" class="dp-list"></div>
-          <small id="dayplan-foot" class="muted dp-foot"></small>
-        </div>
-      <section id="recent" class="card hidden">
-        <h3><span data-i18n="recentTitle"></span></h3>
-        <div id="recent-list"></div>
-      </section>
-      </details>
       <section id="daily" class="card hidden">
         <h3>✓ <span data-i18n="dailyTitle"></span></h3>
         <div id="daily-list" class="chips"></div>
