@@ -47,6 +47,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     stTotal: 'Total sleep today', stNaps: 'Naps',
     bothSides: 'Both', pumpHow: 'Pumping · how much?', pumpPerDay: 'Pumping per day · sessions', pumpMlPerDay: 'Milk pumped per day', inPump: 'About {ml} were pumped per day over {n} sessions (≈{avg} each).',
     nursingPerDay: 'Nursing per day · length', diapersPerDay: 'Diapers per day', peePerDay: 'Wet per day', pooPerDay: 'Poo per day',
+    periodMonth: 'Last 30 days', vsPrevMonth: 'Arrows compare with the previous 30 days.', noPrevMonth: 'With 2 months of data you will see the comparison.', feedsByDay: 'Feeds per day', diapersByDay: 'Diapers per day',
     same: 'same', vsPrev: 'Arrows compare with the previous 7 days.', noPrev: 'With 2 weeks of data you will see the comparison.',
     daysSoFar: 'Averages over {n} days', daysSoFarOne: 'Average over 1 day', todaySoFar: 'Today so far. Per-day averages are today up to now.',
     sleepHoursByDay: 'Sleep hours per day', mlByDay: '{u} per day', summaryEmpty: 'No data for the summary yet.',

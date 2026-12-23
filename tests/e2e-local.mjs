@@ -49,6 +49,9 @@ ok('last child cannot be deleted', await p.isVisible('#do-add') && (await p.loca
 await p.click('#do-close'); await p.waitForTimeout(200);
 await p.click('nav [data-view=summary]'); await p.click('#period [data-p=week]'); await p.waitForTimeout(300);
 ok('week summary shows "still learning" pattern card with little data', /🌱/.test(await p.textContent('#summary-body')));
+await p.click('#period [data-p=month]'); await p.waitForTimeout(300);
+ok('month summary renders with 30 bars and no page errors', (await p.locator('#summary-body .bars.long .bar').count()) >= 30 && !(await p.textContent('#summary-body')).includes('undefined'));
+await p.click('#period [data-p=week]'); await p.waitForTimeout(200);
 // ----- nap timer + family alerts + reference table (fresh page, Spanish, baby born ~7 months ago) -----
 {
   const q = await b.newPage({ viewport: { width: 390, height: 900 } }); const qerrs = []; q.on('pageerror', (e) => qerrs.push(e.message));

@@ -47,6 +47,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     stTotal: 'Sueño total hoy', stNaps: 'Siestas',
     bothSides: 'Ambos', pumpHow: 'Extracción · ¿cuánta?', pumpPerDay: 'Extracción por día · veces', pumpMlPerDay: 'Leche extraída por día', inPump: 'Se extrajo unos {ml} por día en {n} sesiones (≈{avg} cada una).',
     nursingPerDay: 'Pecho por día · duración', diapersPerDay: 'Pañales por día', peePerDay: 'Con pipí por día', pooPerDay: 'Con caca por día',
+    periodMonth: 'Últimos 30 días', vsPrevMonth: 'Las flechas comparan con los 30 días anteriores.', noPrevMonth: 'Con 2 meses de datos verás la comparación.', feedsByDay: 'Tomas por día', diapersByDay: 'Pañales por día',
     same: 'igual', vsPrev: 'Las flechas comparan con los 7 días anteriores.', noPrev: 'Cuando haya 2 semanas de datos verás la comparación.',
     daysSoFar: 'Promedios de {n} días', daysSoFarOne: 'Promedio de 1 día', todaySoFar: 'Lo que va de hoy. Los promedios por día son del día de hoy hasta ahora.',
     sleepHoursByDay: 'Horas de sueño por día', mlByDay: '{u} por día', summaryEmpty: 'Todavía no hay datos para el resumen.',
