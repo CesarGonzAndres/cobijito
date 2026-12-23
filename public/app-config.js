@@ -1,5 +1,6 @@
 // App-level settings that are safe to be public. Fill these in as the accounts get created (see docs/native-setup.md).
 export const appConfig = {
+  webVersion: 'dev',                 // stamped with the commit by the Pages deploy; the running code compares it with version.txt to know it is out of date
   appBuild: 1,                       // bump with every store release; config/app.minBuild in Firestore can force an update
   sentryLoaderKey: '71bbab33c51b386d9ff2b236a2361f9a',               // Sentry project loader key (errors without personal data); off while empty
   appCheckSiteKey: '6LfcxEwuAAAAAI99F5pXEoNbpm5tDXtP4O_fYRyS',               // reCAPTCHA Enterprise site key for web App Check; off while empty
