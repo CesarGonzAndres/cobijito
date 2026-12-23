@@ -488,3 +488,4 @@ header { position: relative; }
 .sleep-stats .ss small { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .sleep-stats .ss.ss-total b { color: #b9a6ff; }
 .sleep-stats .ss.ss-naps b { color: #ffd98a; }
+.woke-at { text-align: center; color: var(--muted); font-size: 14px; margin: 6px 0 0; }
