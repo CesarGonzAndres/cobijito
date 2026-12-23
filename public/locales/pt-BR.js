@@ -46,6 +46,7 @@ export default {
     stTotal: 'Sono total hoje', stNaps: 'Sonecas',
     bothSides: 'Os dois', pumpHow: 'Extração · quanto?', pumpPerDay: 'Extração por dia · vezes', pumpMlPerDay: 'Leite extraído por dia', inPump: 'Foram extraídos cerca de {ml} por dia em {n} sessões (≈{avg} cada).',
     nursingPerDay: 'Peito por dia · duração', diapersPerDay: 'Fraldas por dia', peePerDay: 'Com xixi por dia', pooPerDay: 'Com cocô por dia',
+    periodMonth: 'Últimos 30 dias', vsPrevMonth: 'As setas comparam com os 30 dias anteriores.', noPrevMonth: 'Com 2 meses de dados você verá a comparação.', feedsByDay: 'Mamadas por dia', diapersByDay: 'Fraldas por dia',
     same: 'igual', vsPrev: 'As setas comparam com os 7 dias anteriores.', noPrev: 'Com 2 semanas de dados você verá a comparação.',
     daysSoFar: 'Médias de {n} dias', daysSoFarOne: 'Média de 1 dia', todaySoFar: 'O que passou de hoje. As médias por dia são de hoje até agora.',
     sleepHoursByDay: 'Horas de sono por dia', mlByDay: '{u} por dia', summaryEmpty: 'Ainda não há dados para o resumo.',

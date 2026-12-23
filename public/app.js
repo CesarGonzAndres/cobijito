@@ -502,9 +502,13 @@ function insights(cur, prev, series) {
   if (cur.days < 7) out.push(['', t('inFewDays', { n: cur.days })]);
   return out;
 }
+// Bar label for day i of a series: a weekday letter for a week, the day number every 5th bar for a month (and no value on top: too narrow).
+const barLabel = (series, s, i) => (series.length > 7 ? (i % 5 === 0 || i === series.length - 1 ? new Date(s.from).getDate() : '') : new Date(s.from).toLocaleDateString(getLang(), { weekday: 'narrow' }));
+const barsCls = (series) => `bars${series.length > 7 ? ' long' : ''}" style="grid-template-columns:repeat(${series.length},1fr)`;
 function bars(series, key, fmt) {
   const max = Math.max(1, ...series.map((s) => s[key]));
-  return `<div class="bars">${series.map((s) => `<div class="bar"><i style="height:${Math.round((s[key] / max) * 62)}%"></i><b>${fmt(s[key])}</b><small>${new Date(s.from).toLocaleDateString(getLang(), { weekday: 'narrow' })}</small></div>`).join('')}</div>`;
+  const long = series.length > 7;
+  return `<div class="${barsCls(series)}">${series.map((s, i) => `<div class="bar"><i style="height:${Math.round((s[key] / max) * 62)}%"></i><b>${long ? '' : fmt(s[key])}</b><small>${barLabel(series, s, i)}</small></div>`).join('')}</div>`;
 }
 // One 24h strip: sleep as blocks, feeds as gold dots (top), diapers as small dots (bottom).
 function dayStrip(day) {
@@ -548,6 +552,7 @@ function rhythmCard() {
   const today = startOfToday();
   const axis = `<div class="tl-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
   const legend = `<p class="legend"><span><i style="background:#7a5cf0"></i>${t('sleep')}</span><span><i style="background:var(--gold);border-radius:50%"></i>${t('food')}</span><span><i style="background:#9aa3c7;border-radius:50%"></i>${t('diaper')}</span></p>`;
+  if (period === 'month') return '';
   if (period === 'day') return `<section class="card"><h3>🕒 ${t('rhythmTitle')}</h3>${dayStrip(today)}${axis}${legend}</section>`;
   const rows = [];
   for (let i = 6; i >= 0; i--) {
@@ -558,7 +563,8 @@ function rhythmCard() {
 }
 function nightBars(series) {
   const max = Math.max(1, ...series.map((s) => s.sleep));
-  return `<div class="bars">${series.map((s) => `<div class="bar"><b>${s.sleep ? num(s.sleep / HOUR) + 'h' : ''}</b><i class="day" style="height:${Math.round((s.day / max) * 62)}%"></i><i class="night" style="height:${Math.round((s.night / max) * 62)}%"></i><small>${new Date(s.from).toLocaleDateString(getLang(), { weekday: 'narrow' })}</small></div>`).join('')}</div>`
+  const long = series.length > 7;
+  return `<div class="${barsCls(series)}">${series.map((s, i) => `<div class="bar"><b>${s.sleep && !long ? num(s.sleep / HOUR) + 'h' : ''}</b><i class="day" style="height:${Math.round((s.day / max) * 62)}%"></i><i class="night" style="height:${Math.round((s.night / max) * 62)}%"></i><small>${barLabel(series, s, i)}</small></div>`).join('')}</div>`
     + `<p class="legend"><span><i style="background:#3b3399"></i>${t('nightLabel')}</span><span><i style="background:#7a5cf0"></i>${t('dayLabel2')}</span></p>`;
 }
 
@@ -626,17 +632,19 @@ function renderSummary() {
   if (!cur) { body.innerHTML = `<p class="muted">${t('summaryEmpty')}</p>`; return; }
   const rows = summaryRows(cur, prev);
   const card = (icon, title, list, extra = '') => `<section class="card"><h3>${icon} ${esc(title)}</h3>${list.map(([l, v, d]) => `<div class="stat"><span>${esc(l)}</span><b>${esc(v)}</b>${d || '<small></small>'}</div>`).join('')}${extra}</section>`;
-  const note = period === 'week'
-    ? `<p class="muted small center">${cur.days < 7 ? t(cur.days === 1 ? 'daysSoFarOne' : 'daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t('vsPrev') : t('noPrev')}</p>`
+  const full = period === 'month' ? 30 : 7;
+  const note = period !== 'day'
+    ? `<p class="muted small center">${cur.days < full ? t(cur.days === 1 ? 'daysSoFarOne' : 'daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t(period === 'month' ? 'vsPrevMonth' : 'vsPrev') : t(period === 'month' ? 'noPrevMonth' : 'noPrev')}</p>`
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
   body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + insCard
-    + card('☾', t('sleep'), rows.sleep, series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
-    + card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '')
+    + card('☾', t('sleep'), rows.sleep.filter((_, i) => i !== 1 && i !== 2), series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
+    + (cur.bottle.count || !(cur.nursing.count || cur.pump.count) ? card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '') : '')
+    + (series && (cur.nursing.count || cur.bottle.count) ? `<section class="card"><h3>♡ ${t('feedsByDay')}</h3>${bars(series, 'feeds', (v) => (v ? num(v, 0) : ''))}</section>` : '')
     + (rows.nursing ? card('♡', t('nursing'), rows.nursing) : '')
     + (rows.pump ? card('💧', t('pump'), rows.pump) : '')
-    + card('◌', t('diaper'), rows.diaper)
+    + card('◌', t('diaper'), rows.diaper, series ? `<p class="chart-t">${t('diapersByDay')}</p>${bars(series, 'diapers', (v) => (v ? num(v, 0) : ''))}` : '')
     + screenCard()
     + `<p class="muted small center">${t('notMedical')}</p>`;
 }
@@ -665,7 +673,7 @@ function summaryText() {
   if (!cur) return '';
   const rows = summaryRows(cur, prev);
   const name = settings.babyName || t('appName');
-  const head = `${name}${ageDays() != null ? ' (' + ageLabel(ageDays()) + ')' : ''} · ${period === 'week' ? t('periodWeek') : t('periodDay')}`;
+  const head = `${name}${ageDays() != null ? ' (' + ageLabel(ageDays()) + ')' : ''} · ${period === 'month' ? t('periodMonth') : period === 'week' ? t('periodWeek') : t('periodDay')}`;
   const strip = (h) => h.replace(/<[^>]+>/g, '');
   const lines = [head, ''];
   if (period === 'week') { const ins = insights(cur, prev, summary(events, 'week', Date.now(), nightOf(settings)).series); if (ins.length) { lines.push(t('insTitle').toUpperCase()); ins.forEach(([, x]) => lines.push('- ' + x)); lines.push(''); } }

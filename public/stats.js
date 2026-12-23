@@ -102,26 +102,31 @@ export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
   };
 }
 
-// Per-day totals for the last n days, oldest first: sleep ms and bottle ml.
+// Per-day totals for the last n days, oldest first: sleep ms, night ms, bottle ml, feeds (bottles + nursing entries) and diapers.
 export function dailySeries(events, n, now, night = DEFAULT_NIGHT) {
   const today = dayStart(now);
   const out = [];
   for (let i = n - 1; i >= 0; i--) {
     const from = addDays(today, -i), to = addDays(today, -i + 1);
-    let sleep = 0, ml = 0, nightMs = 0;
+    let sleep = 0, ml = 0, nightMs = 0, feeds = 0, diapers = 0;
     for (const e of events) {
       if (e.type === 'sleep') { sleep += overlap(e.start, e.end ?? now, from, to); nightMs += nightOverlap(Math.max(e.start, from), Math.min(e.end ?? now, to), night); }
-      else if (e.type === 'bottle' && e.start >= from && e.start < to) ml += e.ml || 0;
+      else if (e.start >= from && e.start < to) {
+        if (e.type === 'bottle') ml += e.ml || 0;
+        if (e.type === 'bottle' || e.type === 'nursing') feeds++;
+        if (e.type === 'diaper') diapers++;
+      }
     }
-    out.push({ from, sleep, ml, night: nightMs, day: sleep - nightMs });
+    out.push({ from, sleep, ml, night: nightMs, day: sleep - nightMs, feeds, diapers });
   }
   return out;
 }
 
-// Periods: 'day' = today so far, 'week' = last 7 days incl. today (compared with the 7 before).
+// Periods: 'day' = today so far, 'week' = last 7 days incl. today, 'month' = last 30 (each compared with the same length before).
 export function summary(events, period, now, night = DEFAULT_NIGHT) {
   const today = dayStart(now), tomorrow = addDays(today, 1);
   if (period === 'day') return { cur: periodStats(events, today, tomorrow, now, night), prev: null, series: null };
-  const from = addDays(today, -6), prevFrom = addDays(today, -13);
-  return { cur: periodStats(events, from, tomorrow, now, night), prev: periodStats(events, prevFrom, from, now, night), series: dailySeries(events, 7, now, night) };
+  const n = period === 'month' ? 30 : 7;
+  const from = addDays(today, -(n - 1)), prevFrom = addDays(today, -(2 * n - 1));
+  return { cur: periodStats(events, from, tomorrow, now, night), prev: periodStats(events, prevFrom, from, now, night), series: dailySeries(events, n, now, night) };
 }
