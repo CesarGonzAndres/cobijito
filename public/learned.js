@@ -33,16 +33,16 @@ export function learned(events, now, night = { from: 19 * 60, to: 7 * 60 }) {
       if (prev && isNight(prev) && g > 0 && g < 6 * HOUR) morning.push(g);
     }
   }
-  const out = [];
-  if (morning.length >= MIN_WAKE) out.push({ key: 'wakeAM', ms: median(morning), days: morning.length });
+  const out = [], p = pattern(events, now, night), n1 = p.byNap && p.byNap[0]; // same numbers as "Plan de hoy"
+  if (n1) out.push({ key: 'wakeAM', ms: n1.wakeMs, days: n1.samples });
+  else if (morning.length >= MIN_WAKE) out.push({ key: 'wakeAM', ms: median(morning), days: morning.length });
   if (evening.length >= MIN_WAKE) out.push({ key: 'wakePM', ms: median(evening), days: evening.length });
   const firsts = [], lasts = [];
   for (const [d, list] of byDay) if (d < today && list.length >= 2) { firsts.push(list[0].end - list[0].start); lasts.push(list[list.length - 1].end - list[list.length - 1].start); }
   // Only worth saying when the two really differ.
-  if (firsts.length >= MIN_NAPS) { const a = median(firsts), b = median(lasts); if (Math.abs(a - b) >= 15 * MIN) out.push({ key: 'naps', a, b, days: firsts.length }); }
+  if (firsts.length >= MIN_NAPS) { const a = n1 ? n1.napMs : median(firsts), b = median(lasts); if (Math.abs(a - b) >= 15 * MIN) out.push({ key: 'naps', a, b, days: firsts.length }); }
   const done = [...nights].filter(([k]) => k < today).map(([, v]) => v); // tonight is still running
   if (done.length >= MIN_NIGHTS) out.push({ key: 'night', ms: median(done), days: done.length });
-  const p = pattern(events, now, night);
   if (p.feedMs) out.push({ key: 'feed', ms: p.feedMs, days: LEARN_DAYS });
   return out;
 }
