@@ -314,11 +314,11 @@ function renderDayPlan(now) {
   const box = $('#dayplan'); box.classList.toggle('hidden', !plan || !plan.rows.length);
   if (plan) $('#nap').classList.add('hidden'); // same "next nap" is a row below
   if (!plan || !plan.rows.length) return;
-  const key = plan.rows.map((r) => r.kind + r.n + r.state + r.start + (r.end || '')).join();
+  const key = plan.rows.map((r) => r.kind + r.n + r.state + r.start + (r.end || '') + (r.lo || '') + (r.hi || '')).join();
   if (box.dataset.k === key + getLang()) return; box.dataset.k = key + getLang();
   const ic = { wake: 'sun', nap: 'moonDay', bed: 'moon' };
   const name = (r) => (r.kind === 'wake' ? t('dpWoke') : r.kind === 'bed' ? t('dc_bed') : t('napN', { n: r.n }));
-  const when = (r) => (r.state === 'done' && r.end ? `${clock(r.start)}–${clock(r.end)}` : r.state === 'now' ? t('dpSince', { t: clock(r.start) }) : r.late ? t('dcNow') : clock(r.start));
+  const when = (r) => (r.state === 'done' && r.end ? `${clock(r.start)}–${clock(r.end)}` : r.state === 'now' ? t('dpSince', { t: clock(r.start) }) : r.late ? t('dcNow') : r.lo != null ? `${clock(r.lo)}–${clock(r.hi)}` : clock(r.start));
   $('#dayplan-list').innerHTML = plan.rows.map((r) => `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
   $('#dayplan-foot').textContent = !plan.rows.some((r) => r.state === 'next') ? '' : t(plan.source === 'pattern' ? 'dpFootPattern' : 'dpFootAge');
 }
