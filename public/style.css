@@ -494,3 +494,10 @@ header { position: relative; }
 .bedplan .bp-now b { font-size: 2rem; line-height: 1; }
 .bedplan .bp-bar { height: 8px; border-radius: 99px; background: #ffffff1a; margin: 10px 0; overflow: hidden; }
 .bedplan .bp-bar i { display: block; height: 100%; background: var(--sleep, #8b7cf6); border-radius: 99px; }
+
+/* how a sleep goes (optional chips in the sleep sheet) */
+.how-q { margin: 6px 0 2px; font-size: 14px; }
+.how-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 8px; }
+.how-chips button { background: var(--tile); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; font-size: 20px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
+.how-chips button span { font-size: 12px; font-weight: 600; }
+.how-chips button.on { border-color: var(--gold); background: var(--tile-hi); }
