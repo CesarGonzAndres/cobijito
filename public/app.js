@@ -5,7 +5,7 @@ import { appConfig } from './app-config.js';
 import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay, dayVsNight } from './stats.js';
 import { sleepLabels, windowNumber, morningWake } from './naps.js';
 import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
@@ -663,7 +663,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() : '') + insCard
+  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() + dayNightCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep.filter((_, i) => i !== 1 && i !== 2), series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + (cur.bottle.count || !(cur.nursing.count || cur.pump.count) ? card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '') : '')
     + (series && (cur.nursing.count || cur.bottle.count) ? `<section class="card"><h3>♡ ${t('feedsByDay')}</h3>${bars(series, 'feeds', (v) => (v ? num(v, 0) : ''))}</section>` : '')
@@ -678,6 +678,20 @@ function lastNapCard() {
   const rows = lastNapsByDay(events, Date.now(), nightOf(settings), period === 'month' ? 14 : 7);
   if (rows.length < 2) return '';
   return `<section class="card"><h3>😴 ${esc(t('lnTitle'))}</h3>${rows.map((r) => `<div class="stat"><span>${esc(new Date(r.day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }))}</span><b>${esc(t('lnRow', { a: clock(r.end), d: dur(r.ms) }))}</b><small>${esc(r.bed ? t('lnBed', { b: clock(r.bed) }) : t('lnNoBed'))}</small></div>`).join('')}<p class="muted small">${esc(t('lnNote'))}</p></section>`;
+}
+// "Day and night": naps of each day next to the night that followed. Her own numbers side by side, no cause is claimed.
+function dayNightCard() {
+  if (!events.some((e) => e.type === 'sleep')) return '';
+  const rows = dayVsNight(events, Date.now(), nightOf(settings), period === 'month' ? 14 : 7);
+  const head = `<h3>🌙 ${esc(t('dnTitle'))}</h3>`;
+  if (rows.length < 3) return `<section class="card">${head}<p class="muted">${esc(t('dnFew', { n: 3 - rows.length }))}</p></section>`;
+  const mn = Math.max(...rows.map((r) => r.napMs)), ml = Math.max(...rows.map((r) => r.longestMs));
+  const avg = (a, f) => a.reduce((x, r) => x + f(r), 0) / a.length;
+  const byNap = [...rows].sort((x, y) => x.napMs - y.napMs), k = Math.floor(rows.length / 2), less = byNap.slice(0, k), more = byNap.slice(-k); // lower and upper half by nap time
+  const grp = (label, g) => `<div class="dn-g"><span>${esc(label)}</span><b>${esc(t('dnGroup', { l: dur(avg(g, (r) => r.longestMs)), w: num(avg(g, (r) => r.wakeups)) }))}</b></div>`;
+  const summ = k >= 3 && avg(more, (r) => r.napMs) - avg(less, (r) => r.napMs) >= 20 * MIN ? `<div class="dn-sum">${grp(t('dnMore'), more)}${grp(t('dnLess'), less)}</div>` : '';
+  const line = (r) => `<div class="dn-row"><span>${esc(new Date(r.day).toLocaleDateString(getLang(), { weekday: 'short', day: 'numeric' }))}</span><b style="--p:${Math.round((r.napMs / mn) * 100)}%">${esc(dur(r.napMs))}</b><b style="--p:${Math.round((r.longestMs / ml) * 100)}%">${esc(dur(r.longestMs))}</b><b>${num(r.wakeups, 0)}</b></div>`;
+  return `<section class="card">${head}${summ}<div class="dn-row dn-head"><span></span><b>😴 ${esc(t('dnNaps'))}</b><b>🛌 ${esc(t('dnLongest'))}</b><b>⏰ ${esc(t('dnWakes'))}</b></div>${rows.map(line).join('')}<p class="muted small">${esc(t('dnNote'))}</p></section>`;
 }
 // Small "top trends" tiles: the baby's sleep numbers at a glance, with the change vs the previous week.
 function trendCards(c, p) {

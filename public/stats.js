@@ -146,3 +146,29 @@ export function lastNapsByDay(events, now, night = DEFAULT_NIGHT, days = 7) {
   }
   return out;
 }
+
+// Each past day: total nap time that day next to the night that followed (longest single stretch, wake-ups in between).
+// Only nights that are over and have sleep logged; days with no nap logged are skipped. Her own log, nothing is judged. Newest day first.
+export function dayVsNight(events, now, night = DEFAULT_NIGHT, days = 7) {
+  const sleeps = events.filter((e) => e.type === 'sleep' && e.end != null).sort((a, b) => a.start - b.start);
+  const isNap = (s) => nightOverlap(s.start, s.end, night) * 2 < s.end - s.start;
+  const len = ((night.to - night.from + 1440) % 1440 || 1440) * MIN;
+  const out = [];
+  for (let i = 1; i <= days; i++) {
+    const from = addDays(dayStart(now), -i), to = addDays(from, 1);
+    const naps = sleeps.filter((s) => s.start >= from && s.start < to && isNap(s));
+    if (!naps.length) continue;
+    const ns = night.from < night.to ? at(to, night.from) : at(from, night.from), ne = ns + len;
+    if (ne > now) continue; // night not over yet
+    const segs = [];
+    for (const s of sleeps) {
+      const a = Math.max(s.start, ns), b = Math.min(s.end, ne);
+      if (b <= a) continue;
+      const last = segs[segs.length - 1];
+      if (last && a - last[1] < 5 * MIN) last[1] = Math.max(last[1], b); else segs.push([a, b]); // a gap under 5 min is the same stretch
+    }
+    if (!segs.length) continue;
+    out.push({ day: from, napMs: sum(naps.map((s) => s.end - s.start)), napCount: naps.length, longestMs: Math.max(...segs.map(([a, b]) => b - a)), wakeups: segs.length - 1 });
+  }
+  return out;
+}
