@@ -87,5 +87,18 @@ await p.click('#period [data-p=week]'); await p.waitForTimeout(200);
   await q.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/settings-alerts.png' : '/tmp/settings-alerts.png', fullPage: true });
   ok('no page errors (alerts)', qerrs.length === 0); if (qerrs.length) console.log(qerrs);
 }
+{ // gradual bedtime plan
+  const r = await b.newPage({ viewport: { width: 390, height: 900 } }); const rerrs = []; r.on('pageerror', (e) => rerrs.push(e.message));
+  await r.goto(url); await r.waitForTimeout(600);
+  await r.click('nav [data-view=settings]'); await r.waitForTimeout(200);
+  ok('bedtime plan form shows with no plan', await r.isVisible('#bp-start-btn'));
+  await r.fill('#bp-start', '22:30'); await r.fill('#bp-target', '20:30'); await r.click('#bp-start-btn'); await r.waitForTimeout(400);
+  ok('plan starts at the first step (22:15) and shows the goal', /22:15|10:15/.test(await r.textContent('#bedplan')) && /20:30|8:30/.test(await r.textContent('#bedplan')));
+  await r.locator('#bedplan').scrollIntoViewIfNeeded();
+  await r.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/bedplan.png' : '/tmp/bedplan.png' });
+  await r.click('#bp-stop'); await r.waitForTimeout(300);
+  ok('stopping the plan brings the form back', await r.isVisible('#bp-start-btn'));
+  ok('no page errors (bed plan)', rerrs.length === 0); if (rerrs.length) console.log(rerrs);
+}
 ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);
 await b.close(); srv.close(); process.exit(fails ? 1 : 0);

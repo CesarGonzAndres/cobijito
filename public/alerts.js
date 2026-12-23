@@ -40,7 +40,7 @@ export function napTarget(c, ageDays, napMs) {
 
 // events: any order. Returns the alerts that apply right now: { key, due, at } with at = due - margin.
 // `due` is the moment the thing is suggested; `at` is when the phone should speak up.
-export function computeAlerts({ events, settings, now, ageDays, napMs, wakeMs, feedMs, bedMin, night, legacy = {} }) {
+export function computeAlerts({ events, settings, now, ageDays, napMs, wakeMs, feedMs, bedMin, bedPlanned = false, night, legacy = {} }) {
   const out = [];
   const byNew = [...events].sort((a, b) => b.start - a.start);
   const sleepRun = byNew.find((e) => e.type === 'sleep' && e.end == null);
@@ -48,7 +48,7 @@ export function computeAlerts({ events, settings, now, ageDays, napMs, wakeMs, f
   const add = (key, due, extra = {}) => {
     const c = cfg(settings, key, legacy);
     const chosen = settings?.alerts?.[key]?.on !== undefined || (key === 'sleepWindow' && legacy.sleepWindow); // the family decided
-    if (c.on && (chosen || key === 'nap' || extra.source === 'pattern' || extra.source === 'custom')) out.push({ key, due, at: due - c.margin * MIN, margin: c.margin, ...extra });
+    if (c.on && (chosen || key === 'nap' || extra.source === 'pattern' || extra.source === 'custom' || extra.source === 'plan')) out.push({ key, due, at: due - c.margin * MIN, margin: c.margin, ...extra });
   };
 
   if (sleepRun) {
@@ -73,7 +73,7 @@ export function computeAlerts({ events, settings, now, ageDays, napMs, wakeMs, f
     const d = new Date(now); d.setHours(0, 0, 0, 0);
     let bed = d.getTime() + bedMin * MIN;
     if (bed < now - 60 * MIN) bed += 24 * 60 * MIN;
-    add('bed', bed, { source: 'pattern' });
+    add('bed', bed, { source: bedPlanned ? 'plan' : 'pattern' });
   }
   return out;
 }
