@@ -781,19 +781,25 @@ $('#btn-share').onclick = async () => {
 };
 
 // ---------- sheet (bottom panel) ----------
+let pendingBack = 0; // history.back() calls from closeSheet whose popstate has not arrived yet (iOS delivers it late)
 function openSheet(html, bind) {
+  // a transform on <body> (pull-to-refresh) would turn the fixed sheet into a body-relative one and leave it stuck
+  document.body.style.transform = ''; document.body.classList.remove('pulling');
   $('#sheet').innerHTML = html;
   $('#sheet').classList.remove('hidden');
   $('#sheet-backdrop').classList.remove('hidden');
   bind?.($('#sheet'));
-  if (!history.state?.sheet) history.pushState({ sheet: true }, '');
+  if (!history.state?.sheet || pendingBack) history.pushState({ sheet: true }, '');
 }
 function closeSheet(fromBack) {
   if ($('#sheet').classList.contains('hidden')) return;
   $('#sheet').classList.add('hidden'); $('#sheet-backdrop').classList.add('hidden'); clearInterval(sheetTimer);
-  if (!fromBack && history.state?.sheet) history.back();
+  if (!fromBack && history.state?.sheet) { pendingBack++; history.back(); }
 }
-window.addEventListener('popstate', () => closeSheet(true));
+window.addEventListener('popstate', () => {
+  if (pendingBack) { pendingBack--; return; } // the late echo of our own history.back(): do not close a sheet opened since
+  closeSheet(true);
+});
 // iOS: keep the sheet above the on-screen keyboard and the focused field in view.
 if (window.visualViewport) {
   const vv = window.visualViewport, root = document.documentElement;
@@ -1659,9 +1665,10 @@ function pullToRefresh() {
   window.addEventListener('touchmove', (e) => {
     if (y0 == null) return;
     const d = e.touches[0].clientY - y0;
-    document.body.style.transform = d > 0 ? `translateY(${Math.min(d / 3, 60)}px)` : '';
+    document.body.style.transform = d > 12 ? `translateY(${Math.min(d / 3, 60)}px)` : '';
     document.body.classList.toggle('pulling', d > 150);
   }, { passive: true });
+  window.addEventListener('touchcancel', () => { document.body.style.transform = ''; document.body.classList.remove('pulling'); y0 = null; }, { passive: true });
   window.addEventListener('touchend', () => {
     const go = document.body.classList.contains('pulling');
     document.body.style.transform = ''; document.body.classList.remove('pulling'); y0 = null;
