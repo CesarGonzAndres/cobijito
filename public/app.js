@@ -63,9 +63,11 @@ function wakeWindows() {
   sleeps.forEach((s, i) => {
     if (s.end == null) return;
     const next = sleeps.slice(0, i).reverse().find((x) => x.start >= s.end); // the sleep right after this one
-    // Awake windows are a daytime idea: skip the ones that mostly fall in the night hours (night wakings).
-    const end = next ? next.start : Date.now();
-    if (end > s.end && nightOverlap(s.end, end, nightOf(settings)) * 2 >= end - s.end) return;
+    // Awake windows are a daytime idea: skip night wakings = a gap that mostly falls in the night hours AND follows a night sleep.
+    // A gap after a daytime nap stays (e.g. awake 19:30-22:30 before a late bedtime), so "estuvo despierta" is never lost.
+    const end = next ? next.start : Date.now(), night = nightOf(settings);
+    const afterNightSleep = nightOverlap(s.start, s.end, night) * 2 >= s.end - s.start;
+    if (afterNightSleep && end > s.end && nightOverlap(s.end, end, night) * 2 >= end - s.end) return;
     out.push({ id: 'wake-' + s.id, type: 'wake', start: s.end, end: next ? next.start : null });
   });
   return out;
