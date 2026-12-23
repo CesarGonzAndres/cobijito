@@ -129,12 +129,20 @@ service cloud.firestore {
         && (!('kind' in d) || d.kind in ['pee', 'poo', 'both'])
         && str(d, 'by', 60) && str(d, 'item', 60);
     }
+    // Gradual bedtime plan: start day, bedtime when it began and the goal (minutes since midnight), step and days between steps.
+    function validBedPlan(p) {
+      return p is map && p.keys().hasOnly(['from', 'start', 'target', 'step', 'every'])
+        && p.from is string && p.from.size() == 10
+        && p.start is int && p.start >= 0 && p.start < 1440 && p.target is int && p.target >= 0 && p.target < 1440
+        && p.step in [10, 15, 20, 30] && p.every in [2, 3, 4];
+    }
     function validSettings(d) {
-      return d.keys().hasOnly(['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex', 'alerts'])
+      return d.keys().hasOnly(['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex', 'alerts', 'bedPlan'])
         && str(d, 'babyName', 40) && str(d, 'birthDate', 10) && str(d, 'nightFrom', 5) && str(d, 'nightTo', 5)
         && (!('dimNight' in d) || d.dimNight is bool) && (!('screenTime' in d) || d.screenTime is bool)
         && (!('sex' in d) || d.sex in ['girl', 'boy'])
-        && (!('alerts' in d) || (d.alerts is map && d.alerts.keys().hasOnly(['nap', 'sleepWindow', 'feed'])))
+        && (!('alerts' in d) || (d.alerts is map && d.alerts.keys().hasOnly(['nap', 'sleepWindow', 'feed', 'bed'])))
+        && (!('bedPlan' in d) || d.bedPlan == null || validBedPlan(d.bedPlan))
         && (!('dailyItems' in d) || (d.dailyItems is list && d.dailyItems.size() <= 20));
     }
 
