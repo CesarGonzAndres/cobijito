@@ -11,6 +11,7 @@ import { pattern, HOWS } from './pattern.js';
 import { upcoming } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
 import { skySvg } from './dayclock.js';
+import { dayPlan } from './dayplan.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
@@ -102,7 +103,7 @@ function nextNap() {
 // so on the web alerts show while the app is open or in the background; the installed phone app uses local alarms.
 const legacyNotify = () => ({ sleepWindow: localStorage.getItem('notify') === '1' });
 // A running bedtime plan (settings.bedPlan, see bedplan.js) replaces her usual bedtime for the home sky and the bed alert.
-const withBedPlan = (pat, now) => { const bp = bedPlan(settings.bedPlan, now); return bp ? { ...pat, bedMin: bp.min, planned: true } : pat; };
+const withBedPlan = (pat, now) => { const bp = bedPlan(settings.bedPlan, now); return bp ? { ...pat, bedMin: bp.min, planned: true, planWakeMin: bp.wake ? bp.wake.min : null } : pat; };
 const alertConfig = (key) => alertCfg(settings, key, legacyNotify());
 function currentAlerts() {
   const now = Date.now(), night = nightOf(settings);
@@ -284,6 +285,7 @@ function renderHome() {
   renderAvatar($('#avatar'), events, t, undefined, settings.sex);
   renderNap();
   renderDayClock(now);
+  renderDayPlan(now);
   renderSleepToday();
   renderDaily();
   renderRecent();
@@ -293,11 +295,11 @@ function renderHome() {
 }
 
 // Home sky: sun or moon crossing the sky + rows with the next probable feed / nap / bedtime, from her own pattern.
-const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon' };
+const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay' };
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
   $('#dayclock-digital').textContent = clock(now);
-  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned].join('|');
+  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
   $('#dayclock-svg').innerHTML = sky.svg;
@@ -306,6 +308,20 @@ function renderDayClock(now) {
     : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
+// "Plan de hoy": wake-up, naps so far, naps and bedtime still to come. Moves by itself with the last wake-up.
+function renderDayPlan(now) {
+  const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now);
+  const plan = dayPlan({ events, now, night, pat, ageDays: ageDays() });
+  const box = $('#dayplan'); box.classList.toggle('hidden', !plan);
+  if (!plan) return;
+  const key = plan.rows.map((r) => r.kind + r.n + r.state + r.start + (r.end || '')).join();
+  if (box.dataset.k === key + getLang()) return; box.dataset.k = key + getLang();
+  const ic = { wake: 'sun', nap: 'moonDay', bed: 'moon' };
+  const name = (r) => (r.kind === 'wake' ? t('dpWoke') : r.kind === 'bed' ? t('dc_bed') : t('napN', { n: r.n }));
+  const when = (r) => (r.state === 'done' && r.end ? `${clock(r.start)}–${clock(r.end)}` : r.state === 'now' ? t('dpSince', { t: clock(r.start) }) : r.late ? t('dcNow') : clock(r.start));
+  $('#dayplan-list').innerHTML = plan.rows.map((r) => `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
+  $('#dayplan-foot').textContent = !plan.rows.some((r) => r.state === 'next') ? '' : t(plan.source === 'pattern' ? 'dpFootPattern' : 'dpFootAge');
+}
 // Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
 function renderSleepToday() {
   const s = sleepToday(events, Date.now(), nightOf(settings));
@@ -1187,6 +1203,7 @@ function renderBedPlan() {
     box.innerHTML = `<div class="bp-now"><small>${esc(t('bpToday'))}</small><b>${minClock(bp.min)}</b></div>
       <div class="bp-bar" role="img" aria-label="${bp.steps}/${bp.need}"><i style="width:${Math.round(100 * bp.steps / bp.need)}%"></i></div>
       <p class="muted small">${esc(t('bpGoal', { b: minClock(bp.target) }))}${next ? ' · ' + esc(next) : ''}</p>
+      ${bp.wake ? `<div class="bp-now"><small>${esc(t('bpWakeToday'))}</small><b>${minClock(bp.wake.min)}</b></div><p class="muted small">${esc(t('bpGoal', { b: minClock(bp.wake.target) }))}</p>` : ''}
       ${bp.done ? `<p class="small">${esc(t('bpDone'))}</p>` : ''}
       <button class="ghost wide" id="bp-stop">${esc(t(bp.done ? 'bpFinish' : 'bpStop'))}</button>`;
     return;
@@ -1196,15 +1213,20 @@ function renderBedPlan() {
   box.innerHTML = `<p class="muted small">${esc(t('bpHelp'))}</p>
     <div class="two-cols"><label class="field"><span>${esc(t('bpFrom'))}</span><input id="bp-start" type="time" value="${minToInput(pat.bedMin ?? 22 * 60)}"></label>
     <label class="field"><span>${esc(t('bpTo'))}</span><input id="bp-target" type="time" value="${minToInput(20 * 60 + 30)}"></label></div>
+    <label class="check"><input id="bp-wake-on" type="checkbox"> <span>${esc(t('bpWakeToo'))}</span></label>
+    <div id="bp-wake-box" class="two-cols hidden"><label class="field"><span>${esc(t('bpWakeFrom'))}</span><input id="bp-wstart" type="time" value="08:30"></label>
+    <label class="field"><span>${esc(t('bpWakeTo'))}</span><input id="bp-wtarget" type="time" value="07:00"></label></div>
     <div class="two-cols"><label class="field"><span>${esc(t('bpStep'))}</span>${sel('bp-step', STEPS, 15, (v) => t('bpMin', { n: v }))}</label>
     <label class="field"><span>${esc(t('bpEvery'))}</span>${sel('bp-every', EVERY, 3, (v) => t('bpDays', { n: v }))}</label></div>
     <button class="primary wide" id="bp-start-btn">${esc(t('bpStart'))}</button><p class="muted small" id="bp-err"></p>`;
 }
+$('#bedplan').addEventListener('change', (e) => { if (e.target.id === 'bp-wake-on') $('#bp-wake-box').classList.toggle('hidden', !e.target.checked); });
 $('#bedplan').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   let plan = null;
   if (b.id === 'bp-start-btn') {
-    plan = newPlan(inputToMin($('#bp-start').value), inputToMin($('#bp-target').value), Date.now(), { step: +$('#bp-step').value, every: +$('#bp-every').value });
+    const w = $('#bp-wake-on').checked ? { wStart: inputToMin($('#bp-wstart').value), wTarget: inputToMin($('#bp-wtarget').value) } : {};
+    plan = newPlan(inputToMin($('#bp-start').value), inputToMin($('#bp-target').value), Date.now(), { step: +$('#bp-step').value, every: +$('#bp-every').value, ...w });
     if (!bedPlan(plan, Date.now())) { $('#bp-err').textContent = t('bpBad'); return; }
   } else if (b.id !== 'bp-stop') return;
   await store.saveSettings({ bedPlan: plan });

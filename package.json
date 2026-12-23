@@ -8,7 +8,7 @@
     "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
     "android:release": "cap sync android && cd android && ./gradlew bundleRelease",
     "e2e": "node tests/e2e-local.mjs && node tests/e2e-babies.mjs && node tests/e2e-journeys.mjs && node tests/e2e-sleep.mjs && node tests/e2e-how.mjs && node tests/e2e-rewards.mjs",
-    "test": "node tests/locales.test.mjs && node tests/errors.test.mjs && node tests/invite-link.test.mjs && node tests/pattern.test.mjs && node tests/naps.test.mjs && node tests/alerts.test.mjs && node tests/rhythm.test.mjs && node tests/bedplan.test.mjs && node tests/rewards.test.mjs && (cd functions && node --test)",
+    "test": "node tests/locales.test.mjs && node tests/errors.test.mjs && node tests/invite-link.test.mjs && node tests/pattern.test.mjs && node tests/naps.test.mjs && node tests/dayplan.test.mjs && node tests/alerts.test.mjs && node tests/rhythm.test.mjs && node tests/bedplan.test.mjs && node tests/rewards.test.mjs && (cd functions && node --test)",
     "load": "firebase emulators:exec --only firestore --project demo-load \"node tests/load.mjs 300\""
   },
   "dependencies": {
