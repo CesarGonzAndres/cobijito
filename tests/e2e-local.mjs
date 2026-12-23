@@ -21,7 +21,7 @@ ok('screen-time tile off by default', await p.isHidden('#tile-screen'));
 await p.click('nav [data-view=settings]'); await p.check('#set-screen'); await p.click('nav [data-view=home]'); await p.waitForTimeout(300);
 await p.click('#tile-screen'); await p.click('[data-m="45"]'); await p.waitForTimeout(400);
 ok('screen time logged', (await p.textContent('#screen-sub')).includes('45'));
-await p.click('#btn-add-baby'); await p.fill('#nb-name', 'Mateo'); await p.selectOption('#nb-sex', 'boy'); await p.fill('#nb-birth', '2026-06-01'); await p.click('#nb-save'); await p.waitForTimeout(500);
+await p.click('nav [data-view=settings]'); await p.click('#btn-new-baby'); await p.fill('#nb-name', 'Mateo'); await p.selectOption('#nb-sex', 'boy'); await p.fill('#nb-birth', '2026-06-01'); await p.click('#nb-save'); await p.waitForTimeout(500);
 ok('switcher shows with two children', await p.isVisible('#baby-select'));
 ok('second child starts empty (screen setting is per child)', await p.isHidden('#tile-screen'));
 await p.click('nav [data-view=settings]'); await p.waitForTimeout(200);
