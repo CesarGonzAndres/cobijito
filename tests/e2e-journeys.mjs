@@ -99,9 +99,9 @@ await p.context().setOffline(false);
 {
   const { page: q, problems: pr } = await phone(b, { shots });
   await q.goto(srv.url);
-  await q.evaluate(() => { const H = 3600e3, n = Date.now(), ev = [
+  await q.evaluate(() => { const H = 3600e3, n = Date.now(), t0 = new Date().setHours(0, 0, 0, 0), ev = [
     { type: 'diaper', kind: 'poo', start: n - 6 * H, end: n - 6 * H }, { type: 'diaper', kind: 'pee', start: n - 1 * H, end: n - 1 * H },
-    { type: 'bottle', ml: 90, start: n - 0.5 * H, end: n - 0.5 * H }, { type: 'bottle', ml: 120, start: n - 0.2 * H, end: n - 0.2 * H }]
+    { type: 'bottle', ml: 90, start: Math.max(n - 0.5 * H, t0 + 1000), end: Math.max(n - 0.5 * H, t0 + 1000) }, { type: 'bottle', ml: 120, start: Math.max(n - 0.2 * H, t0 + 2000), end: Math.max(n - 0.2 * H, t0 + 2000) }]
     .sort((x, y) => y.start - x.start).map((e, i) => ({ id: 'e' + i, ...e }));
     localStorage.setItem('bt-events', JSON.stringify(ev)); });
   await q.reload(); await q.waitForTimeout(700);
