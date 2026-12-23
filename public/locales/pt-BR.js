@@ -65,6 +65,7 @@ export default {
     copied: 'Resumo copiado', shareFailed: 'Não foi possível compartilhar',
     tapToSleep: 'Toque quando adormecer', tapToWake: 'Toque quando acordar', slept: 'Dormiu', wasAwake: 'Esteve acordada',
     addName: '＋ Colocar nome do bebê',
+    napN: 'Soneca {n}', nightSleep: 'Noite', wakeN: 'Janela {n}', wokeAt: 'Acordou às {t}',
     wake: 'Acordada', lastWake: 'última vigília {d}', all: 'Tudo', undo: 'Desfazer', undone: 'Desfeito',
     now: 'Agora', minAgo: 'há {m} min', fellAsleepWhen: 'Quando adormeceu?', wokeUpWhen: 'Quando acordou?',
     cancelSleep: 'Errei, apagar este sono', cancelEntry: 'Errei, apagar',

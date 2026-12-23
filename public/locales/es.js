@@ -66,6 +66,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     copied: 'Resumen copiado', shareFailed: 'No se pudo compartir',
     tapToSleep: 'Toca cuando se duerma', tapToWake: 'Toca cuando despierte', slept: 'Durmió', wasAwake: 'Estuvo despierta',
     addName: '＋ Poner nombre del bebé',
+    napN: 'Siesta {n}', nightSleep: 'Noche', wakeN: 'Vigilia {n}', wokeAt: 'Despertó a las {t}',
     wake: 'Despierta', lastWake: 'última vigilia {d}', all: 'Todo', undo: 'Deshacer', undone: 'Deshecho',
     now: 'Ahora', minAgo: 'hace {m} min', fellAsleepWhen: '¿Cuándo se durmió?', wokeUpWhen: '¿Cuándo despertó?',
     cancelSleep: 'Me equivoqué, borrar este sueño', cancelEntry: 'Me equivoqué, borrar',

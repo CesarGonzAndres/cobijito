@@ -66,6 +66,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     copied: 'Summary copied', shareFailed: 'Could not share',
     tapToSleep: 'Tap when she falls asleep', tapToWake: 'Tap when she wakes up', slept: 'Slept', wasAwake: 'Was awake',
     addName: '＋ Add baby\'s name',
+    napN: 'Nap {n}', nightSleep: 'Night', wakeN: 'Awake window {n}', wokeAt: 'Woke up at {t}',
     wake: 'Awake', lastWake: 'last awake window {d}', all: 'All', undo: 'Undo', undone: 'Undone',
     now: 'Now', minAgo: '{m} min ago', fellAsleepWhen: 'When did she fall asleep?', wokeUpWhen: 'When did she wake up?',
     cancelSleep: 'My mistake, delete this sleep', cancelEntry: 'My mistake, delete',

@@ -6,6 +6,7 @@ import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats.js';
+import { sleepLabels, windowNumber, morningWake } from './naps.js';
 import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
@@ -230,6 +231,10 @@ function renderHome() {
     setStrip(null);
   }
 
+  const woke = morningWake(ofType('sleep'), nightOf(settings), now);
+  $('#woke-at').textContent = woke ? t('wokeAt', { t: clock(woke) }) : '';
+  $('#woke-at').classList.toggle('hidden', !woke);
+
   // sleep tile
   const sleepTile = document.querySelector('[data-type=sleep]');
   sleepTile.classList.toggle('active', !!sleepRun);
@@ -310,7 +315,8 @@ function renderRecent() {
   const t0 = startOfToday();
   const list = events.filter((e) => e.start >= t0 && e.type !== 'daily').slice(0, 5);
   $('#recent').classList.toggle('hidden', !list.length);
-  $('#recent-list').innerHTML = list.map((e) => `<div class="feed-row"><span class="feed-ic ${e.type}" title="${esc(t(e.type))}">${icon(e.type === 'sleep' ? (sleepIcon(e) === '🌙' ? 'moon' : 'moonDay') : e.type, 20)}</span><span class="feed-main"><b>${esc(t(e.type))}</b><small>${esc(detail(e))}</small></span><span class="feed-time">${clock(e.start)}</span></div>`).join('');
+  const nameOf = nameFn();
+  $('#recent-list').innerHTML = list.map((e) => `<div class="feed-row"><span class="feed-ic ${e.type}" title="${esc(t(e.type))}">${icon(e.type === 'sleep' ? (sleepIcon(e) === '🌙' ? 'moon' : 'moonDay') : e.type, 20)}</span><span class="feed-main"><b>${esc(nameOf(e))}</b><small>${esc(detail(e))}</small></span><span class="feed-time">${clock(e.start)}</span></div>`).join('');
 }
 
 // ---------- daily routine (shared checklist that resets every day) ----------
@@ -377,6 +383,16 @@ function dayLabel(ts) {
   if (ts >= t0 - DAY) return t('yesterday');
   return new Date(ts).toLocaleDateString(getLang(), { weekday: 'long', day: 'numeric', month: 'short' });
 }
+// "Siesta 2" / "Noche" for a sleep, "Vigilia 3" for an awake window; plain type name for everything else.
+function nameFn() {
+  const labels = sleepLabels(ofType('sleep'), nightOf(settings));
+  return (e) => {
+    if (e.type === 'daily') return e.item;
+    if (e.type === 'sleep') { const l = labels.get(e.id); return l ? (l.kind === 'night' ? t('nightSleep') : t('napN', { n: l.n })) : t('sleep'); }
+    if (e.type === 'wake') return t('wakeN', { n: windowNumber(labels.get(String(e.id).replace(/^wake-/, ''))) });
+    return t(e.type);
+  };
+}
 function renderHistory() {
   const list = $('#history-list');
   $('#filters').innerHTML = ['all', 'sleep', 'wake', 'food', 'diaper', ...(settings.screenTime ? ['screen'] : [])]
@@ -385,13 +401,14 @@ function renderHistory() {
   const shown = filter === 'all' ? all : all.filter((e) => (filter === 'food' ? FOOD.includes(e.type) : e.type === filter));
   if (!shown.length) { list.innerHTML = `<p class="muted">${t('empty')}</p>`; return; }
   let html = '', lastDay = '';
+  const nameOf = nameFn();
   for (const e of shown.slice(0, 300)) {
     const day = dayLabel(e.start);
     if (day !== lastDay) { html += `<h3>${esc(day)}</h3>`; lastDay = day; }
     const time = clock(e.start) + (e.end && e.type !== 'bottle' && e.type !== 'pump' && e.type !== 'diaper' && e.type !== 'screen' ? `–${clock(e.end)}` : '');
     html += `<button class="row ${e.type === 'wake' ? 'wake' : ''}" data-id="${esc(e.id)}">
       <span class="row-icon">${e.type === 'sleep' ? sleepIcon(e) : ICON[e.type]}</span>
-      <span class="row-main"><b>${esc(e.type === 'daily' ? e.item : t(e.type))}</b><small>${esc(detail(e))}${e.by ? ' · ' + esc(t('by', { n: e.by })) : ''}</small></span>
+      <span class="row-main"><b>${esc(nameOf(e))}</b><small>${esc(detail(e))}${e.by ? ' · ' + esc(t('by', { n: e.by })) : ''}</small></span>
       <span class="row-time">${esc(time)}</span></button>`;
   }
   list.innerHTML = html + `<button class="ghost btn-link" id="btn-more">${t(noMore ? 'noMore' : 'loadMore')}</button>`;
