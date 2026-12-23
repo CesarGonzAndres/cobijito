@@ -303,7 +303,7 @@ function renderDayClock(now) {
   const run = running('sleep'), last = lastDone('sleep');
   const state = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
   const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
-  const nxt = preds.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
+  const nxt = preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
   $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
   $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }

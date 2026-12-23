@@ -552,3 +552,13 @@ header { position: relative; }
 .sky-center { background: radial-gradient(ellipse closest-side at 50% 50%, #0e1013d9 0%, #0e1013b0 60%, #0e101300 100%); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; padding: 16px 14px; width: 80%; bottom: 14%; text-shadow: 0 1px 6px #000c; }
 .sc-state { font-size: 21px; }
 .sc-next { font-size: 14px; }
+
+/* Home, simple: the sky on top, the three buttons, and everything else folded into one "see the full day" section */
+.dayclock-card { padding-top: 10px; margin-bottom: 4px; }
+.more { background: var(--bg2); border-radius: 22px; padding: 4px 14px; margin-top: 14px; }
+.more > summary { list-style: none; cursor: pointer; padding: 14px 4px; font-weight: 650; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: '▾'; transition: transform .2s; } .more[open] > summary::after { transform: rotate(180deg); }
+.more .card { background: none; padding: 8px 0; box-shadow: none; } .more .dayplan { padding: 6px 0; }
+.more .sleep-stats { margin: 0 0 8px; }
+.dayclock-card { padding-bottom: 14px; } .sky-box { margin-bottom: -14px; } .dayclock-card .dc-next:empty { display: none; }
