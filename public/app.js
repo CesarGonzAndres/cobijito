@@ -1625,14 +1625,18 @@ async function fetchVersion() {
   try { return (await (await fetch('version.txt', { cache: 'no-store' })).text()).trim(); } catch { return null; }
 }
 async function watchForUpdates() {
-  const mine = await fetchVersion();
-  if (!mine) return;
+  const mine = appConfig.webVersion; // the version of the code that is actually running (not whatever version.txt says now)
+  if (!mine || mine === 'dev') return; // local runs and the store apps (their files are bundled, only a store release updates them)
   const check = async () => {
     const v = await fetchVersion();
-    if (v && v !== mine && $('#sheet').classList.contains('hidden')) location.reload();
+    if (!v || v === mine || !$('#sheet').classList.contains('hidden')) return;
+    if (sessionStorage.getItem('bt-reloaded') === v) return; // already tried for this version: never loop
+    sessionStorage.setItem('bt-reloaded', v);
+    location.reload();
   };
+  check(); // right away: the app may have been opened from an old copy
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-  setInterval(check, 5 * MIN);
+  setInterval(check, 2 * MIN);
 }
 
 // Installed apps on iPhone have no pull-to-refresh, so add a simple one.

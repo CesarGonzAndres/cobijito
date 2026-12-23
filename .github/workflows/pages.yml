@@ -18,7 +18,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: echo "$GITHUB_SHA" > public/version.txt
+      - run: |
+          echo "$GITHUB_SHA" > public/version.txt
+          sed -i "s/webVersion: 'dev'/webVersion: '$GITHUB_SHA'/" public/app-config.js
+          grep -q "webVersion: '$GITHUB_SHA'" public/app-config.js
       # Test copy of the app at /staging/ pointing to the separate test Firebase project. Only when the repo variable
       # FIREBASE_STAGING_CONFIG (the web config JSON of that project) exists; otherwise nothing changes. See docs/ambientes.md.
       - name: Staging copy
