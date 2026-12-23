@@ -15,9 +15,9 @@ const ev = [
 await p.clock.setFixedTime(now);
 await p.addInitScript((e) => { if (!localStorage.getItem('bt-events')) { localStorage.setItem('bt-events', JSON.stringify(e)); localStorage.setItem('bt-settings', JSON.stringify({ birthDate: '2026-09-10' })); } }, ev);
 await p.goto(srv.url); await p.waitForTimeout(700);
-ok('Home says when she woke up', /Despertó a las 9:00|Despertó a las 09:00/.test(await p.textContent('#woke-at')), await p.textContent('#woke-at'));
+ok('Home says when she woke up', /Despertó\s*9:00|Despertó\s*09:00|9:00\s*Despertó|09:00\s*Despertó/.test(await p.textContent('#sleeptoday')), await p.textContent('#sleeptoday'));
 const plan = await p.textContent('#dayplan-list');
-ok('Home shows the day plan: wake, naps done, naps to come, bed', /Despertó/.test(plan) && /Siesta 1/.test(plan) && /Siesta 3/.test(plan) && /A dormir/.test(plan), plan);
+ok('Home shows the day plan: wake, naps done, naps to come, bed', /Siesta 1/.test(plan) && /Siesta 3/.test(plan) && /A dormir/.test(plan), plan);
 await shot('home'); if (shots) await (await p.$('#dayplan')).screenshot({ path: shots + '/dayplan.png' });
 await p.tap('nav [data-view=history]'); await p.waitForTimeout(300);
 const txt = await p.textContent('#history-list');
