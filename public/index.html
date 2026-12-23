@@ -76,7 +76,7 @@
     <header>
       <div>
         <div class="brand" aria-label="Cobijito"><img src="icons/icon-192.png" alt="" width="16" height="16">Cobijito</div>
-        <div class="baby-row"><span class="baby" id="baby-name"></span><select id="baby-select" class="hidden"></select><button id="btn-add-baby" class="plus" aria-label="+">+</button></div>
+        <div class="baby-row"><span class="baby" id="baby-name"></span><select id="baby-select" class="hidden"></select></div>
         <div class="age" id="baby-age"></div></div>
       <div class="head-right"><div class="sync" id="sync" role="status"><i></i><span></span></div><div id="avatar" class="avatar" role="img"></div></div>
     </header>
@@ -86,19 +86,6 @@
         <h3>🔒 <span data-i18n="lockTitle"></span></h3>
         <p id="lock-text" class="muted small"></p>
         <button id="btn-plans" class="primary" data-i18n="lockBtn"></button>
-      </section>
-      <section id="dayclock" class="card dayclock-card">
-        <div class="dayclock-title"><b data-i18n="dcTitle"></b></div>
-        <div id="dayclock-digital" class="dc-digital"></div>
-        <div class="sleep-stats hidden" id="sleeptoday"></div>
-        <div class="woke-at hidden" id="woke-at"></div>
-        <div id="dayclock-svg" class="dayclock-wrap"></div>
-        <div id="dayclock-next" class="dc-next"></div>
-      </section>
-      <section id="dayplan" class="card dayplan hidden">
-        <div class="dp-head"><b data-i18n="dpTitle"></b></div>
-        <div id="dayplan-list" class="dp-list"></div>
-        <small id="dayplan-foot" class="muted dp-foot"></small>
       </section>
       <section class="hero">
         <div class="hero-label" id="hero-label"></div>
@@ -147,6 +134,18 @@
           <span class="count" id="screen-count"></span>
         </button>
       </div>
+      <section id="dayclock" class="card dayclock-card">
+        <div class="dayclock-title"><b data-i18n="dcTitle"></b></div>
+        <div id="dayclock-digital" class="dc-digital"></div>
+        <div class="sleep-stats hidden" id="sleeptoday"></div>
+        <div id="dayclock-svg" class="dayclock-wrap"></div>
+        <div id="dayclock-next" class="dc-next"></div>
+      </section>
+      <section id="dayplan" class="card dayplan hidden">
+        <div class="dp-head"><b data-i18n="dpTitle"></b></div>
+        <div id="dayplan-list" class="dp-list"></div>
+        <small id="dayplan-foot" class="muted dp-foot"></small>
+      </section>
       <section id="recent" class="card hidden">
         <h3><span data-i18n="recentTitle"></span></h3>
         <div id="recent-list"></div>

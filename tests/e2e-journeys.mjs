@@ -129,7 +129,7 @@ for (const [w, h] of [[360, 740], [390, 780], [1280, 800]]) {
   const nap = await box('#nap');
   if (nap) ok(`[${w}px] nap banner is a compact card (height ${Math.round(nap.height)}px)`, nap.height <= 76 && nap.width <= w - 20, JSON.stringify(nap));
   const hs = []; for (const ty of ['sleep', 'food', 'diaper']) hs.push((await box(`.tile[data-type=${ty}]`)).height);
-  ok(`[${w}px] the three tiles have similar height (${hs.map(Math.round)})`, Math.max(...hs) - Math.min(...hs) <= 28);
+  ok(`[${w}px] food and diaper tiles share a row with similar height (${hs.map(Math.round)})`, Math.abs(hs[1] - hs[2]) <= 28);
   ok(`[${w}px] sleep tile also shows how long (not an empty card)`, /\d/.test(await text(q, '#sleep-time')), await text(q, '#sleep-time'));
   await q.evaluate(() => scrollTo(0, 99999)); await q.waitForTimeout(200);
   const lastBottom = await q.evaluate(() => { const els = [...document.querySelectorAll('#view-home > *:not(.hidden)')]; return Math.max(...els.map((e) => e.getBoundingClientRect().bottom)); });

@@ -5,7 +5,7 @@ import { appConfig } from './app-config.js';
 import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay, dayVsNight } from './stats.js';
 import { sleepLabels, windowNumber, morningWake } from './naps.js';
 import { pattern, HOWS } from './pattern.js';
 import { upcoming } from './rhythm.js';
@@ -235,10 +235,6 @@ function renderHome() {
     setStrip(null);
   }
 
-  const woke = morningWake(ofType('sleep'), nightOf(settings), now);
-  $('#woke-at').textContent = woke ? t('wokeAt', { t: clock(woke) }) : '';
-  $('#woke-at').classList.toggle('hidden', !woke);
-
   // sleep tile
   const sleepTile = document.querySelector('[data-type=sleep]');
   sleepTile.classList.toggle('active', !!sleepRun);
@@ -250,7 +246,7 @@ function renderHome() {
   $('#sleep-title').textContent = t('sleep');
   // same shape as the other tiles: big "how long", then what a tap does
   $('#sleep-time').textContent = sleepRun ? dur(now - sleepRun.start) : sleepLast ? ago(sleepLast.end) : '';
-  setSub('#sleep-sub', sleepRun ? t('tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : '');
+  setSub('#sleep-sub', sleepRun ? t('tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : sleepLast ? `${t('slept')} ${dur(sleepLast.end - sleepLast.start)}` : '');
 
   // food tile: latest of breast / formula / pumping
   const nRun = running('nursing');
@@ -299,21 +295,26 @@ const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
   $('#dayclock-digital').textContent = clock(now);
-  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
+  const hasPlan = !!dayPlan({ events, now, night, pat, ageDays: ageDays() });
+  const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
   $('#dayclock-svg').innerHTML = sky.svg;
-  $('#dayclock-next').innerHTML = preds.length
-    ? preds.map((p) => `<div class="dc-row k-${p.kind}${p.late ? ' late' : ''}"><span class="dc-ic">${icon(CLOCK_ICON[p.kind], 22)}</span><span class="dc-txt"><b>${esc(t('dc_' + p.kind))}</b></span><span class="dc-when"><b>${p.late ? esc(t('dcNow')) : clock(p.at)}</b>${p.late ? '' : `<small>${esc(t('dcIn', { d: dur(p.at - now) }))}</small>`}</span></div>`).join('')
-    : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
+  // the plan card below already lists naps and bedtime: here only feeds, so no time is shown twice
+  const rows = hasPlan ? preds.filter((p) => p.kind === 'feed') : preds;
+  $('#dayclock-next').innerHTML = rows.length
+    ? rows.map((p) => `<div class="dc-row k-${p.kind}${p.late ? ' late' : ''}"><span class="dc-ic">${icon(CLOCK_ICON[p.kind], 22)}</span><span class="dc-txt"><b>${esc(t('dc_' + p.kind))}</b></span><span class="dc-when"><b>${p.late ? esc(t('dcNow')) : clock(p.at)}</b>${p.late ? '' : `<small>${esc(t('dcIn', { d: dur(p.at - now) }))}</small>`}</span></div>`).join('')
+    : hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
 // "Plan de hoy": wake-up, naps so far, naps and bedtime still to come. Moves by itself with the last wake-up.
 function renderDayPlan(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now);
   const plan = dayPlan({ events, now, night, pat, ageDays: ageDays() });
-  const box = $('#dayplan'); box.classList.toggle('hidden', !plan);
-  if (!plan) return;
+  if (plan) plan.rows = plan.rows.filter((r) => r.kind !== 'wake'); // wake-up time is the first number of the day card
+  const box = $('#dayplan'); box.classList.toggle('hidden', !plan || !plan.rows.length);
+  if (plan) $('#nap').classList.add('hidden'); // same "next nap" is a row below
+  if (!plan || !plan.rows.length) return;
   const key = plan.rows.map((r) => r.kind + r.n + r.state + r.start + (r.end || '')).join();
   if (box.dataset.k === key + getLang()) return; box.dataset.k = key + getLang();
   const ic = { wake: 'sun', nap: 'moonDay', bed: 'moon' };
@@ -325,9 +326,10 @@ function renderDayPlan(now) {
 // Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
 function renderSleepToday() {
   const s = sleepToday(events, Date.now(), nightOf(settings));
-  const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs);
+  const woke = morningWake(ofType('sleep'), nightOf(settings), Date.now());
+  const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs && !woke);
   const chip = (cls, v, l) => `<span class="ss ${cls}"><b>${esc(v)}</b><small>${esc(l)}</small></span>`;
-  el.innerHTML = chip('ss-total', dur(s.totalMs), t('stTotal')) + chip('ss-naps', dur(s.napMs), t('stNaps') + (s.napCount ? ` (${s.napCount})` : ''));
+  el.innerHTML = (woke ? chip('ss-woke', clock(woke), t('dpWoke')) : '') + (s.totalMs ? chip('ss-total', dur(s.totalMs), t('stTotal')) + chip('ss-naps', dur(s.napMs), t('stNaps') + (s.napCount ? ` (${s.napCount})` : '')) : '');
 }
 // Last few entries of today on Home, so the day reads as a short feed.
 function renderRecent() {
@@ -680,7 +682,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar')}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() : '') + insCard
+  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() + dayNightCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep.filter((_, i) => i !== 1 && i !== 2), series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + (cur.bottle.count || !(cur.nursing.count || cur.pump.count) ? card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '') : '')
     + (series && (cur.nursing.count || cur.bottle.count) ? `<section class="card"><h3>♡ ${t('feedsByDay')}</h3>${bars(series, 'feeds', (v) => (v ? num(v, 0) : ''))}</section>` : '')
@@ -695,6 +697,20 @@ function lastNapCard() {
   const rows = lastNapsByDay(events, Date.now(), nightOf(settings), period === 'month' ? 14 : 7);
   if (rows.length < 2) return '';
   return `<section class="card"><h3>😴 ${esc(t('lnTitle'))}</h3>${rows.map((r) => `<div class="stat"><span>${esc(new Date(r.day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }))}</span><b>${esc(t('lnRow', { a: clock(r.end), d: dur(r.ms) }))}</b><small>${esc(r.bed ? t('lnBed', { b: clock(r.bed) }) : t('lnNoBed'))}</small></div>`).join('')}<p class="muted small">${esc(t('lnNote'))}</p></section>`;
+}
+// "Day and night": naps of each day next to the night that followed. Her own numbers side by side, no cause is claimed.
+function dayNightCard() {
+  if (!events.some((e) => e.type === 'sleep')) return '';
+  const rows = dayVsNight(events, Date.now(), nightOf(settings), period === 'month' ? 14 : 7);
+  const head = `<h3>🌙 ${esc(t('dnTitle'))}</h3>`;
+  if (rows.length < 3) return `<section class="card">${head}<p class="muted">${esc(t('dnFew', { n: 3 - rows.length }))}</p></section>`;
+  const mn = Math.max(...rows.map((r) => r.napMs)), ml = Math.max(...rows.map((r) => r.longestMs));
+  const avg = (a, f) => a.reduce((x, r) => x + f(r), 0) / a.length;
+  const byNap = [...rows].sort((x, y) => x.napMs - y.napMs), k = Math.floor(rows.length / 2), less = byNap.slice(0, k), more = byNap.slice(-k); // lower and upper half by nap time
+  const grp = (label, g) => `<div class="dn-g"><span>${esc(label)}</span><b>${esc(t('dnGroup', { l: dur(avg(g, (r) => r.longestMs)), w: num(avg(g, (r) => r.wakeups)) }))}</b></div>`;
+  const summ = k >= 3 && avg(more, (r) => r.napMs) - avg(less, (r) => r.napMs) >= 20 * MIN ? `<div class="dn-sum">${grp(t('dnMore'), more)}${grp(t('dnLess'), less)}</div>` : '';
+  const line = (r) => `<div class="dn-row"><span>${esc(new Date(r.day).toLocaleDateString(getLang(), { weekday: 'short', day: 'numeric' }))}</span><b style="--p:${Math.round((r.napMs / mn) * 100)}%">${esc(dur(r.napMs))}</b><b style="--p:${Math.round((r.longestMs / ml) * 100)}%">${esc(dur(r.longestMs))}</b><b>${num(r.wakeups, 0)}</b></div>`;
+  return `<section class="card">${head}${summ}<div class="dn-row dn-head"><span></span><b>😴 ${esc(t('dnNaps'))}</b><b>🛌 ${esc(t('dnLongest'))}</b><b>⏰ ${esc(t('dnWakes'))}</b></div>${rows.map(line).join('')}<p class="muted small">${esc(t('dnNote'))}</p></section>`;
 }
 // Small "top trends" tiles: the baby's sleep numbers at a glance, with the change vs the previous week.
 function trendCards(c, p) {
@@ -1488,7 +1504,6 @@ function renderBabySwitch() {
   $('#baby-name').classList.toggle('hidden', babies.length > 1);
 }
 $('#baby-select').onchange = (e) => { store.setBaby(e.target.value); openBaby(); };
-$('#btn-add-baby').onclick = () => openAddBaby();
 $('#btn-new-baby').onclick = () => openAddBaby();
 $('#btn-delete-baby').onclick = () => openDeleteBaby();
 
