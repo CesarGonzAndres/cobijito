@@ -9,6 +9,7 @@ import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats
 import { sleepLabels, windowNumber, morningWake } from './naps.js';
 import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
+import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
 import { skySvg } from './dayclock.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
@@ -99,11 +100,13 @@ function nextNap() {
 // notifications is a per-device switch ('notify'). A fully closed web app can't be woken without a push server,
 // so on the web alerts show while the app is open or in the background; the installed phone app uses local alarms.
 const legacyNotify = () => ({ sleepWindow: localStorage.getItem('notify') === '1' });
+// A running bedtime plan (settings.bedPlan, see bedplan.js) replaces her usual bedtime for the home sky and the bed alert.
+const withBedPlan = (pat, now) => { const bp = bedPlan(settings.bedPlan, now); return bp ? { ...pat, bedMin: bp.min, planned: true } : pat; };
 const alertConfig = (key) => alertCfg(settings, key, legacyNotify());
 function currentAlerts() {
   const now = Date.now(), night = nightOf(settings);
-  const { napMs, wakeMs, feedMs, bedMin } = pattern(events, now, night);
-  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, wakeMs, feedMs, bedMin, night, legacy: legacyNotify() });
+  const pat = withBedPlan(pattern(events, now, night), now), { napMs, wakeMs, feedMs, bedMin } = pat;
+  return computeAlerts({ events, settings, now, ageDays: ageDays(), napMs, wakeMs, feedMs, bedMin, bedPlanned: !!pat.planned, night, legacy: legacyNotify() });
 }
 // The running nap's timer, or null when it is a night sleep or the nap alert is off.
 function napTimer() {
@@ -153,7 +156,7 @@ const ALERT_ID = { sleepWindow: 7001, nap: 7002, feed: 7003, bed: 7004 }; // 700
 function alertText(a) {
   const n = settings.babyName || t('appName');
   if (a.key === 'nap') return [t('alertNapTitle', { n }), t('alertNapBody', { d: dur(a.at - (a.due - a.ms)) })];
-  if (a.key === 'bed') return [t('alertBedTitle', { n }), t('alertBedBody', { b: clock(a.due) })];
+  if (a.key === 'bed') return [t('alertBedTitle', { n }), t(a.source === 'plan' ? 'alertBedPlanBody' : 'alertBedBody', { b: clock(a.due) })];
   if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.due - a.since) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
   return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
 }
@@ -289,9 +292,9 @@ function renderHome() {
 // Home sky: sun or moon crossing the sky + rows with the next probable feed / nap / bedtime, from her own pattern.
 const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon' };
 function renderDayClock(now) {
-  const night = nightOf(settings), pat = pattern(events, now, night), preds = upcoming(events, now, night, pat);
+  const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
   $('#dayclock-digital').textContent = clock(now);
-  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to].join('|');
+  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
   $('#dayclock-svg').innerHTML = sky.svg;
@@ -1146,11 +1149,49 @@ function renderSettings() {
   $('#set-nto').value = settings.nightTo || '07:00';
   $('#set-notify').checked = localStorage.getItem('notify') === '1';
   $('#notify-note').textContent = native.isNative() ? t('notifyNoteApp') : t('notifyNote');
-  renderAlertSettings(); renderRefs();
+  renderAlertSettings(); renderBedPlan(); renderRefs();
   $('#who').textContent = store?.user && !isLocal ? t('signedInAs', { e: store.user.email }) : '';
   $('#mode-note').textContent = isLocal ? t('localMode') : '';
   $('#btn-logout').classList.toggle('hidden', isLocal);
 }
+
+// ---------- gradual bedtime plan ----------
+const minToInput = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const inputToMin = (v) => { const [h, m] = (v || '').split(':').map(Number); return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null; };
+const minClock = (m) => clock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime());
+function renderBedPlan() {
+  const box = $('#bedplan'); if (!box) return;
+  if (box.contains(document.activeElement) && document.activeElement.matches('input,select')) return; // don't rebuild while someone is choosing a time
+  const bp = bedPlan(settings.bedPlan, Date.now());
+  if (bp) {
+    const next = bp.done ? '' : t('bpNext', { d: bp.daysLeft, b: minClock(((bp.min + bp.dir * settings.bedPlan.step) % 1440 + 1440) % 1440) });
+    box.innerHTML = `<div class="bp-now"><small>${esc(t('bpToday'))}</small><b>${minClock(bp.min)}</b></div>
+      <div class="bp-bar" role="img" aria-label="${bp.steps}/${bp.need}"><i style="width:${Math.round(100 * bp.steps / bp.need)}%"></i></div>
+      <p class="muted small">${esc(t('bpGoal', { b: minClock(bp.target) }))}${next ? ' · ' + esc(next) : ''}</p>
+      ${bp.done ? `<p class="small">${esc(t('bpDone'))}</p>` : ''}
+      <button class="ghost wide" id="bp-stop">${esc(t(bp.done ? 'bpFinish' : 'bpStop'))}</button>`;
+    return;
+  }
+  const pat = pattern(events, Date.now(), nightOf(settings));
+  const sel = (id, list, cur, lab) => `<select id="${id}">${list.map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(lab(v))}</option>`).join('')}</select>`;
+  box.innerHTML = `<p class="muted small">${esc(t('bpHelp'))}</p>
+    <div class="two-cols"><label class="field"><span>${esc(t('bpFrom'))}</span><input id="bp-start" type="time" value="${minToInput(pat.bedMin ?? 22 * 60)}"></label>
+    <label class="field"><span>${esc(t('bpTo'))}</span><input id="bp-target" type="time" value="${minToInput(20 * 60 + 30)}"></label></div>
+    <div class="two-cols"><label class="field"><span>${esc(t('bpStep'))}</span>${sel('bp-step', STEPS, 15, (v) => t('bpMin', { n: v }))}</label>
+    <label class="field"><span>${esc(t('bpEvery'))}</span>${sel('bp-every', EVERY, 3, (v) => t('bpDays', { n: v }))}</label></div>
+    <button class="primary wide" id="bp-start-btn">${esc(t('bpStart'))}</button><p class="muted small" id="bp-err"></p>`;
+}
+$('#bedplan').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  let plan = null;
+  if (b.id === 'bp-start-btn') {
+    plan = newPlan(inputToMin($('#bp-start').value), inputToMin($('#bp-target').value), Date.now(), { step: +$('#bp-step').value, every: +$('#bp-every').value });
+    if (!bedPlan(plan, Date.now())) { $('#bp-err').textContent = t('bpBad'); return; }
+  } else if (b.id !== 'bp-stop') return;
+  await store.saveSettings({ bedPlan: plan });
+  settings = { ...settings, bedPlan: plan };
+  scheduleAlerts(); renderSettings(); renderHome();
+});
 
 // ---------- alert settings + reference table ----------
 const SRC_KEY = { pattern: 'napBy_pattern', age: 'napBy_age', custom: 'napBy_custom', default: 'napBy_default' };
@@ -1160,6 +1201,7 @@ function alertCurrentValue(key) {
   if (key === 'nap') { const tg = napTarget(c, d, pattern(events, Date.now(), nightOf(settings)).napMs); return dur(tg.ms) + t(SRC_KEY[tg.source]); }
   const pt = pattern(events, Date.now(), nightOf(settings));
   if (key === 'sleepWindow' && pt.wakeMs) return dur(pt.wakeMs) + t('napBy_pattern');
+  if (key === 'bed') { const bp = bedPlan(settings.bedPlan, Date.now()); if (bp) return clock(new Date().setHours(0, bp.min, 0, 0)) + t('napBy_plan'); }
   if (key === 'bed') return pt.bedMin != null ? clock(new Date().setHours(0, pt.bedMin, 0, 0)) + t('napBy_pattern') : t('alertBedLearning');
   if (key === 'feed' && pt.feedMs) return dur(pt.feedMs) + t('napBy_pattern');
   if (key === 'sleepWindow') { const r = refWake(d); return r ? `${dur(r.min)}–${dur(r.max)}${t('napBy_age')}` : t('needBirth'); }
