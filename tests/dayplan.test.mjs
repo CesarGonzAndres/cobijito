@@ -30,4 +30,13 @@ r = plan(base, at(8), { ready: false, bedMin: null });
 assert.equal(r.source, 'age'); assert.ok(r.rows.some((x) => x.kind === 'nap' && x.state === 'next'));
 // nothing logged at all -> nothing
 assert.equal(dayPlan({ events: [], now: at(10), night, pat: { ready: false }, ageDays: null }), null);
+// own numbers per nap: 1st nap after 2 h awake (40 min), 2nd after 3 h (2 h); spread shows as a range on the first upcoming nap
+const slot = (w, lo, hi, nap) => ({ wakeMs: w * M, wakeLo: lo * M, wakeHi: hi * M, napMs: nap * M, napLo: nap * M, napHi: nap * M });
+r = plan(base, at(7, 30), { ...pat, byNap: [slot(120, 105, 135, 40), slot(180, 180, 180, 120), null, null, null] });
+assert.equal(sum(r).startsWith('wake:done:7:00 nap1:next:9:00 nap2:next:12:40 '), true);
+assert.equal(r.rows.find((x) => x.n === 1).lo, at(8, 45)); assert.equal(r.rows.find((x) => x.n === 1).hi, at(9, 15));
+assert.equal(r.rows.find((x) => x.n === 2).lo != null, true); // spread carries on
+// narrow spread (< 20 min) shows a single time
+r = plan(base, at(7, 30), { ...pat, byNap: [slot(120, 115, 125, 40), null, null, null, null] });
+assert.equal(r.rows.find((x) => x.n === 1).lo, undefined);
 console.log('dayplan ok');

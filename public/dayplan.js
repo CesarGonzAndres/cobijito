@@ -35,20 +35,30 @@ export function dayPlan({ events, now, night, pat, ageDays }) {
   const bedMin = pat?.bedMin != null ? pat.bedMin : night.from;
   let bed = dayStart(now) + bedMin * MIN;
   if (bed < now - HOUR && !(awakeFrom != null && bed < awakeFrom)) bed += 24 * HOUR; // today's bedtime long gone: aim at the next one
-  const source = ownWake ? 'pattern' : 'age';
-  if (!wake) return rows.length ? finish(rows, source) : null;
+  const bn = pat?.byNap || [];
+  const source = ownWake || bn.some(Boolean) ? 'pattern' : 'age';
+  if (!wake && !bn[n]) return rows.length ? finish(rows, source) : null;
 
   // Where the next stretch of awake time ends: when the current nap is expected to end, or when she last woke.
   const run0 = rows.find((r) => r.state === 'now');
   if (run0) awakeFrom = run0.start + napLen;
   if (awakeFrom == null) return rows.length ? finish(rows, source) : null; // no wake-up known yet: nothing to count from
-  let first = true;
+  let first = true, loFrom = awakeFrom, hiFrom = awakeFrom;
   while (n < MAX_NAPS) {
-    const at = awakeFrom + wake;
-    if (at + napLen + wake > bed) break; // another nap would leave too little awake time before bedtime
+    const b = bn[n] || null; // her own numbers for this nap of the day, when she has enough of them
+    const wk = b ? b.wakeMs : wake, nl = b ? b.napMs : napLen;
+    if (!wk) break;
+    const at = awakeFrom + wk;
+    if (at + nl + (bn[n + 1]?.wakeMs || wk) > bed) break; // another nap would leave too little awake time before bedtime
     n++;
-    rows.push({ kind: 'nap', state: 'next', start: Math.max(at, now), end: Math.max(at, now) + napLen, n, late: first && at < now - 5 * MIN });
-    awakeFrom = Math.max(at, now) + napLen; first = false;
+    const start = Math.max(at, now);
+    const row = { kind: 'nap', state: 'next', start, end: start + nl, n, late: first && at < now - 5 * MIN };
+    // Not sure when: show the usual spread (middle half of her days), rounded outward to 5 min. Spread builds up nap after nap.
+    const lo = Math.max(loFrom + (b ? b.wakeLo : wk), now), hi = Math.max(hiFrom + (b ? b.wakeHi : wk), now);
+    const rlo = Math.floor(lo / (5 * MIN)) * 5 * MIN, rhi = Math.ceil(hi / (5 * MIN)) * 5 * MIN;
+    if (b && !row.late && rhi - rlo >= 20 * MIN && rhi - rlo <= 2 * HOUR) { row.lo = rlo; row.hi = rhi; }
+    rows.push(row);
+    awakeFrom = start + nl; loFrom = lo + nl; hiFrom = hi + nl; first = false;
   }
   rows.push({ kind: 'bed', state: 'next', start: Math.max(bed, now), late: bed < now - 5 * MIN });
   return finish(rows, source);

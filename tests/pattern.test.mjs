@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { pattern, median } from '../public/pattern.js';
+import { pattern, median, wQuantile } from '../public/pattern.js';
 const H = 3600000, M = 60000;
 const day0 = new Date(2026, 11, 20, 0, 0, 0, 0).getTime(); // "today"
 const now = day0 + 12 * H;
@@ -60,3 +60,20 @@ for (let d = -12; d < 0; d++) mid.push({ type: 'sleep', start: at(d, 10), end: a
 const mb = pattern(mid, now, { from: 19 * 60, to: 7 * 60 }).bedMin;
 assert.ok(mb >= 23 * 60 + 30 || mb <= 30, 'near midnight, got ' + mb);
 console.log('ok: pattern');
+
+// Per-nap numbers: 1st nap of the day is short after a short morning, 2nd is long. Recent days weigh more.
+assert.equal(wQuantile([], 0.5), null);
+assert.equal(wQuantile([{ v: 1, w: 1 }, { v: 9, w: 5 }], 0.5), 9);
+{
+  const e = []; let i = 0;
+  for (let d = -10; d < 0; d++) {
+    e.push({ id: ++i, type: 'sleep', start: at(d - 1, 19, 30), end: at(d, 7) });
+    e.push({ id: ++i, type: 'sleep', start: at(d, 9), end: at(d, 9, 40) }); // 40 min after 2 h awake
+    e.push({ id: ++i, type: 'sleep', start: at(d, 13), end: at(d, 15) }); // 2 h after 3h20 awake
+  }
+  const q = pattern(e, now);
+  assert.equal(q.byNap[0].napMs, 40 * M); assert.equal(q.byNap[0].wakeMs, 2 * H);
+  assert.equal(q.byNap[1].napMs, 2 * H); assert.equal(q.byNap[1].wakeMs, 3 * H + 20 * M);
+  assert.equal(q.byNap[2], null); // no 3rd nap ever logged
+  assert.equal(pattern(e.filter((x) => x.start >= at(-3, 0)), now).byNap[0], null); // too few samples
+}
