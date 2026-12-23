@@ -43,5 +43,11 @@ export function upcoming(events, now, night, pat) {
     if (bed < now - HOUR) bed += 24 * HOUR;
     put('bed', bed);
   }
+  // Morning wake-up from a running bedtime plan: only while she sleeps through the night.
+  if (pat.planWakeMin != null && sleepRun && isNight(sleepRun.start)) {
+    let w = dayStart(now) + pat.planWakeMin * MIN;
+    while (w <= sleepRun.start) w += 24 * HOUR;
+    put('wake', w);
+  }
   return out.sort((a, b) => a.at - b.at);
 }

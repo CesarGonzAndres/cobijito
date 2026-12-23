@@ -117,6 +117,7 @@ export default {
     bpFrom: 'Dorme hoje por volta das', bpTo: 'Meta', bpStep: 'Mudança a cada vez', bpEvery: 'A cada quantos dias',
     bpMin: '{n} min', bpDays: '{n} dias', bpStart: 'Começar plano', bpStop: 'Parar plano', bpFinish: 'Encerrar plano', bpBad: 'Confira os horários: a meta deve ser diferente.',
     bpToday: 'Hora de dormir de hoje', bpGoal: 'Meta {b}', bpNext: 'em {d} d passa para {b}', bpDone: 'Meta alcançada! Mantenham este horário.',
+    bpWakeToo: 'Adiantar também o despertar', bpWakeFrom: 'Acorda hoje por volta das', bpWakeTo: 'Meta de despertar', bpWakeToday: 'Despertar de hoje', dc_wake: 'Despertar',
     napBy_plan: ' · pelo plano', alertBedPlanBody: 'Hoje a hora de dormir é por volta das {b}, pelo plano.',
     napBy_pattern: ' · pelo padrão',
     napBy_age: ' · pela idade',

@@ -131,10 +131,11 @@ service cloud.firestore {
     }
     // Gradual bedtime plan: start day, bedtime when it began and the goal (minutes since midnight), step and days between steps.
     function validBedPlan(p) {
-      return p is map && p.keys().hasOnly(['from', 'start', 'target', 'step', 'every'])
+      return p is map && p.keys().hasOnly(['from', 'start', 'target', 'step', 'every', 'wStart', 'wTarget'])
         && p.from is string && p.from.size() == 10
         && p.start is int && p.start >= 0 && p.start < 1440 && p.target is int && p.target >= 0 && p.target < 1440
-        && p.step in [10, 15, 20, 30] && p.every in [2, 3, 4];
+        && p.step in [10, 15, 20, 30] && p.every in [2, 3, 4]
+        && (!('wStart' in p) || (p.wStart is int && p.wStart >= 0 && p.wStart < 1440 && p.wTarget is int && p.wTarget >= 0 && p.wTarget < 1440));
     }
     function validSettings(d) {
       return d.keys().hasOnly(['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex', 'alerts', 'bedPlan'])
