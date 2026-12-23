@@ -298,7 +298,7 @@ function renderSleepToday() {
   const s = sleepToday(events, Date.now(), nightOf(settings));
   const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs);
   const chip = (cls, v, l) => `<span class="ss ${cls}"><b>${esc(v)}</b><small>${esc(l)}</small></span>`;
-  el.innerHTML = chip('tot', dur(s.totalMs), t('stTotal')) + chip('nap', dur(s.napMs), t('stNaps') + (s.napCount ? ` (${s.napCount})` : ''));
+  el.innerHTML = chip('ss-total', dur(s.totalMs), t('stTotal')) + chip('ss-naps', dur(s.napMs), t('stNaps') + (s.napCount ? ` (${s.napCount})` : ''));
 }
 // Last few entries of today on Home, so the day reads as a short feed.
 function renderRecent() {

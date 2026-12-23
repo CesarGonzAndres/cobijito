@@ -480,11 +480,11 @@ header { position: relative; }
 .bars.long { gap: 2px; }
 .bars.long .bar small { font-size: 9px; white-space: nowrap; overflow: visible; }
 
-/* sleep today: two glanceable numbers inside the sleep tile */
-.sleep-stats { display: flex; align-items: stretch; align-self: stretch; gap: 8px; margin-top: 8px; }
-.sleep-stats .ss { flex: 1; }
+/* sleep today: two glanceable numbers right under the clock */
+.sleep-stats { display: flex; gap: 10px; justify-content: center; margin: 6px 0 4px; }
 .sleep-stats.hidden { display: none; }
-.sleep-stats .ss { display: flex; flex-direction: column; gap: 1px; padding: 6px 12px; border-radius: 14px; background: #00000033; min-width: 0; }
-.sleep-stats .ss b { font-size: 18px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
-.sleep-stats .ss small { font-size: 12px; opacity: .85; color: #fff; white-space: nowrap; }
-.sleep-stats .ss.tot { background: #ffffff2e; }
+.sleep-stats .ss { flex: 1; max-width: 170px; display: flex; flex-direction: column; align-items: center; padding: 8px 10px; border-radius: 16px; background: #ffffff10; }
+.sleep-stats .ss b { font-size: 22px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sleep-stats .ss small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.sleep-stats .ss.ss-total b { color: #b9a6ff; }
+.sleep-stats .ss.ss-naps b { color: #ffd98a; }
