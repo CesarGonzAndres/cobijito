@@ -552,19 +552,3 @@ header { position: relative; }
 .sky-center { background: radial-gradient(ellipse closest-side at 50% 50%, #0e1013d9 0%, #0e1013b0 60%, #0e101300 100%); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; padding: 16px 14px; width: 80%; bottom: 14%; text-shadow: 0 1px 6px #000c; }
 .sc-state { font-size: 21px; }
 .sc-next { font-size: 14px; }
-
-/* Su día, one card: state now (big), what comes next, progress to the nap window, stats, then the day list with an AHORA line */
-.dayclock-card { text-align: left; }
-.dc-state { font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; margin-top: 2px; }
-.dc-state:empty { display: none; }
-.dc-nextline { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; } .dc-nextline:empty { display: none; }
-.dc-nextline .sc-next { font-size: 16px; }
-.dc-bar { margin: 14px 0 4px; } .dc-bar.hidden { display: none; }
-.dcb-track { position: relative; height: 22px; border-radius: 12px; background: #ffffff14; overflow: hidden; }
-.dcb-track i { position: absolute; left: 0; top: 0; bottom: 0; background: #ffd35a; border-radius: 12px; }
-.dcb-track u { position: absolute; right: 0; top: 0; bottom: 0; width: 24%; border: 1.5px dashed #a78bfa; border-radius: 12px; background: repeating-linear-gradient(90deg, #a78bfa44 0 6px, #a78bfa1a 6px 12px); }
-.dcb-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 6px; }
-.dayclock-card .sleep-stats { margin: 12px 0 8px; }
-.dayclock-card .dayplan { padding: 0; margin-top: 6px; }
-.dp-nowline { display: flex; align-items: center; gap: 8px; color: #ffd35a; font-weight: 700; font-size: 12px; letter-spacing: .08em; margin: 4px 0; }
-.dp-nowline::before, .dp-nowline::after { content: ''; height: 2px; background: #ffd35a; border-radius: 2px; flex: 1; } .dp-nowline::before { flex: 0 0 10px; }
