@@ -43,7 +43,7 @@ export default {
     rhythmTitle: 'Seu dia num relance', rhythmWeek: 'A rotina da semana',
     byDayTitle: 'Dia a dia', byDayHint: 'Toque num dia para ver contra a média da semana; toque num segundo dia para compará-los.', weekAvgShort: 'Média sem.', feedsLabel: 'Mamadas', napCount: 'Sonecas', wetLabel: 'Molhadas', pooLabel: 'Cocô',
     recentTitle: 'Hoje',
-    stTotal: 'Sono total hoje', stNaps: 'Sonecas',
+    stTotal: 'dormiu hoje', stNaps: 'Sonecas',
     bothSides: 'Os dois', pumpHow: 'Extração · quanto?', pumpPerDay: 'Extração por dia · vezes', pumpMlPerDay: 'Leite extraído por dia', inPump: 'Foram extraídos cerca de {ml} por dia em {n} sessões (≈{avg} cada).',
     nursingPerDay: 'Peito por dia · duração', diapersPerDay: 'Fraldas por dia', peePerDay: 'Com xixi por dia', pooPerDay: 'Com cocô por dia',
     periodMonth: 'Últimos 30 dias', vsPrevMonth: 'As setas comparam com os 30 dias anteriores.', noPrevMonth: 'Com 2 meses de dados você verá a comparação.', feedsByDay: 'Mamadas por dia', diapersByDay: 'Fraldas por dia',
