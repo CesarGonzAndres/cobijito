@@ -8,7 +8,7 @@ import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap, sleepToday } from './stats.js';
 import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
-import { dayClockSvg } from './dayclock.js';
+import { skySvg } from './dayclock.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
@@ -279,18 +279,17 @@ function renderHome() {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dim ? '#090b14' : '#0e1013');
 }
 
-// Round day clock + chips with the next probable feed / nap / bedtime, all from her own pattern.
+// Home sky: sun or moon crossing the sky + rows with the next probable feed / nap / bedtime, from her own pattern.
 const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon' };
 function renderDayClock(now) {
   const night = nightOf(settings), pat = pattern(events, now, night), preds = upcoming(events, now, night, pat);
-  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, settings.sex].join('|');
   $('#dayclock-digital').textContent = clock(now);
+  const key = [Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
-  const label = (k) => t('dc_' + k);
-  $('#dayclock-svg').innerHTML = dayClockSvg({ events, now, night, preds, icon, label });
-  const tip = (k) => k === 'feed' ? t('dcTipFeed', { d: dur(pat.feedMs) }) : k === 'nap' ? t('dcTipNap', { d: dur(pat.wakeMs) }) : t('dcTipBed');
+  const sky = skySvg({ events, now, night, preds, icon });
+  $('#dayclock-svg').innerHTML = sky.svg;
   $('#dayclock-next').innerHTML = preds.length
-    ? preds.map((p) => `<span class="dc-chip k-${p.kind}${p.late ? ' late' : ''}" tabindex="0" title="${esc(tip(p.kind))}">${icon(CLOCK_ICON[p.kind], 16)}<b>${esc(label(p.kind))}</b><i>${p.late ? esc(t('dcNow')) : '~' + clock(p.at) + ' · ' + esc(t('dcIn', { d: dur(p.at - now) }))}</i></span>`).join('')
+    ? preds.map((p) => `<div class="dc-row k-${p.kind}${p.late ? ' late' : ''}"><span class="dc-ic">${icon(CLOCK_ICON[p.kind], 22)}</span><span class="dc-txt"><b>${esc(t('dc_' + p.kind))}</b></span><span class="dc-when"><b>${p.late ? esc(t('dcNow')) : clock(p.at)}</b>${p.late ? '' : `<small>${esc(t('dcIn', { d: dur(p.at - now) }))}</small>`}</span></div>`).join('')
     : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
@@ -300,8 +299,6 @@ function renderSleepToday() {
   const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs);
   el.innerHTML = `<div><small>${esc(t('stTotal'))}</small><b>${esc(dur(s.totalMs))}</b></div><div><small>${esc(t('stNaps'))}${s.napCount ? ` · ${s.napCount}` : ''}</small><b>${esc(dur(s.napMs))}</b></div>`;
 }
-$('#dayclock-next').addEventListener('click', (e) => { const c = e.target.closest('.dc-chip'); if (c?.title) toast(c.title, null, 6000); }); // phones have no hover: tap shows the tip
-
 // Last few entries of today on Home, so the day reads as a short feed.
 function renderRecent() {
   const t0 = startOfToday();
