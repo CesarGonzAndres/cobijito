@@ -294,7 +294,6 @@ function renderHome() {
 const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay' };
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
-  $('#dayclock-digital').textContent = clock(now);
   const hasPlan = !!dayPlan({ events, now, night, pat, ageDays: ageDays() });
   const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
@@ -303,7 +302,8 @@ function renderDayClock(now) {
   // centre of the sky: where we are now, and what probably comes next (the plan card below lists the rest of the day)
   const run = running('sleep'), last = lastDone('sleep');
   const state = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
-  const nxt = preds.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: dur(p.at - now) }))}${p.late ? '' : ` · ${clock(p.at)}`}</span>`).join('');
+  const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
+  const nxt = preds.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
   $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
   $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
