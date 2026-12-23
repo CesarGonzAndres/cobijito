@@ -11,6 +11,7 @@ import { pattern } from './pattern.js';
 import { upcoming } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
 import { skySvg } from './dayclock.js';
+import { dayPlan } from './dayplan.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
@@ -283,6 +284,7 @@ function renderHome() {
   renderAvatar($('#avatar'), events, t, undefined, settings.sex);
   renderNap();
   renderDayClock(now);
+  renderDayPlan(now);
   renderSleepToday();
   renderDaily();
   renderRecent();
@@ -305,6 +307,20 @@ function renderDayClock(now) {
     : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
+// "Plan de hoy": wake-up, naps so far, naps and bedtime still to come. Moves by itself with the last wake-up.
+function renderDayPlan(now) {
+  const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now);
+  const plan = dayPlan({ events, now, night, pat, ageDays: ageDays() });
+  const box = $('#dayplan'); box.classList.toggle('hidden', !plan);
+  if (!plan) return;
+  const key = plan.rows.map((r) => r.kind + r.n + r.state + r.start + (r.end || '')).join();
+  if (box.dataset.k === key + getLang()) return; box.dataset.k = key + getLang();
+  const ic = { wake: 'sun', nap: 'moonDay', bed: 'moon' };
+  const name = (r) => (r.kind === 'wake' ? t('dpWoke') : r.kind === 'bed' ? t('dc_bed') : t('napN', { n: r.n }));
+  const when = (r) => (r.state === 'done' && r.end ? `${clock(r.start)}–${clock(r.end)}` : r.state === 'now' ? t('dpSince', { t: clock(r.start) }) : r.late ? t('dcNow') : clock(r.start));
+  $('#dayplan-list').innerHTML = plan.rows.map((r) => `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
+  $('#dayplan-foot').textContent = !plan.rows.some((r) => r.state === 'next') ? '' : t(plan.source === 'pattern' ? 'dpFootPattern' : 'dpFootAge');
+}
 // Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
 function renderSleepToday() {
   const s = sleepToday(events, Date.now(), nightOf(settings));
