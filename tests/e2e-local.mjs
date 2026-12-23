@@ -63,7 +63,7 @@ await p.click('#period [data-p=week]'); await p.waitForTimeout(200);
   const hh = (d) => String(new Date(Date.now() + d * 3600000).getHours()).padStart(2, '0') + ':00';
   await q.fill('#set-nfrom', hh(6)); await q.dispatchEvent('#set-nfrom', 'change'); await q.fill('#set-nto', hh(8)); await q.dispatchEvent('#set-nto', 'change'); await q.waitForTimeout(300);
   const cards = await q.locator('#alerts-list .alert-card').count();
-  ok('four alert cards in Settings', cards === 4);
+  ok('five alert cards in Settings', cards === 5);
   ok('all four alerts are on by default (all but the nap timer wait for her own pattern)', (await q.locator('#alerts-list .alert-card input[data-f=on]:checked').count()) === 4);
   ok('reference table lists 7 age bands with sources', (await q.locator('#refs-body tbody tr').count()) === 7 && (await q.locator('#refs-body .src a').count()) >= 4);
   ok('her current age band is highlighted', (await q.locator('#refs-body tr.me').count()) === 1);

@@ -130,3 +130,19 @@ export function summary(events, period, now, night = DEFAULT_NIGHT) {
   const from = addDays(today, -(n - 1)), prevFrom = addDays(today, -(2 * n - 1));
   return { cur: periodStats(events, from, tomorrow, now, night), prev: periodStats(events, prevFrom, from, now, night), series: dailySeries(events, n, now, night) };
 }
+
+// The last daytime nap of each of the last `days` days (today included) and when she fell asleep for the night after it.
+// Only her own log: nothing is judged. Newest day first.
+export function lastNapsByDay(events, now, night = DEFAULT_NIGHT, days = 7) {
+  const sleeps = events.filter((e) => e.type === 'sleep' && e.end != null).sort((a, b) => a.start - b.start);
+  const isNap = (s) => nightOverlap(s.start, s.end, night) * 2 < s.end - s.start;
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const from = addDays(dayStart(now), -i), to = addDays(from, 1);
+    const naps = sleeps.filter((s) => s.start >= from && s.start < to && isNap(s));
+    const nap = naps[naps.length - 1]; if (!nap) continue;
+    const bed = sleeps.find((s) => s.start > nap.end && !isNap(s) && s.start < nap.end + 14 * HOUR);
+    out.push({ day: from, start: nap.start, end: nap.end, ms: nap.end - nap.start, bed: bed ? bed.start : null });
+  }
+  return out;
+}

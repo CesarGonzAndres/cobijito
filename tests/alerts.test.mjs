@@ -90,3 +90,34 @@ assert.equal(computeAlerts({ ...base, now: at(0, 22), events: [{ id: 1, type: 's
 assert.equal(computeAlerts({ ...base, events: [], settings: { alerts: { bed: { on: false } } }, bedMin: 1170 }).length, 0);
 assert.equal(cfg({ alerts: { bed: { mode: 'custom' } } }, 'bed').mode, 'auto');
 console.log('ok: alerts');
+
+// ---- Last nap of the day (opt-in): wake early enough to leave awake time before her usual bedtime ----
+{
+  const { lastNapsByDay } = await import('../public/stats.js');
+  const on = { alerts: { lastNap: { on: true } } };
+  const p = { now: at(0, 19, 30), ageDays: 100, napMs: 90 * M, wakeMs: 90 * M, bedMin: 22 * 60 + 30, night: { from: 23 * 60, to: 9 * 60 } };
+  const run = (h, m, settings) => computeAlerts({ ...p, events: [{ id: 1, type: 'sleep', start: at(0, h, m), end: null }], settings }).find((x) => x.key === 'lastNap');
+  // 19:00 nap, usual end 20:30, bed 22:30, awake 1h30: latest end 21:00 is later than 20:30 so nothing to suggest.
+  assert.equal(run(19, 0, on), undefined);
+  // 20:00 nap would end 21:30; latest end is 21:00 -> suggest 21:00.
+  const a = run(20, 0, on); assert.equal(a.due, at(0, 21, 0)); assert.equal(a.bed, at(0, 22, 30));
+  // Off by default and when the family says no.
+  assert.equal(run(20, 0, {}), undefined); assert.equal(run(20, 0, { alerts: { lastNap: { on: false } } }), undefined);
+  // An early-afternoon nap is not the last one (another nap fits before bed).
+  assert.equal(run(13, 0, on), undefined);
+  // Never sooner than 30 minutes after the nap started.
+  assert.equal(computeAlerts({ ...p, bedMin: 21 * 60, events: [{ id: 1, type: 'sleep', start: at(0, 20, 0), end: null }], settings: on }).find((x) => x.key === 'lastNap').due, at(0, 20, 30));
+  // Night sleep gets no last-nap alert.
+  assert.equal(computeAlerts({ ...p, now: at(0, 23), events: [{ id: 1, type: 'sleep', start: at(0, 23, 30), end: null }], settings: on }).some((x) => x.key === 'lastNap'), false);
+  // lastNap never has a custom mode.
+  assert.equal(cfg({ alerts: { lastNap: { mode: 'custom' } } }, 'lastNap').mode, 'auto');
+  // Summary: last nap per day and the night sleep after it.
+  const evs = [
+    { type: 'sleep', start: at(0, 10), end: at(0, 11) }, { type: 'sleep', start: at(0, 16), end: at(0, 17, 15) }, { type: 'sleep', start: at(0, 21, 30), end: at(1, 5) },
+    { type: 'sleep', start: at(1, 15), end: at(1, 16) },
+  ];
+  const r = lastNapsByDay(evs, at(1, 18), { from: 19 * 60, to: 7 * 60 }, 3);
+  assert.equal(r.length, 2); assert.equal(r[0].end, at(1, 16)); assert.equal(r[0].bed, null);
+  assert.equal(r[1].end, at(0, 17, 15)); assert.equal(r[1].ms, 75 * M); assert.equal(r[1].bed, at(0, 21, 30));
+}
+console.log('ok: last nap');
