@@ -11,7 +11,6 @@ import { pattern } from './pattern.js';
 import { learned } from './learned.js';
 import { upcoming } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
-import { skySvg } from './dayclock.js';
 import { dayPlan } from './dayplan.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
@@ -294,18 +293,30 @@ function renderHome() {
 const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay' };
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
-  const hasPlan = !!dayPlan({ events, now, night, pat, ageDays: ageDays() });
-  const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
+  const plan = dayPlan({ events, now, night, pat, ageDays: ageDays() });
+  const key = [!!plan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin, getLang()].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
-  const sky = skySvg({ events, now, night, preds, icon });
-  $('#dayclock-svg').innerHTML = sky.svg;
-  // centre of the sky: where we are now, and what probably comes next (the plan card below lists the rest of the day)
   const run = running('sleep'), last = lastDone('sleep');
-  const state = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
-  const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
-  const nxt = preds.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
-  $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
-  $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
+  // 1) where we are now (the biggest thing on the card)
+  $('#dc-state').textContent = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
+  // 2) what probably comes next: the next nap or bedtime from the plan, and the next feed (estimates: rounded to 5 min, with a ~)
+  const r5 = (ms) => Math.round(ms / 300000) * 300000;
+  const up = [];
+  const pn = plan?.rows.find((r) => r.state === 'next');
+  if (pn) up.push({ kind: pn.kind === 'bed' ? 'bed' : 'nap', at: pn.start, late: pn.late });
+  const nf = preds.find((p) => p.kind === 'feed'); if (nf) up.push(nf);
+  if (!pn) for (const p of preds) if (p.kind !== 'feed') { up.push(p); break; }
+  up.sort((x, y) => x.at - y.at);
+  $('#dc-nextline').innerHTML = up.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
+  // 3) time since she woke, filling towards her usual nap window (a plain progress bar, no medical claim)
+  const bar = $('#dc-bar'), target = pn && pn.kind === 'nap' ? pn : null;
+  bar.classList.toggle('hidden', !(target && !run && last));
+  if (target && !run && last) {
+    const from = last.end, to = target.lo ?? target.start, pct = Math.max(0, Math.min(1, (now - from) / Math.max(to - from, 1)));
+    const win = target.lo != null ? `${clock(target.lo)}–${clock(target.hi)}` : `~${clock(r5(target.start))}`;
+    bar.innerHTML = `<div class="dcb-track"><i style="width:${(pct * 76).toFixed(1)}%"></i><u></u></div><div class="dcb-row"><span>${esc(t('dpSince', { t: clock(from) }))}</span><span>${esc(t('dc_nap'))} ${esc(win)}</span></div>`;
+  }
+  $('#dayclock-next').innerHTML = plan || preds.length ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
 // "Plan de hoy": wake-up, naps so far, naps and bedtime still to come. Moves by itself with the last wake-up.
@@ -321,7 +332,8 @@ function renderDayPlan(now) {
   const ic = { wake: 'sun', nap: 'moonDay', bed: 'moon' };
   const name = (r) => (r.kind === 'wake' ? t('dpWoke') : r.kind === 'bed' ? t('dc_bed') : t('napN', { n: r.n }));
   const when = (r) => (r.state === 'done' && r.end ? `${clock(r.start)}–${clock(r.end)}` : r.state === 'now' ? t('dpSince', { t: clock(r.start) }) : r.late ? t('dcNow') : r.lo != null ? `${clock(r.lo)}–${clock(r.hi)}` : clock(r.start));
-  $('#dayplan-list').innerHTML = plan.rows.map((r) => `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
+  const nowAt = plan.rows.some((r) => r.state === 'now') ? -1 : plan.rows.findIndex((r) => r.state === 'next');
+  $('#dayplan-list').innerHTML = plan.rows.map((r, i) => (i === nowAt ? `<div class="dp-nowline">${esc(t('dpNow'))}</div>` : '') + `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
   $('#dayplan-foot').textContent = !plan.rows.some((r) => r.state === 'next') ? '' : t(plan.source === 'pattern' ? 'dpFootPattern' : 'dpFootAge');
 }
 // Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
