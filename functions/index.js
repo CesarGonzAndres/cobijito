@@ -83,14 +83,17 @@ export const deleteAccount = onCall({ ...LIMITS, maxInstances: 5, enforceAppChec
     const fam = db.doc(`families/${fid}`);
     const members = await fam.collection('members').get();
     const mine = members.docs.find((d) => d.id === uid);
-    if (members.size <= 1) {
-      const code = (await fam.get()).data()?.inviteCode;
-      if (code) await db.doc(`invites/${code}`).delete();
+    const parents = members.docs.filter((d) => d.data().role !== 'cuidador');
+    const mineIsCare = mine?.data().role === 'cuidador';
+    if (!mineIsCare && parents.length <= 1) { // the last parent takes the whole family (children, entries, caregivers, invites) with them
+      const f = (await fam.get()).data() || {};
+      for (const code of [f.inviteCode, f.careCode]) if (code) await db.doc(`invites/${code}`).delete();
       await db.recursiveDelete(fam); // family doc + every subcollection (members, roles, babies/*/events, meta)
     } else if (mine) {
-      const role = mine.data().role;
+      const { role, seat } = mine.data();
       await mine.ref.delete();
-      if (role) await fam.collection("roles").doc(role).delete();
+      const seatId = seat || role; // caregivers hold seat care1/care2, parents papa/mama
+      if (seatId) await fam.collection("roles").doc(seatId).delete();
     }
   }
   await userRef.delete().catch(() => {});

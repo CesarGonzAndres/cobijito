@@ -90,7 +90,7 @@
       <section id="lock-banner" class="card lock hidden">
         <h3>🔒 <span data-i18n="lockTitle"></span></h3>
         <p id="lock-text" class="muted small"></p>
-        <button id="btn-plans" class="primary" data-i18n="lockBtn"></button>
+        <button id="btn-plans" class="primary parent-only" data-i18n="lockBtn"></button>
       </section>
       <section id="dayclock" class="card dayclock-card">
         <div class="sky-box"><div id="dayclock-svg" class="dayclock-wrap"></div><div id="sky-center" class="sky-center"></div></div>
@@ -108,7 +108,7 @@
       <details id="more" class="more">
         <summary data-i18n="moreDay"></summary>
         <div class="sleep-stats hidden" id="sleeptoday"></div>
-        <div id="dayplan" class="dayplan hidden">
+        <div id="dayplan" class="dayplan parent-only hidden">
           <div class="dp-head"><b data-i18n="dpTitle"></b></div>
           <div id="dayplan-list" class="dp-list"></div>
           <small id="dayplan-foot" class="muted dp-foot"></small>
@@ -146,7 +146,7 @@
           </span>
           <span class="count" id="diaper-count"></span>
         </button>
-        <button class="tile wide hidden" data-type="screen" id="tile-screen">
+        <button class="tile wide hidden parent-only" data-type="screen" id="tile-screen">
           <span class="badge" id="screen-icon">📱</span>
           <span class="tile-text">
             <span class="tile-title" data-i18n="screen"></span>
@@ -185,7 +185,7 @@
       <div id="summary-body"></div>
     </main>
 
-    <main id="view-health" class="view hidden">
+    <main id="view-health" class="view hidden parent-only">
       <div class="history-head">
         <h2 data-i18n="health"></h2>
         <button id="btn-report" class="ghost" data-i18n="hReportShort"></button>
@@ -207,12 +207,17 @@
     <main id="view-settings" class="view hidden">
       <h2 data-i18n="settings"></h2>
 
-      <h3 class="sec" data-i18n="secBabies"></h3>
-      <div id="baby-list" class="baby-list"></div>
-      <button class="ghost wide" id="btn-new-baby" data-i18n="babyAddBtn"></button>
+      <section class="card care-only" id="care-card">
+        <p id="care-note"></p>
+        <button class="ghost wide" id="btn-care-leave" data-i18n="careLeave"></button>
+      </section>
 
-      <h3 class="sec" id="sec-baby"></h3>
-      <section class="card">
+      <h3 class="sec parent-only" data-i18n="secBabies"></h3>
+      <div id="baby-list" class="baby-list parent-only"></div>
+      <button class="ghost wide parent-only" id="btn-new-baby" data-i18n="babyAddBtn"></button>
+
+      <h3 class="sec parent-only" id="sec-baby"></h3>
+      <section class="card parent-only">
         <label class="field"><span data-i18n="babyName"></span>
           <input id="set-name" type="text" maxlength="30">
         </label>
@@ -257,15 +262,19 @@
             <option value="pt-BR">Português</option>
           </select>
         </label>
-        <div class="field"><span data-i18n="famSection"></span>
+        <div class="field parent-only"><span data-i18n="famSection"></span>
           <div class="inline"><input id="fam-invite" type="text" readonly><button class="ghost" id="btn-invite-share" data-i18n="famShare"></button></div>
           <p class="muted small" id="fam-members"></p>
           <p class="muted small" id="fam-plan"></p>
           <p class="muted small" data-i18n="famInviteHelp"></p>
           <button class="ghost hidden" id="btn-import" data-i18n="famImport"></button>
           <button class="ghost" id="btn-leave" data-i18n="famLeave"></button></div>
+        <div class="field parent-only"><span data-i18n="careSection"></span>
+          <p class="muted small" data-i18n="careHelp"></p>
+          <div id="care-list" class="care-list"></div>
+          <button class="ghost" id="btn-care-invite" data-i18n="careInvite"></button></div>
         <div class="field"><span data-i18n="helpSection"></span>
-          <button class="ghost" id="btn-plans2" data-i18n="lockBtn"></button>
+          <button class="ghost parent-only" id="btn-plans2" data-i18n="lockBtn"></button>
           <a class="ghost btn-link hidden" id="link-support" data-i18n="helpContact"></a>
           <a class="ghost btn-link" id="link-manage" target="_blank" rel="noopener" data-i18n="payManage"></a>
           <p class="muted small"><a href="terms.html" data-i18n="termsLink"></a> · <a href="privacy.html" data-i18n="privacyLink"></a></p></div>
@@ -278,9 +287,9 @@
 
     <nav>
       <button data-view="home" class="active"><span>⌂</span><b data-i18n="home"></b></button>
-      <button data-view="history"><span>☰</span><b data-i18n="history"></b></button>
-      <button data-view="summary"><span>▤</span><b data-i18n="summary"></b></button>
-      <button data-view="health" id="nav-health" class="hidden"><span>✚</span><b data-i18n="health"></b></button>
+      <button data-view="history" class="parent-only"><span>☰</span><b data-i18n="history"></b></button>
+      <button data-view="summary" class="parent-only"><span>▤</span><b data-i18n="summary"></b></button>
+      <button data-view="health" id="nav-health" class="hidden parent-only"><span>✚</span><b data-i18n="health"></b></button>
       <button data-view="rewards" id="nav-rewards" class="hidden"><span>🧶</span><b data-i18n="rewardsNav"></b></button>
       <button data-view="settings"><span>⚙</span><b data-i18n="settings"></b></button>
     </nav>
