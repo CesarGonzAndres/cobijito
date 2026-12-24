@@ -8,6 +8,7 @@ const shots = process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
 const dir = join(tmpdir(), 'cobijito-e2e-care'); rmSync(dir, { recursive: true, force: true });
 cpSync(new URL('../public', import.meta.url).pathname, dir, { recursive: true });
 writeFileSync(join(dir, 'firebase-config.js'), 'export const firebaseConfig = {};\n');
+writeFileSync(join(dir, 'app-config.js'), readFileSync(join(dir, 'app-config.js'), 'utf8').replace('caregivers: false', 'caregivers: true'));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png' };
 const srv = createServer((req, res) => { try { const f = join(dir, req.url.split('?')[0] === '/' ? 'index.html' : req.url.split('?')[0]); const b = readFileSync(f); res.writeHead(200, { 'content-type': types[extname(f)] || 'text/plain' }); res.end(b); } catch { res.writeHead(404); res.end(); } }).listen(0);
 const url = `http://localhost:${srv.address().port}/`;

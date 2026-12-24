@@ -1,4 +1,5 @@
 import { onRequest, onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -99,4 +100,13 @@ export const deleteAccount = onCall({ ...LIMITS, maxInstances: 5, enforceAppChec
   await userRef.delete().catch(() => {});
   await getAuth().deleteUser(uid);
   return { ok: true };
+});
+
+// At most 4 children per family (keeps one subscription for one household). Rules cannot count documents, so this trigger removes
+// a child created beyond the 4th. A family that already has more keeps every child; it just cannot add another.
+const MAX_BABIES = 4;
+export const limitBabies = onDocumentCreated({ document: 'families/{fid}/babies/{bid}', region: REGION, maxInstances: 5 }, async (event) => {
+  const col = db.collection(`families/${event.params.fid}/babies`);
+  const all = (await col.orderBy('createdAt').get()).docs;
+  if (all.length > MAX_BABIES && all.slice(MAX_BABIES).some((d) => d.id === event.params.bid)) await db.recursiveDelete(col.doc(event.params.bid));
 });
