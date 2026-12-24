@@ -255,6 +255,9 @@
         </label>
         <label class="check"><input id="set-notify" type="checkbox"> <span data-i18n="notifyNap"></span></label>
         <p class="muted small" id="notify-note"></p>
+        <label class="field hidden" id="fam-switch"><span data-i18n="careSwitch"></span>
+          <select id="fam-select"></select>
+        </label>
         <label class="field"><span data-i18n="language"></span>
           <select id="set-lang">
             <option value="es">Español</option>
@@ -269,7 +272,7 @@
           <p class="muted small" data-i18n="famInviteHelp"></p>
           <button class="ghost hidden" id="btn-import" data-i18n="famImport"></button>
           <button class="ghost" id="btn-leave" data-i18n="famLeave"></button></div>
-        <div class="field parent-only"><span data-i18n="careSection"></span>
+        <div class="field parent-only" id="care-field"><span data-i18n="careSection"></span>
           <p class="muted small" data-i18n="careHelp"></p>
           <div id="care-list" class="care-list"></div>
           <button class="ghost" id="btn-care-invite" data-i18n="careInvite"></button></div>

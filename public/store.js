@@ -67,7 +67,7 @@ function localStore() {
     async inviteCode() { return 'LOCAL000'; }, async newInviteCode() { return 'LOCAL000'; },
     async members() { return [{ uid: 'local', name: 'Test', role: 'papa' }]; },
     role() { return localStorage.getItem('bt-role') || 'papa'; }, // tests set 'cuidador' to see the caregiver screens
-    async careCode() { return 'CARE000000'; }, async removeCaregiver() {},
+    async careCode() { return 'CARE000000'; }, async removeCaregiver() {}, async myFamilies() { return []; }, async switchFamily() {}, async peekInvite() { return null; },
     async plan() { return { plan: 'free' }; },
     async trialUsed() { return false; },
     subscribePlan(cb) { cb({ plan: 'free' }); return () => {}; },
@@ -227,6 +227,21 @@ async function firebaseStore() {
       if (babies.length) pickBaby(babies);
     },
     role() { return myRole; },
+    // A person can belong to more than one family (a nanny with two families): the member documents carrying our own verified email are the list.
+    async myFamilies() {
+      const q = await F.getDocs(F.query(F.collectionGroup(db, 'members'), F.where('email', '==', me().email)));
+      const out = [];
+      for (const d of q.docs.filter((x) => x.id === me().uid)) {
+        const id = d.ref.parent.parent.id; let names = '';
+        try { names = (await F.getDocs(F.collection(db, 'families', id, 'babies'))).docs.map((x) => x.data().name).filter(Boolean).join(', '); } catch {}
+        out.push({ id, role: d.data().role || 'papa', names, current: id === fid });
+      }
+      return out;
+    },
+    async switchFamily(id) { await F.setDoc(F.doc(db, 'users', me().uid), { familyId: id }); },
+    async peekInvite(code) { // what kind of invitation is this, without joining
+      try { const d = await F.getDoc(F.doc(db, 'invites', parseInviteCode(code))); return d.exists() ? { role: d.data().role, familyId: d.data().familyId } : null; } catch { return null; }
+    },
     // Invite for a grandmother or nanny: valid 24 hours, works once, only a parent can make it. A new one replaces the old.
     async careCode() {
       const f = await F.getDoc(fam()), old = f.data().careCode, code = makeCode();

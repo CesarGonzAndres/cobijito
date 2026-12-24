@@ -4,6 +4,7 @@ export default {
     famTitle: 'Sua família', famText: 'Cada família tem pai e mãe. Crie o registro do bebê ou entre no do seu par com um código.', famCreate: 'Criar família', famOr: '— ou —',
     famCodeLabel: 'Código de convite', famJoin: 'Entrar', badCode: 'Esse código não existe. Confira.', famSection: 'Família e convite',
     famShare: 'Compartilhar', famInviteHelp: 'Quem tiver este código pode ver e anotar. Compartilhe só com seu par.',
+    careJoinAsk: 'Você foi convidado como cuidador/a de outro bebê. Entrar? Você poderá trocar de família em Ajustes.', careSwitch: 'Família aberta', careRoleTag: 'cuidando',
     careSection: 'Avó, avô ou cuidadora', careHelp: 'Podem anotar sono, comida e fraldas e ver o dia de hoje. Não veem histórico nem resumo, nem mudam nada da família. Até 2 pessoas; o convite vale uma vez e dura 24 horas.', careInvite: 'Convidar uma pessoa',
     careInviteText: 'Convido você para anotar o bebê no app Cobijito (como cuidador/a). Código, válido por 24 horas: {c}\n{u}', careRemove: 'Remover', careRemoveAsk: 'Remover {n}? Deixará de ver e anotar.', careRemoved: 'Pronto, acesso removido',
     careLeave: 'Sair desta família', careLeaveAsk: 'Sair desta família? Você não poderá mais ver nem anotar.', careNote: 'Você é cuidador/a: pode anotar sono, comida e fraldas. Os pais veem o resto.', lockCare: 'Por enquanto não dá para anotar. Avise a mãe ou o pai.', babyLimit: 'Uma família pode ter até {n} filhos.',

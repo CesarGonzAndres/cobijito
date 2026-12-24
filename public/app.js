@@ -1356,6 +1356,7 @@ function renderFamilyPlan() {
 // Grandmother / nanny: Home to log, Settings with language and leaving. Parent-only parts are hidden here, and the rules enforce the same limits.
 function applyRole() {
   const care = isCare();
+  $('#care-field').classList.toggle('hidden', !appConfig.caregivers);
   $('#app').classList.toggle('care', care);
   if (care) {
     $('#care-note').textContent = t('careNote');
@@ -1386,8 +1387,27 @@ $('#btn-care-invite').onclick = async () => {
   } catch (e) { console.error(e); toast(friendly(e, t)); }
 };
 $('#btn-care-leave').onclick = async () => { if (confirm(t('careLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
+// More than one family (a nanny working for two): choose which one is open. Switching reloads the app.
+async function renderSwitcher() {
+  try {
+    const fs = await store.myFamilies();
+    $('#fam-switch').classList.toggle('hidden', fs.length < 2);
+    if (fs.length < 2) return;
+    $('#fam-select').innerHTML = fs.map((f) => `<option value="${esc(f.id)}"${f.current ? ' selected' : ''}>${esc(f.names || '—')}${f.role === 'cuidador' ? ' · ' + esc(t('careRoleTag')) : ''}</option>`).join('');
+  } catch (e) { console.error(e); }
+}
+$('#fam-select').onchange = async (e) => { try { await store.switchFamily(e.target.value); location.reload(); } catch (err) { console.error(err); toast(friendly(err, t)); } };
+// An invitation link opened by someone who already has a family: only a caregiver invitation is offered (a parent invitation never moves anyone).
+async function offerPendingJoin() {
+  const code = localStorage.getItem('joinCode'); if (!code) return;
+  localStorage.removeItem('joinCode');
+  const inv = await store.peekInvite(code);
+  if (!inv || inv.role !== 'cuidador' || inv.familyId === store.familyId() || !confirm(t('careJoinAsk'))) return;
+  try { await store.joinFamily(code); } catch (e) { console.error(e); toast(e.code === 'family-full' ? t('famFull') : friendly(e, t)); }
+}
 async function renderFamily() {
   applyRole();
+  if (!isLocal) renderSwitcher();
   if (isLocal) { $('#fam-invite').value = ''; return; }
   if (isCare()) return; // a caregiver sees no family, invite or members
   try {
@@ -1680,7 +1700,7 @@ async function boot() {
     let fam;
     try { fam = await store.loadFamily(); }
     catch (e) { console.error(e); hideBoot(); $('#login-error').textContent = friendly(e, t); store.logout(); return; }
-    if (!fam) showFamilyScreen(); else startApp();
+    if (!fam) showFamilyScreen(); else { await offerPendingJoin(); startApp(); }
     hideBoot();
   });
   setInterval(renderHome, 15000);

@@ -5,6 +5,7 @@ export default {
     famTitle: 'Your family', famText: 'Each family has a dad and a mom. Create the baby\'s log, or join your partner\'s with a code.', famCreate: 'Create family', famOr: '— or —',
     famCodeLabel: 'Invite code', famJoin: 'Join', badCode: 'That code does not exist. Check it.', famSection: 'Family and invite',
     famShare: 'Share', famInviteHelp: 'Anyone with this code can see and log. Share it only with your partner.',
+    careJoinAsk: 'You were invited as a caregiver for another baby. Join? You can switch families in Settings.', careSwitch: 'Open family', careRoleTag: 'caregiver',
     careSection: 'Grandparent or caregiver', careHelp: 'They can log sleep, food and diapers and see today. They cannot see history or the summary, or change anything in the family. Up to 2 people; the invitation works once and lasts 24 hours.', careInvite: 'Invite a person',
     careInviteText: 'I am inviting you to log the baby in the Cobijito app (as a caregiver). Code, valid 24 hours: {c}\n{u}', careRemove: 'Remove', careRemoveAsk: 'Remove {n}? They will no longer see or log.', careRemoved: 'Done, access removed',
     careLeave: 'Leave this family', careLeaveAsk: 'Leave this family? You will no longer see or log.', careNote: 'You are a caregiver: you can log sleep, food and diapers. The parents see the rest.', lockCare: 'Logging is paused for now. Tell mom or dad.', babyLimit: 'A family can have up to {n} children.',
