@@ -49,7 +49,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     nursingPerDay: 'Nursing per day · length', diapersPerDay: 'Diapers per day', peePerDay: 'Wet per day', pooPerDay: 'Poo per day',
     periodMonth: 'Last 30 days', vsPrevMonth: 'Arrows compare with the previous 30 days.', noPrevMonth: 'With 2 months of data you will see the comparison.', feedsByDay: 'Feeds per day', diapersByDay: 'Diapers per day',
     same: 'same', vsPrev: 'Arrows compare with the previous 7 days.', noPrev: 'With 2 weeks of data you will see the comparison.',
-    daysSoFar: 'Averages over {n} days', daysSoFarOne: 'Average over 1 day', todaySoFar: 'Today so far. Per-day averages are today up to now.',
+    daysSoFar: 'Averages over {n} days', daysSoFarOne: 'Average over 1 day', todaySoFar: 'From 00:00 to {t}. Includes the early hours.',
     sleepHoursByDay: 'Sleep hours per day', mlByDay: '{u} per day', summaryEmpty: 'No data for the summary yet.',
     tTitle: 'Sleep trends', tSleep: 'Sleep per day', tNight: 'Night sleep', tDay: 'Day sleep', tNap: 'Average nap', tWakeups: 'Night wakings', tLongest: 'Longest stretch',
     insTitle: 'What we saw this week', inSleep: 'She slept {h} per day on average.',
