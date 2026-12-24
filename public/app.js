@@ -1025,7 +1025,9 @@ $('#btn-add').onclick = () => {
 // ---------- Puntadas (coins, streak, shop) ----------
 // Hidden for families until appConfig.rewards is true. To preview: open the app with ?rewards=1 once (remembered on this device; ?rewards=0 clears it).
 if (location.search.includes('rewards=')) localStorage.setItem('rewards', location.search.includes('rewards=1') ? '1' : '0');
-const rewardsOn = () => appConfig.rewards || localStorage.getItem('rewards') === '1';
+const isCare = () => !!store && store.role?.() === 'cuidador'; // grandmother / nanny: logs only, sees today
+const MAX_BABIES = 4; // children per family (keeps one subscription for one household)
+const rewardsOn = () => !isCare() && (appConfig.rewards || localStorage.getItem('rewards') === '1');
 let rw = null, rwLoading = false, rwFailed = false, paidCoins = 0, unsubWallet = null;
 const coinsOn = () => appConfig.buyCoins && appConfig.useServerFunctions && purchases.canBuy();
 async function rewardsTick() {
@@ -1148,7 +1150,7 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
 $('#set-lang').onchange = (e) => { setLang(e.target.value); render(); renderSettings(); };
 document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => { setLang(b.dataset.lang); $('#set-lang').value = getLang(); });
 // Tapping the name in the header goes to Settings with the name field ready.
-$('#baby-name').onclick = () => { document.querySelector('nav [data-view=settings]').click(); $('#set-name').focus(); };
+$('#baby-name').onclick = () => { if (isCare()) return; document.querySelector('nav [data-view=settings]').click(); $('#set-name').focus(); };
 $('#set-name').onchange = (e) => store.saveSettings({ babyName: e.target.value.trim() });
 $('#set-nfrom').onchange = (e) => store.saveSettings({ nightFrom: e.target.value || '19:00' });
 $('#set-nto').onchange = (e) => store.saveSettings({ nightTo: e.target.value || '07:00' });
@@ -1337,9 +1339,45 @@ function renderFamilyPlan() {
   const days = pl.trialEndsAt ? Math.max(0, Math.ceil((pl.trialEndsAt - Date.now()) / 864e5)) : 0;
   $('#fam-plan').textContent = t('planLabel', { p: t('plan_' + pl.plan) }) + (pl.plan === 'demo' ? ' · ' + t('planDays', { n: days }) : '');
 }
-async function renderFamily() {
-  if (isLocal) { $('#fam-invite').value = ''; return; }
+// Grandmother / nanny: Home to log, Settings with language and leaving. Parent-only parts are hidden here, and the rules enforce the same limits.
+function applyRole() {
+  const care = isCare();
+  $('#app').classList.toggle('care', care);
+  if (care) {
+    $('#care-note').textContent = t('careNote');
+    const act = document.querySelector('nav button.active');
+    if (act?.classList.contains('parent-only')) document.querySelector('nav [data-view="home"]').click();
+  }
+}
+async function renderCaregivers() {
+  const box = $('#care-list'); if (!box) return;
+  const cs = (await store.members()).filter((m) => m.role === 'cuidador');
+  box.innerHTML = cs.map((m) => `<div class="care-row"><span>${esc(m.name || m.email)}</span><button class="linklike" data-rm="${esc(m.uid)}">${t('careRemove')}</button></div>`).join('');
+  box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => {
+    const m = cs.find((x) => x.uid === b.dataset.rm);
+    if (!m || !confirm(t('careRemoveAsk', { n: m.name || m.email }))) return;
+    try { await store.removeCaregiver(m); toast(t('careRemoved')); renderCaregivers(); } catch (e) { console.error(e); toast(friendly(e, t)); }
+  });
+  $('#btn-care-invite').classList.toggle('hidden', cs.length >= 2);
+  $('#btn-care-invite').disabled = false;
+}
+$('#btn-care-invite').onclick = async () => {
+  if (isLocal) return;
   try {
+    const code = await store.careCode();
+    const text = t('careInviteText', { c: code, u: inviteUrl(location, code) });
+    if (await native.shareText(text, t('careSection'))) return;
+    if (navigator.share) { try { await navigator.share({ text }); } catch {} }
+    else { await navigator.clipboard?.writeText(text); toast(t('inviteCopied')); }
+  } catch (e) { console.error(e); toast(friendly(e, t)); }
+};
+$('#btn-care-leave').onclick = async () => { if (confirm(t('careLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
+async function renderFamily() {
+  applyRole();
+  if (isLocal) { $('#fam-invite').value = ''; return; }
+  if (isCare()) return; // a caregiver sees no family, invite or members
+  try {
+    renderCaregivers();
     $('#fam-invite').value = await store.inviteCode();
     $('#fam-members').textContent = (await store.members()).map((m) => `${t(m.role === 'mama' ? 'roleMama' : 'rolePapa')}: ${m.name}`).join(' · ');
     // Looking for the old v1 data costs a read, so check once per device and remember a "nothing there" answer.
@@ -1370,7 +1408,7 @@ const isLocked = () => !isLocal && (maintenance || (!!planInfo && !planActive(pl
 function renderLock() {
   const locked = isLocked();
   $('#lock-banner').classList.toggle('hidden', !locked);
-  if (locked) $('#lock-text').textContent = t(maintenance ? 'lockMaint' : planInfo.plan === 'demo' ? 'lockDemoEnded' : 'lockPlanEnded');
+  if (locked) $('#lock-text').textContent = t(maintenance ? 'lockMaint' : isCare() ? 'lockCare' : planInfo.plan === 'demo' ? 'lockDemoEnded' : 'lockPlanEnded');
   $('#btn-plans').classList.toggle('hidden', maintenance);
   renderGate();
 }
@@ -1420,7 +1458,7 @@ function openPaywall() {
 }
 // A brand-new family has not subscribed yet: the app stays behind this screen until the store purchase (7 days free) is confirmed.
 // The server (RevenueCat webhook) flips the plan; the live plan listener then lifts the gate.
-const gated = () => !isLocal && !maintenance && planInfo?.plan === 'pending';
+const gated = () => !isLocal && !maintenance && !isCare() && planInfo?.plan === 'pending';
 let gateShown = false;
 function renderGate() {
   const on = gated();
@@ -1537,6 +1575,7 @@ $('#baby-list').onclick = (ev) => {
   store.setBaby(c.dataset.id); openBaby();
 };
 function openAddBaby() {
+  if (babies.length >= MAX_BABIES) { toast(t('babyLimit', { n: MAX_BABIES })); return; }
   openSheet(`<h3>${t('addBabyTitle')}</h3>
     <label class="field"><span>${t('babyName')}</span><input id="nb-name" type="text" maxlength="30"></label>
     <label class="field"><span>${t('sexLabel')}</span><select id="nb-sex"><option value="girl">${t('sexGirl')}</option><option value="boy">${t('sexBoy')}</option></select></label>

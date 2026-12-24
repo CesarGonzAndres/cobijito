@@ -592,3 +592,10 @@ header > div:first-child { display: flex; flex-direction: column; justify-conten
 .age { font-size: 14px; }
 .head-right { gap: 12px; align-self: center; }
 .sync { margin-right: 0; }
+
+/* Caregiver (grandmother, nanny): only the logging screens; parent-only parts are hidden. */
+.care-only { display: none; }
+#app.care .care-only { display: block; }
+#app.care .parent-only { display: none !important; }
+.care-list { display: grid; gap: 6px; margin: 6px 0; }
+.care-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
