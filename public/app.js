@@ -11,6 +11,7 @@ import { pattern, HOWS } from './pattern.js';
 import { learned } from './learned.js';
 import { upcoming } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
+import { skySvg } from './dayclock.js';
 import { dayPlan } from './dayplan.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
@@ -18,6 +19,7 @@ import { icon } from './icons.js';
 const HOW_ICON = { crib: '🛏️', arms: '🤱', stroller: '🛒', walk: '🚶' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
+import { createHealth } from './healthview.js';
 import { cfg as alertCfg, computeAlerts, napTarget, MARGINS, KEYS as ALERT_KEYS } from './alerts.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
 
@@ -294,30 +296,18 @@ function renderHome() {
 const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay' };
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
-  const plan = dayPlan({ events, now, night, pat, ageDays: ageDays() });
-  const key = [!!plan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin, getLang()].join('|');
+  const hasPlan = !!dayPlan({ events, now, night, pat, ageDays: ageDays() });
+  const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
+  const sky = skySvg({ events, now, night, preds, icon });
+  $('#dayclock-svg').innerHTML = sky.svg;
+  // centre of the sky: where we are now, and what probably comes next (the plan card below lists the rest of the day)
   const run = running('sleep'), last = lastDone('sleep');
-  // 1) where we are now (the biggest thing on the card)
-  $('#dc-state').textContent = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
-  // 2) what probably comes next: the next nap or bedtime from the plan, and the next feed (estimates: rounded to 5 min, with a ~)
-  const r5 = (ms) => Math.round(ms / 300000) * 300000;
-  const up = [];
-  const pn = plan?.rows.find((r) => r.state === 'next');
-  if (pn) up.push({ kind: pn.kind === 'bed' ? 'bed' : 'nap', at: pn.start, late: pn.late });
-  const nf = preds.find((p) => p.kind === 'feed'); if (nf) up.push(nf);
-  if (!pn) for (const p of preds) if (p.kind !== 'feed') { up.push(p); break; }
-  up.sort((x, y) => x.at - y.at);
-  $('#dc-nextline').innerHTML = up.slice(0, 2).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
-  // 3) time since she woke, filling towards her usual nap window (a plain progress bar, no medical claim)
-  const bar = $('#dc-bar'), target = pn && pn.kind === 'nap' ? pn : null;
-  bar.classList.toggle('hidden', !(target && !run && last));
-  if (target && !run && last) {
-    const from = last.end, to = target.lo ?? target.start, pct = Math.max(0, Math.min(1, (now - from) / Math.max(to - from, 1)));
-    const win = target.lo != null ? `${clock(target.lo)}–${clock(target.hi)}` : `~${clock(r5(target.start))}`;
-    bar.innerHTML = `<div class="dcb-track"><i style="width:${(pct * 76).toFixed(1)}%"></i><u></u></div><div class="dcb-row"><span>${esc(t('dpSince', { t: clock(from) }))}</span><span>${esc(t('dc_nap'))} ${esc(win)}</span></div>`;
-  }
-  $('#dayclock-next').innerHTML = plan || preds.length ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
+  const state = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
+  const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
+  const nxt = preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
+  $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
+  $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
 
 // "Plan de hoy": wake-up, naps so far, naps and bedtime still to come. Moves by itself with the last wake-up.
@@ -333,8 +323,7 @@ function renderDayPlan(now) {
   const ic = { wake: 'sun', nap: 'moonDay', bed: 'moon' };
   const name = (r) => (r.kind === 'wake' ? t('dpWoke') : r.kind === 'bed' ? t('dc_bed') : t('napN', { n: r.n }));
   const when = (r) => (r.state === 'done' && r.end ? `${clock(r.start)}–${clock(r.end)}` : r.state === 'now' ? t('dpSince', { t: clock(r.start) }) : r.late ? t('dcNow') : r.lo != null ? `${clock(r.lo)}–${clock(r.hi)}` : clock(r.start));
-  const nowAt = plan.rows.some((r) => r.state === 'now') ? -1 : plan.rows.findIndex((r) => r.state === 'next');
-  $('#dayplan-list').innerHTML = plan.rows.map((r, i) => (i === nowAt ? `<div class="dp-nowline">${esc(t('dpNow'))}</div>` : '') + `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
+  $('#dayplan-list').innerHTML = plan.rows.map((r) => `<div class="dp-row ${r.state} k-${r.kind}${r.late ? ' late' : ''}"><span class="dp-ic">${r.state === 'done' && r.kind !== 'wake' ? icon('check', 18) : icon(ic[r.kind], 18)}</span><b>${esc(name(r))}</b><span class="dp-when">${esc(when(r))}</span></div>`).join('');
   $('#dayplan-foot').textContent = !plan.rows.some((r) => r.state === 'next') ? '' : t(plan.source === 'pattern' ? 'dpFootPattern' : 'dpFootAge');
 }
 // Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
@@ -466,6 +455,8 @@ function render() {
   scheduleAlerts(); renderHome(); pushWidget();
   if (!$('#view-history').classList.contains('hidden')) renderHistory();
   if (!$('#view-summary').classList.contains('hidden')) renderSummary();
+  $('#nav-health').classList.toggle('hidden', !healthOn());
+  if (!$('#view-health').classList.contains('hidden')) health.render();
   rewardsTick();
 }
 
@@ -701,7 +692,7 @@ function renderSummary() {
   const full = period === 'month' ? 30 : 7;
   const note = period !== 'day'
     ? `<p class="muted small center">${cur.days < full ? t(cur.days === 1 ? 'daysSoFarOne' : 'daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t(period === 'month' ? 'vsPrevMonth' : 'vsPrev') : t(period === 'month' ? 'noPrevMonth' : 'noPrev')}</p>`
-    : `<p class="muted small center">${t('todaySoFar')}</p>`;
+    : `<p class="muted small center">${t('todaySoFar', { t: clock(Date.now()) })}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
   body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() + learnedCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() + dayNightCard() : '') + insCard
@@ -1048,7 +1039,9 @@ $('#btn-add').onclick = () => {
 // ---------- Puntadas (coins, streak, shop) ----------
 // Hidden for families until appConfig.rewards is true. To preview: open the app with ?rewards=1 once (remembered on this device; ?rewards=0 clears it).
 if (location.search.includes('rewards=')) localStorage.setItem('rewards', location.search.includes('rewards=1') ? '1' : '0');
-const rewardsOn = () => appConfig.rewards || localStorage.getItem('rewards') === '1';
+const isCare = () => !!store && store.role?.() === 'cuidador'; // grandmother / nanny: logs only, sees today
+const MAX_BABIES = 4; // children per family (keeps one subscription for one household)
+const rewardsOn = () => !isCare() && (appConfig.rewards || localStorage.getItem('rewards') === '1');
 let rw = null, rwLoading = false, rwFailed = false, paidCoins = 0, unsubWallet = null;
 const coinsOn = () => appConfig.buyCoins && appConfig.useServerFunctions && purchases.canBuy();
 async function rewardsTick() {
@@ -1132,6 +1125,16 @@ async function loadPacks() {
   } catch (e) { console.error(e); box.textContent = t('rwPackErr'); }
 }
 
+// ---------- Salud (growth, vaccines, temperature, medicines, pediatrician report) ----------
+// Hidden for families until appConfig.health is true (the `health` rules must be live first). Preview: open the app with ?health=1 once (?health=0 clears it).
+if (location.search.includes('health=')) localStorage.setItem('health', location.search.includes('health=1') ? '1' : '0');
+const healthOn = () => !isCare() && (appConfig.health || localStorage.getItem('health') === '1');
+const health = createHealth({
+  $, t, esc, openSheet, closeSheet, act, toast,
+  store: () => store, settings: () => settings, events: loaded, lang: getLang, imperial: () => unit === 'oz',
+  ago, dur, vol, num: (v) => num(v), ageLabel,
+});
+
 // ---------- navigation & settings ----------
 document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b));
@@ -1140,6 +1143,7 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   if (b.dataset.view === 'history') renderHistory();
   if (b.dataset.view === 'summary') renderSummary();
   if (b.dataset.view === 'rewards') renderRewards();
+  if (b.dataset.view === 'health') health.render();
 });
 // Swipe left/right on the main screens moves to the next/previous tab (same order as the bottom bar).
 // Ignored while a sheet is open, on form controls and inside horizontally scrollable areas.
@@ -1171,7 +1175,7 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
 $('#set-lang').onchange = (e) => { setLang(e.target.value); render(); renderSettings(); };
 document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => { setLang(b.dataset.lang); $('#set-lang').value = getLang(); });
 // Tapping the name in the header goes to Settings with the name field ready.
-$('#baby-name').onclick = () => { document.querySelector('nav [data-view=settings]').click(); $('#set-name').focus(); };
+$('#baby-name').onclick = () => { if (isCare()) return; document.querySelector('nav [data-view=settings]').click(); $('#set-name').focus(); };
 $('#set-name').onchange = (e) => store.saveSettings({ babyName: e.target.value.trim() });
 $('#set-nfrom').onchange = (e) => store.saveSettings({ nightFrom: e.target.value || '19:00' });
 $('#set-nto').onchange = (e) => store.saveSettings({ nightTo: e.target.value || '07:00' });
@@ -1360,9 +1364,65 @@ function renderFamilyPlan() {
   const days = pl.trialEndsAt ? Math.max(0, Math.ceil((pl.trialEndsAt - Date.now()) / 864e5)) : 0;
   $('#fam-plan').textContent = t('planLabel', { p: t('plan_' + pl.plan) }) + (pl.plan === 'demo' ? ' · ' + t('planDays', { n: days }) : '');
 }
-async function renderFamily() {
-  if (isLocal) { $('#fam-invite').value = ''; return; }
+// Grandmother / nanny: Home to log, Settings with language and leaving. Parent-only parts are hidden here, and the rules enforce the same limits.
+function applyRole() {
+  const care = isCare();
+  $('#care-field').classList.toggle('hidden', !appConfig.caregivers);
+  $('#app').classList.toggle('care', care);
+  if (care) {
+    $('#care-note').textContent = t('careNote');
+    const act = document.querySelector('nav button.active');
+    if (act?.classList.contains('parent-only')) document.querySelector('nav [data-view="home"]').click();
+  }
+}
+async function renderCaregivers() {
+  const box = $('#care-list'); if (!box) return;
+  const cs = (await store.members()).filter((m) => m.role === 'cuidador');
+  box.innerHTML = cs.map((m) => `<div class="care-row"><span>${esc(m.name || m.email)}</span><button class="linklike" data-rm="${esc(m.uid)}">${t('careRemove')}</button></div>`).join('');
+  box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => {
+    const m = cs.find((x) => x.uid === b.dataset.rm);
+    if (!m || !confirm(t('careRemoveAsk', { n: m.name || m.email }))) return;
+    try { await store.removeCaregiver(m); toast(t('careRemoved')); renderCaregivers(); } catch (e) { console.error(e); toast(friendly(e, t)); }
+  });
+  $('#btn-care-invite').classList.toggle('hidden', cs.length >= 2);
+  $('#btn-care-invite').disabled = false;
+}
+$('#btn-care-invite').onclick = async () => {
+  if (isLocal) return;
   try {
+    const code = await store.careCode();
+    const text = t('careInviteText', { c: code, u: inviteUrl(location, code) });
+    if (await native.shareText(text, t('careSection'))) return;
+    if (navigator.share) { try { await navigator.share({ text }); } catch {} }
+    else { await navigator.clipboard?.writeText(text); toast(t('inviteCopied')); }
+  } catch (e) { console.error(e); toast(friendly(e, t)); }
+};
+$('#btn-care-leave').onclick = async () => { if (confirm(t('careLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
+// More than one family (a nanny working for two): choose which one is open. Switching reloads the app.
+async function renderSwitcher() {
+  try {
+    const fs = await store.myFamilies();
+    $('#fam-switch').classList.toggle('hidden', fs.length < 2);
+    if (fs.length < 2) return;
+    $('#fam-select').innerHTML = fs.map((f) => `<option value="${esc(f.id)}"${f.current ? ' selected' : ''}>${esc(f.names || '—')}${f.role === 'cuidador' ? ' · ' + esc(t('careRoleTag')) : ''}</option>`).join('');
+  } catch (e) { console.error(e); }
+}
+$('#fam-select').onchange = async (e) => { try { await store.switchFamily(e.target.value); location.reload(); } catch (err) { console.error(err); toast(friendly(err, t)); } };
+// An invitation link opened by someone who already has a family: only a caregiver invitation is offered (a parent invitation never moves anyone).
+async function offerPendingJoin() {
+  const code = localStorage.getItem('joinCode'); if (!code) return;
+  localStorage.removeItem('joinCode');
+  const inv = await store.peekInvite(code);
+  if (!inv || inv.role !== 'cuidador' || inv.familyId === store.familyId() || !confirm(t('careJoinAsk'))) return;
+  try { await store.joinFamily(code); } catch (e) { console.error(e); toast(e.code === 'family-full' ? t('famFull') : friendly(e, t)); }
+}
+async function renderFamily() {
+  applyRole();
+  if (!isLocal) renderSwitcher();
+  if (isLocal) { $('#fam-invite').value = ''; return; }
+  if (isCare()) return; // a caregiver sees no family, invite or members
+  try {
+    renderCaregivers();
     $('#fam-invite').value = await store.inviteCode();
     $('#fam-members').textContent = (await store.members()).map((m) => `${t(m.role === 'mama' ? 'roleMama' : 'rolePapa')}: ${m.name}`).join(' · ');
     // Looking for the old v1 data costs a read, so check once per device and remember a "nothing there" answer.
@@ -1393,7 +1453,7 @@ const isLocked = () => !isLocal && (maintenance || (!!planInfo && !planActive(pl
 function renderLock() {
   const locked = isLocked();
   $('#lock-banner').classList.toggle('hidden', !locked);
-  if (locked) $('#lock-text').textContent = t(maintenance ? 'lockMaint' : planInfo.plan === 'demo' ? 'lockDemoEnded' : 'lockPlanEnded');
+  if (locked) $('#lock-text').textContent = t(maintenance ? 'lockMaint' : isCare() ? 'lockCare' : planInfo.plan === 'demo' ? 'lockDemoEnded' : 'lockPlanEnded');
   $('#btn-plans').classList.toggle('hidden', maintenance);
   renderGate();
 }
@@ -1443,7 +1503,7 @@ function openPaywall() {
 }
 // A brand-new family has not subscribed yet: the app stays behind this screen until the store purchase (7 days free) is confirmed.
 // The server (RevenueCat webhook) flips the plan; the live plan listener then lifts the gate.
-const gated = () => !isLocal && !maintenance && planInfo?.plan === 'pending';
+const gated = () => !isLocal && !maintenance && !isCare() && planInfo?.plan === 'pending';
 let gateShown = false;
 function renderGate() {
   const on = gated();
@@ -1512,9 +1572,10 @@ async function flushQuick() {
   QUICK[q]?.();
 }
 window.__quickNative = flushQuick;
-let unsubSet = null, unsubBabies = null, unsubPlan = null;
+let unsubSet = null, unsubBabies = null, unsubPlan = null, unsubHealth = null;
 function openBaby() { rw = null; rwFailed = false; older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
-  unsubSet?.(); unsub?.(); events = []; settings = {};
+  unsubSet?.(); unsub?.(); unsubHealth?.(); unsubHealth = null; events = []; settings = {}; health.setRecords([]);
+  if (healthOn()) unsubHealth = store.subscribeHealth((rs) => health.setRecords(rs), (e) => console.warn('health', e.code)); // quiet if the rules are not live yet
   unsubSet = store.subscribeSettings((s) => { const was = settings.sex; settings = s; setSex(s.sex); if (was !== s.sex) applyStatic(); render(); renderSettings(); });
   seenIds = null;
   unsub = store.subscribe((evs) => { events = evs; noticePartner(evs); render(); }, (err) => {
@@ -1560,6 +1621,7 @@ $('#baby-list').onclick = (ev) => {
   store.setBaby(c.dataset.id); openBaby();
 };
 function openAddBaby() {
+  if (babies.length >= MAX_BABIES) { toast(t('babyLimit', { n: MAX_BABIES })); return; }
   openSheet(`<h3>${t('addBabyTitle')}</h3>
     <label class="field"><span>${t('babyName')}</span><input id="nb-name" type="text" maxlength="30"></label>
     <label class="field"><span>${t('sexLabel')}</span><select id="nb-sex"><option value="girl">${t('sexGirl')}</option><option value="boy">${t('sexBoy')}</option></select></label>
@@ -1626,22 +1688,31 @@ function startApp() {
 function renderHeaderName() { $('#baby-name').textContent = settings.babyName || t('addName'); $('#baby-name').classList.toggle('hidden', babies.length > 1); }
 
 // ---------- boot ----------
+// The first screen shows only a moon. If the store or the sign-in never answers (slow network, blocked Firebase), say so and offer a retry instead of waiting forever. Local data is never touched.
+let bootTimer = null;
+function hideBoot() { clearTimeout(bootTimer); $('#boot').classList.add('hidden'); }
+function bootStuck() { if ($('#boot').classList.contains('hidden')) return; $('#boot-msg').classList.remove('hidden'); $('#btn-boot-retry').classList.remove('hidden'); }
 async function boot() {
   applyStatic();
-  store = await createStore();
+  $('#btn-boot-retry').onclick = () => location.reload();
+  bootTimer = setTimeout(bootStuck, 8000);
+  try { store = await createStore(); } catch (e) { console.error(e); bootStuck(); return; }
   store.onSync((ok) => { $('#sync').classList.toggle('pending', !ok); renderSync(); });
   store.onAuth(async (user) => {
+    clearTimeout(bootTimer); if (user) bootTimer = setTimeout(bootStuck, 15000); // signed in: the family lookup below must hide the boot screen soon
+    else hideBoot();
     unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
     if (!user) { hideGate(); $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
     if (!user.verified) { // password account that has not confirmed its email yet
-      $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); return;
+      $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); hideBoot(); return;
     }
     $('#verify').classList.add('hidden');
     if (localStorage.getItem('consentPending')) { store.saveConsent().then(() => localStorage.removeItem('consentPending')).catch(() => {}); }
     let fam;
     try { fam = await store.loadFamily(); }
-    catch (e) { console.error(e); $('#login-error').textContent = friendly(e, t); store.logout(); return; }
-    if (!fam) showFamilyScreen(); else startApp();
+    catch (e) { console.error(e); hideBoot(); $('#login-error').textContent = friendly(e, t); store.logout(); return; }
+    if (!fam) showFamilyScreen(); else { await offerPendingJoin(); startApp(); }
+    hideBoot();
   });
   setInterval(renderHome, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderHome(); });

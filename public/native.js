@@ -12,6 +12,17 @@ export async function shareText(text, title) {
   return true;
 }
 
+// Hands a generated file (the pediatrician PDF) to the share sheet. Needs the Filesystem plugin (shipped from the build that adds it);
+// older builds return false and the caller falls back to the web behaviour.
+export async function sharePdf(bytes, filename, title) {
+  if (!isNative()) return false;
+  const fsp = plug('Filesystem'); if (!fsp?.writeFile) return false;
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const { uri } = await fsp.writeFile({ path: filename, data: btoa(bin), directory: 'CACHE' });
+  try { await plug('Share').share({ title, files: [uri], dialogTitle: title }); } catch (e) { if (!/cancel/i.test(String(e?.message))) throw e; } // closing the sheet is not an error
+  return true;
+}
+
 // ----- reminders (nap wake-up, sleep window, feed): local notifications scheduled with the phone's own alarm clock, so they work with the app closed -----
 export async function askNotifyPermission() {
   if (!isNative()) return null;

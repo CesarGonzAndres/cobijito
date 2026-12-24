@@ -559,18 +559,75 @@ header { position: relative; }
 .sc-state { font-size: 21px; }
 .sc-next { font-size: 14px; }
 
-/* Su día, one card: state now (big), what comes next, progress to the nap window, stats, then the day list with an AHORA line */
-.dayclock-card { text-align: left; }
-.dc-state { font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; margin-top: 2px; }
-.dc-state:empty { display: none; }
-.dc-nextline { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; } .dc-nextline:empty { display: none; }
-.dc-nextline .sc-next { font-size: 16px; }
-.dc-bar { margin: 14px 0 4px; } .dc-bar.hidden { display: none; }
-.dcb-track { position: relative; height: 22px; border-radius: 12px; background: #ffffff14; overflow: hidden; }
-.dcb-track i { position: absolute; left: 0; top: 0; bottom: 0; background: #ffd35a; border-radius: 12px; }
-.dcb-track u { position: absolute; right: 0; top: 0; bottom: 0; width: 24%; border: 1.5px dashed #a78bfa; border-radius: 12px; background: repeating-linear-gradient(90deg, #a78bfa44 0 6px, #a78bfa1a 6px 12px); }
-.dcb-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 6px; }
-.dayclock-card .sleep-stats { margin: 12px 0 8px; }
-.dayclock-card .dayplan { padding: 0; margin-top: 6px; }
-.dp-nowline { display: flex; align-items: center; gap: 8px; color: #ffd35a; font-weight: 700; font-size: 12px; letter-spacing: .08em; margin: 4px 0; }
-.dp-nowline::before, .dp-nowline::after { content: ''; height: 2px; background: #ffd35a; border-radius: 2px; flex: 1; } .dp-nowline::before { flex: 0 0 10px; }
+/* Home, simple: the sky on top, the three buttons, and everything else folded into one "see the full day" section */
+.dayclock-card { padding-top: 10px; margin-bottom: 4px; }
+.more { background: var(--bg2); border-radius: 22px; padding: 4px 14px; margin-top: 14px; }
+.more > summary { list-style: none; cursor: pointer; padding: 14px 4px; font-weight: 650; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: '▾'; transition: transform .2s; } .more[open] > summary::after { transform: rotate(180deg); }
+.more .card { background: none; padding: 8px 0; box-shadow: none; } .more .dayplan { padding: 6px 0; }
+.more .sleep-stats { margin: 0 0 8px; }
+.dayclock-card { padding-bottom: 14px; } .sky-box { margin-bottom: -14px; } .dayclock-card .dc-next:empty { display: none; }
+
+/* Home, thumb layout: sky on top, the three buttons at the bottom where the thumb reaches. The sky + "Ver el día completo" take the top, the buttons sit on the floor of the screen. */
+#view-home:not(.hidden) { display: flex; flex-direction: column; min-height: calc(100dvh - 92px); }
+#view-home > .tiles { margin-top: auto; margin-bottom: 10px; }
+#view-home > .hint { margin-top: 0; }
+/* Night mode (small hours): the sky turns into one big number, buttons get bigger, everything dimmer */
+body.night #dayclock-svg { display: none; }
+body.night .sky-box { margin: 0; }
+body.night .dayclock-card { padding: 22px 16px 18px; text-align: center; background: none; }
+body.night .sky-center { position: static; transform: none; width: auto; background: none; text-shadow: none; padding: 0; gap: 8px; }
+body.night .sc-state { font-size: 44px; font-weight: 800; letter-spacing: -1px; color: var(--text); }
+body.night .sc-next { font-size: 16px; color: var(--muted); }
+body.night .tile[data-type=sleep].wide { min-height: 150px; }
+body.night .tile[data-type=sleep] .tile-time { font-size: 34px; }
+body.night .tile.wide[data-type=food], body.night .tile.wide[data-type=diaper] { min-height: 118px; }
+body.night .more { background: none; }
+body.night .tile[data-type=sleep] .tile-time { display: none; }
+#view-home > .more { margin-top: 14px; margin-bottom: 14px; }
+body.night .tile[data-type=sleep] .sub-main { font-size: 22px; }
+@media (max-height: 700px) { .dayclock-card { padding: 4px 8px 10px; } .more > summary { padding: 8px 4px; } #view-home > .more { margin: 8px 0; } .tile[data-type=sleep].wide { min-height: 78px; } .tile.wide[data-type=food], .tile.wide[data-type=diaper] { padding: 10px 14px; } .hint { display: none; } }
+
+/* Header: both sides share the same 16px margin as the cards, content centred on one line; bigger app name and icon, no square behind the icon */
+header { padding: 12px 16px 6px; align-items: center; }
+header > div:first-child { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+.brand { position: static; font-size: 15px; letter-spacing: .14em; gap: 8px; opacity: .95; color: var(--text); }
+.brand img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.baby { font-size: 22px; line-height: 1.15; }
+.age { font-size: 14px; }
+.head-right { gap: 12px; align-self: center; }
+.sync { margin-right: 0; }
+
+/* Salud tab */
+.hl-add { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 4px; }
+.hl-add button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 2px; background: var(--tile); border-radius: 16px; font-size: 12px; }
+.hl-add button span { font-size: 22px; line-height: 1; }
+.hl-add button b { font-weight: 600; }
+.hl-add button:active { background: var(--tile-hi); }
+.hl-card h3 { display: flex; align-items: center; gap: 6px; }
+.hl-last { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 8px 2px 4px; }
+.hl-last b { font-size: 34px; font-weight: 750; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.hl-last span { color: var(--muted); font-size: 14px; text-align: right; }
+.hl-chart { width: 100%; height: auto; display: block; margin: 4px 0; font-size: 9px; fill: var(--muted); }
+.hl-chart .g { stroke: #ffffff12; stroke-width: 1; }
+.hl-chart .c { fill: none; stroke: #ffffff33; stroke-width: 1; }
+.hl-chart .c.mid { stroke: #ffffff77; stroke-width: 1.5; }
+.hl-chart .me { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; }
+.hl-chart .dot { fill: var(--gold); stroke: var(--bg2); stroke-width: 2; }
+.hl-chart .pl { font-size: 8px; fill: #ffffff55; }
+.hl-chart .ax { font-size: 9px; }
+.hl-next { margin: 6px 2px; color: var(--gold); font-weight: 600; font-size: 14px; }
+.hl-fever { margin: 6px 0 10px; padding: 10px 12px; background: #ff7a7a1f; border-radius: 12px; font-size: 14px; line-height: 1.35; }
+.hl-more { margin: 4px auto 0; display: block; }
+.hl-meds { display: grid; gap: 6px; margin-bottom: 10px; }
+.hl-med { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; background: var(--tile); border-radius: 14px; padding: 10px 14px; gap: 0 10px; }
+.hl-med b { font-size: 15px; }
+.hl-med small { grid-column: 1; color: var(--muted); font-size: 13px; }
+.hl-med span { grid-row: 1 / span 2; grid-column: 2; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); display: grid; place-items: center; font-size: 20px; line-height: 1; }
+/* Caregiver (grandmother, nanny): only the logging screens; parent-only parts are hidden. */
+.care-only { display: none; }
+#app.care .care-only { display: block; }
+#app.care .parent-only { display: none !important; }
+.care-list { display: grid; gap: 6px; margin: 6px 0; }
+.care-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

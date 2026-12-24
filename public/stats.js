@@ -91,7 +91,8 @@ export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
     sleep: {
       perDayMs: sleepMs / days, totalMs: sleepMs, count: own.length,
       nightPerDayMs: nightMs / days, dayPerDayMs: (sleepMs - nightMs) / days,
-      longestMs: own.length ? Math.max(...own.map((s) => (s.end ?? now) - s.start)) : null,
+      // clipped to the period, same as the totals and the day bar (a night that began yesterday counts from 00:00)
+      longestMs: sleeps.length ? Math.max(0, ...sleeps.map((s) => overlap(s.start, s.end ?? now, from, to))) || null : null,
       napsPerDay: naps.length / days, wakeupsPerDay: wakeups / days, avgNapMs: avg(naps.map((s) => (s.end ?? now) - s.start)),
     },
     wake: { avgMs: avg(windows), count: windows.length },
