@@ -23,7 +23,7 @@ export function avatarState(events, now = Date.now()) { // events are newest fir
 const HAIR = '#2a1a14', EYE = '#1d1412';
 
 // ---------- shared parts ----------
-const zzz = `<g class="av-zzz"><text x="80" y="30">z</text><text x="88" y="19">z</text><text x="96" y="8">z</text></g>`;
+const zzz = `<g class="av-zzz"><text x="64" y="34">z</text><text x="72" y="24">z</text><text x="80" y="14">z</text></g>`;
 const heart = `<path class="av-heart" d="M84 14 C84 9 91 9 91 14 C91 9 98 9 98 14 C98 20 91 23 91 26 C91 23 84 20 84 14 Z"/>`;
 const spark = `<g class="av-spark"><path d="M14 30 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z"/><path d="M84 70 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5 Z"/></g>`;
 const bottle = (ol = '') => `<g class="av-bottle"><g transform="rotate(-55 50 70)">
