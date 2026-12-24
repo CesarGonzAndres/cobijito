@@ -21,6 +21,7 @@ export default {
     awakeFor: 'Acordada há', asleepFor: 'Dormindo há', noData: 'Toque em um cartão para anotar',
     lastSlept: 'Última soneca {d}', ago: 'há {t}', justNow: 'agora há pouco', never: 'sem registros', partnerLogged: '{n} anotou: {x}', syncOk: 'Sincronizado', syncPending: 'Salvando…', mlToday: '{v} hoje', lastPoo: 'último cocô {t}',
     left: 'Esquerdo', right: 'Direito', L: 'Esq', R: 'Dir', nextSide: 'Próximo: {s}',
+    howQ: 'Como ela dorme? (opcional)', how_crib: 'Berço', how_arms: 'Colo', how_stroller: 'Carrinho', how_walk: 'Passeio',
     pee: 'Xixi', poo: 'Cocô', both: 'Os dois',
     startSleep: 'Começar a dormir', stopSleep: 'Acordou', startNursing: 'Começar', switchSide: 'Trocar para {s}', stop: 'Terminar',
     howMuch: 'Quanto tomou?', save: 'Salvar', cancel: 'Cancelar', delete: 'Apagar', confirmDelete: 'Apagar este registro?',

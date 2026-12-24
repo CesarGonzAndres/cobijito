@@ -22,6 +22,7 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     awakeFor: 'Despierta hace', asleepFor: 'Durmiendo hace', noData: 'Toca una tarjeta para anotar',
     lastSlept: 'Última siesta {d}', ago: 'hace {t}', justNow: 'recién', never: 'sin registros', partnerLogged: '{n} anotó: {x}', syncOk: 'Sincronizado', syncPending: 'Guardando…', mlToday: '{v} hoy', lastPoo: 'última caca {t}',
     left: 'Izquierdo', right: 'Derecho', L: 'Izq', R: 'Der', nextSide: 'Siguiente: {s}',
+    howQ: '¿Cómo duerme? (opcional)', how_crib: 'Cuna', how_arms: 'Brazos', how_stroller: 'Coche', how_walk: 'Paseo',
     pee: 'Pipí', poo: 'Caca', both: 'Ambos',
     startSleep: 'Empezar a dormir', stopSleep: 'Despertó', startNursing: 'Empezar', switchSide: 'Cambiar a {s}', stop: 'Terminar',
     howMuch: '¿Cuánto tomó?', save: 'Guardar', cancel: 'Cancelar', delete: 'Borrar', confirmDelete: '¿Borrar este registro?',

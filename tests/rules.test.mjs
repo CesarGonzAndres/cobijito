@@ -81,6 +81,9 @@ const seat = (db, u, role, fid='f1') => { const x = writeBatch(db); x.set(doc(db
 await chk('cannot squat a seat without a member doc', assertFails(setDoc(doc(C,'families/f1/roles/mama'),{uid:'c'})));
 await chk('member cannot change plan fields via diff', assertFails(updateDoc(doc(A,'families/f1'),{schemaVersion:9})));
 await chk('member cannot add unknown field to family', assertFails(updateDoc(doc(A,'families/f1'),{hack:1})));
+await chk('sleep with how=stroller ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/events/h1'),{type:'sleep',start:1,how:'stroller'})));
+await chk('how with unknown value rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/h2'),{type:'sleep',start:1,how:'car'})));
+await chk('how on a diaper rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/h3'),{type:'diaper',start:1,how:'crib'})));
 await chk('event with unknown field rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/z'),{type:'sleep',start:1,evil:'x'})));
 await chk('event with bad type rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/z'),{type:'hack',start:1})));
 await chk('event with huge ml rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/z'),{type:'bottle',start:1,ml:99999})));

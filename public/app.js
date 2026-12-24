@@ -7,7 +7,7 @@ import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay, dayVsNight } from './stats.js';
 import { sleepLabels, windowNumber, morningWake } from './naps.js';
-import { pattern } from './pattern.js';
+import { pattern, HOWS } from './pattern.js';
 import { learned } from './learned.js';
 import { upcoming } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
@@ -16,6 +16,7 @@ import { dayPlan } from './dayplan.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
+const HOW_ICON = { crib: '🛏️', arms: '🤱', stroller: '🛒', walk: '🚶' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
 import { createHealth } from './healthview.js';
@@ -393,7 +394,7 @@ function sleepIcon(e) {
 }
 function detail(e) {
   if (e.type === 'daily') return t('daily');
-  if (e.type === 'sleep' || e.type === 'wake') return e.end ? dur(e.end - e.start) : `${t('running')} · ${dur(Date.now() - e.start)}`;
+  if (e.type === 'sleep' || e.type === 'wake') return (e.end ? dur(e.end - e.start) : `${t('running')} · ${dur(Date.now() - e.start)}`) + (e.how && HOWS.includes(e.how) ? ` · ${t('how_' + e.how)}` : '');
   if (e.type === 'nursing') return `${sideName(e.side)} · ${e.end ? dur(e.end - e.start) : t('running')}`;
   if (e.type === 'pump') return vol(e.ml);
   if (e.type === 'bottle') return vol(e.ml);
@@ -844,16 +845,23 @@ function onSleep() {
     ${nt ? `<p class="nap-line" id="st-nap">${esc(napLine(nt))}</p>` : ''}
     <p class="muted center">${r ? t('wokeUpWhen') : t('fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
+    <p class="muted center how-q">${t('howQ')}</p>
+    <div class="how-chips" id="how">${HOWS.map((h) => `<button data-how="${h}" class="${r?.how === h ? 'on' : ''}" aria-pressed="${r?.how === h}">${HOW_ICON[h]}<span>${t('how_' + h)}</span></button>`).join('')}</div>
     ${r ? `<div class="sheet-actions"><button class="danger" id="sc">${t('cancelSleep')}</button></div>` : ''}`, (s) => {
     if (since) sheetTimer = setInterval(() => { const el = s.querySelector('#st'); if (el) el.textContent = dur(Date.now() - since); const n = s.querySelector('#st-nap'); if (n && nt) n.textContent = napLine(nt); }, 1000);
+    let how = r?.how || null; // optional: how this sleep goes; saved together with the tap on a time
+    s.querySelectorAll('[data-how]').forEach((b) => b.onclick = () => {
+      how = how === b.dataset.how ? null : b.dataset.how;
+      s.querySelectorAll('[data-how]').forEach((x) => { const on = x.dataset.how === how; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    });
     s.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
       const at = Date.now() - b.dataset.m * MIN; closeSheet();
       if (r) act(async () => {
         const others = ofType('sleep').filter((x) => x.end == null && x.id !== r.id);
         for (const o of others) await store.update(o.id, { end: at }); // both phones may have started one
-        return updU(r, { end: at });
+        return updU(r, how ? { end: at, how } : { end: at });
       }, t('stopSleep'));
-      else act(() => addU({ type: 'sleep', start: at, end: null }), t('sleeping'));
+      else act(() => addU(how ? { type: 'sleep', start: at, end: null, how } : { type: 'sleep', start: at, end: null }), t('sleeping'));
     });
     s.querySelector('#sc')?.addEventListener('click', () => { closeSheet(); act(() => delU(r), t('deleted')); });
   });
@@ -975,6 +983,7 @@ function openEditor(e) {
     ${e.type === 'nursing' ? `<label class="field">${t('side')}<select id="eside"><option value="L">${t('left')}</option><option value="R">${t('right')}</option></select></label>` : ''}
     ${e.type === 'bottle' || e.type === 'pump' ? `<label class="field">${t('amount', { u: unit })}<input id="eml" type="number" inputmode="decimal" step="${unit === 'oz' ? '0.5' : '1'}" min="0.5" value="${e.ml ? vnum(e.ml) : ''}"></label>` : ''}
     ${e.type === 'screen' ? `<label class="field">${t('screenMins')}<input id="emin" type="number" inputmode="numeric" min="1" value="${e.mins || ''}"></label>` : ''}
+    ${e.type === 'sleep' ? `<label class="field">${t('howQ')}<select id="ehow"><option value="">—</option>${HOWS.map((h) => `<option value="${h}">${t('how_' + h)}</option>`).join('')}</select></label>` : ''}
     ${e.type === 'diaper' ? `<label class="field">${t('kind')}<select id="ekind">${['pee', 'poo', 'both'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label>` : ''}
     <p class="error" id="eerr"></p>
     <div class="sheet-actions">
@@ -983,6 +992,7 @@ function openEditor(e) {
     </div>`, (s) => {
     if (e.side && e.type === 'nursing') s.querySelector('#eside').value = e.side;
     if (e.kind) s.querySelector('#ekind').value = e.kind;
+    if (e.how) s.querySelector('#ehow').value = e.how;
     s.querySelector('#ec')?.addEventListener('click', () => closeSheet());
     s.querySelector('#ed')?.addEventListener('click', () => { closeSheet(); act(() => delU(e), t('deleted')); });
     s.querySelector('#ev').onclick = () => {
@@ -997,6 +1007,7 @@ function openEditor(e) {
       if (e.type === 'bottle' || e.type === 'pump') { out.ml = toMl(+s.querySelector('#eml').value); if (!(out.ml > 0)) return; }
       if (e.type === 'screen') { out.mins = +s.querySelector('#emin').value; if (!(out.mins > 0)) return; }
       if (e.type === 'diaper') out.kind = s.querySelector('#ekind').value;
+      if (e.type === 'sleep') { const h = s.querySelector('#ehow').value; if (h) out.how = h; else if (e.how) out.how = null; } // null clears it
       closeSheet();
       act(() => (isNew ? addU(out) : updU(e, out)));
     };
@@ -1515,10 +1526,10 @@ $('#btn-export').onclick = () => exportCsv();
 async function exportCsv() {
   const all = await store.allEvents();
   const kids = Object.fromEntries(babies.map((b) => [b.id, b.name]));
-  const rows = [['date', 'time', 'type', 'end', 'minutes', 'ml', 'side', 'kind', 'by', 'child']];
+  const rows = [['date', 'time', 'type', 'end', 'minutes', 'ml', 'side', 'kind', 'how', 'by', 'child']];
   for (const e of all.slice().reverse()) {
     const d = new Date(e.start), pad = (n) => String(n).padStart(2, '0');
-    rows.push([`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.type, e.end && e.end !== e.start ? new Date(e.end).toISOString() : '', e.type === 'screen' ? e.mins : e.end && e.end !== e.start ? Math.round((e.end - e.start) / 60000) : '', e.ml ?? '', e.side ?? '', e.kind ?? '', e.by ?? '', kids[store.babyId] || settings.babyName || '']);
+    rows.push([`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.type, e.end && e.end !== e.start ? new Date(e.end).toISOString() : '', e.type === 'screen' ? e.mins : e.end && e.end !== e.start ? Math.round((e.end - e.start) / 60000) : '', e.ml ?? '', e.side ?? '', e.kind ?? '', e.how ?? '', e.by ?? '', kids[store.babyId] || settings.babyName || '']);
   }
   const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
   if (await native.shareText(csv, 'cobijito.csv')) return; // the app has no download folder: hand the text to the share sheet
