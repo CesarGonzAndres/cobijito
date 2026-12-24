@@ -1603,22 +1603,31 @@ function startApp() {
 function renderHeaderName() { $('#baby-name').textContent = settings.babyName || t('addName'); $('#baby-name').classList.toggle('hidden', babies.length > 1); }
 
 // ---------- boot ----------
+// The first screen shows only a moon. If the store or the sign-in never answers (slow network, blocked Firebase), say so and offer a retry instead of waiting forever. Local data is never touched.
+let bootTimer = null;
+function hideBoot() { clearTimeout(bootTimer); $('#boot').classList.add('hidden'); }
+function bootStuck() { if ($('#boot').classList.contains('hidden')) return; $('#boot-msg').classList.remove('hidden'); $('#btn-boot-retry').classList.remove('hidden'); }
 async function boot() {
   applyStatic();
-  store = await createStore();
+  $('#btn-boot-retry').onclick = () => location.reload();
+  bootTimer = setTimeout(bootStuck, 8000);
+  try { store = await createStore(); } catch (e) { console.error(e); bootStuck(); return; }
   store.onSync((ok) => { $('#sync').classList.toggle('pending', !ok); renderSync(); });
   store.onAuth(async (user) => {
+    clearTimeout(bootTimer); if (user) bootTimer = setTimeout(bootStuck, 15000); // signed in: the family lookup below must hide the boot screen soon
+    else hideBoot();
     unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
     if (!user) { hideGate(); $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
     if (!user.verified) { // password account that has not confirmed its email yet
-      $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); return;
+      $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); hideBoot(); return;
     }
     $('#verify').classList.add('hidden');
     if (localStorage.getItem('consentPending')) { store.saveConsent().then(() => localStorage.removeItem('consentPending')).catch(() => {}); }
     let fam;
     try { fam = await store.loadFamily(); }
-    catch (e) { console.error(e); $('#login-error').textContent = friendly(e, t); store.logout(); return; }
+    catch (e) { console.error(e); hideBoot(); $('#login-error').textContent = friendly(e, t); store.logout(); return; }
     if (!fam) showFamilyScreen(); else startApp();
+    hideBoot();
   });
   setInterval(renderHome, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderHome(); });
