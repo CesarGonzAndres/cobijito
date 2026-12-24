@@ -173,6 +173,9 @@ await chk('cannot look up another email', assertFails(getDocs(query(collectionGr
 await chk('cannot list all members', assertFails(getDocs(collectionGroup(C,'members'))));
 await chk('unverified email cannot look up', assertFails(getDocs(query(collectionGroup(M1u,'members'),where('email','==','m1@x.com')))));
 // Health log
+await chk('sleep with how=crib ok (live rules accept it)', assertSucceeds(setDoc(doc(A,'families/free/babies/k/events/how1'),{type:'sleep',start:1,how:'crib'})));
+await chk('how on a non-sleep event rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/how2'),{type:'diaper',start:1,how:'crib'})));
+await chk('bad how value rejected', assertFails(setDoc(doc(A,'families/free/babies/k/events/how3'),{type:'sleep',start:1,how:'x'})));
 await chk('health: weight record ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/health/h1'),{kind:'weight',at:1,v:6.4,by:'A'})));
 await chk('health: vaccine with next dose ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/health/h2'),{kind:'vaccine',at:1,name:'Hexavalente',due:99,note:'Cesfam'})));
 await chk('health: medicine ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/health/h3'),{kind:'med',at:1,name:'Paracetamol',dose:'2,5 ml'})));

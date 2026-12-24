@@ -155,7 +155,7 @@ service cloud.firestore {
     }
 
     function validEvent(d) {
-      return d.keys().hasOnly(['type', 'start', 'end', 'side', 'ml', 'kind', 'by', 'mins', 'item'])
+      return d.keys().hasOnly(['type', 'start', 'end', 'side', 'ml', 'kind', 'how', 'by', 'mins', 'item'])
         && d.type in ['sleep', 'nursing', 'bottle', 'pump', 'diaper', 'daily', 'screen']
         && d.start is number
         && (!('end' in d) || d.end == null || d.end is number)
@@ -163,6 +163,8 @@ service cloud.firestore {
         && (!('mins' in d) || (d.mins is number && d.mins > 0 && d.mins <= 1440))
         && (!('side' in d) || d.side == null || d.side in ['L', 'R', 'both'])
         && (!('kind' in d) || d.kind in ['pee', 'poo', 'both'])
+        // how a sleep started (live since 12-23; the nap-type PR #71 writes it)
+        && (!('how' in d) || (d.type == 'sleep' && d.how in ['crib', 'arms', 'stroller', 'walk']))
         && str(d, 'by', 60) && str(d, 'item', 60);
     }
     function validHealth(d) {
