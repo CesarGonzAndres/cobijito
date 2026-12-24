@@ -48,7 +48,7 @@ export default {
     nursingPerDay: 'Peito por dia · duração', diapersPerDay: 'Fraldas por dia', peePerDay: 'Com xixi por dia', pooPerDay: 'Com cocô por dia',
     periodMonth: 'Últimos 30 dias', vsPrevMonth: 'As setas comparam com os 30 dias anteriores.', noPrevMonth: 'Com 2 meses de dados você verá a comparação.', feedsByDay: 'Mamadas por dia', diapersByDay: 'Fraldas por dia',
     same: 'igual', vsPrev: 'As setas comparam com os 7 dias anteriores.', noPrev: 'Com 2 semanas de dados você verá a comparação.',
-    daysSoFar: 'Médias de {n} dias', daysSoFarOne: 'Média de 1 dia', todaySoFar: 'O que passou de hoje. As médias por dia são de hoje até agora.',
+    daysSoFar: 'Médias de {n} dias', daysSoFarOne: 'Média de 1 dia', todaySoFar: 'Das 00:00 às {t}. Inclui a madrugada.',
     sleepHoursByDay: 'Horas de sono por dia', mlByDay: '{u} por dia', summaryEmpty: 'Ainda não há dados para o resumo.',
     tTitle: 'Tendências do sono', tSleep: 'Sono por dia', tNight: 'Sono noturno', tDay: 'Sono diurno', tNap: 'Soneca média', tWakeups: 'Despertares por noite', tLongest: 'Maior período',
     insTitle: 'O que vimos esta semana', inSleep: 'Dormiu em média {h} por dia.',

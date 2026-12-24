@@ -688,7 +688,7 @@ function renderSummary() {
   const full = period === 'month' ? 30 : 7;
   const note = period !== 'day'
     ? `<p class="muted small center">${cur.days < full ? t(cur.days === 1 ? 'daysSoFarOne' : 'daysSoFar', { n: cur.days }) + ' · ' : ''}${prev ? t(period === 'month' ? 'vsPrevMonth' : 'vsPrev') : t(period === 'month' ? 'noPrevMonth' : 'noPrev')}</p>`
-    : `<p class="muted small center">${t('todaySoFar')}</p>`;
+    : `<p class="muted small center">${t('todaySoFar', { t: clock(Date.now()) })}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
   body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() + learnedCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() + dayNightCard() : '') + insCard
