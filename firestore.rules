@@ -23,6 +23,14 @@ service cloud.firestore {
     // subscription (7-day free trial, then charged) is confirmed by the RevenueCat webhook.
     function setupOpen(fid) { return planActive(fid) || (!frozen() && family(fid).plan == 'pending'); }
     function isMember(fid) { return signedIn() && exists(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)); }
+    // Roles: papa/mama (seats of the family) and 'cuidador' (grandmother, nanny: at most 2, seats care1/care2).
+    // A member document without a role counts as a parent (older data).
+    function memberRole(fid) { return get(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)).data.get('role', 'papa'); }
+    function isParent(fid) { return isMember(fid) && memberRole(fid) in ['papa', 'mama']; }
+    function isCaregiver(fid) { return isMember(fid) && memberRole(fid) == 'cuidador'; }
+    // A caregiver only logs the basics, and only touches entries from the last 2 days ("today and yesterday").
+    function careWindow(ms) { return ms is number && ms > now() - 2 * 86400000; }
+    function careType(d) { return d.type in ['sleep', 'nursing', 'bottle', 'diaper', 'daily']; }
     function str(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
 
     // Written only by the server (RevenueCat webhook) when a store free trial starts: that person has used their one free trial.
@@ -59,42 +67,57 @@ service cloud.firestore {
             && request.resource.data.trialEndsAt <= now() + 8 * 86400000));
       allow read: if isMember(fid);
       // Members may only change the invite code; owner, plan and dates are untouchable from a phone.
-      allow update: if isMember(fid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inviteCode', 'inviteExpiresAt'])
-        && str(request.resource.data, 'inviteCode', 12);
+      allow update: if isParent(fid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inviteCode', 'inviteExpiresAt', 'careCode', 'careExpiresAt'])
+        && str(request.resource.data, 'inviteCode', 12) && str(request.resource.data, 'careCode', 12);
       allow delete: if isMember(fid) && resource.data.ownerUid == request.auth.uid;
 
       // Exactly two seats per family: 'papa' and 'mama'. A seat is a create-only document, so it can never be taken twice,
       // and it can only be created together with the member document that claims it (no squatting someone else's family).
+      // Caregivers have two more seats, care1 and care2 (so never more than two), claimed through the member's 'seat'.
       match /roles/{role} {
-        allow read: if isMember(fid);
-        allow create: if signedIn() && role in ['papa', 'mama'] && request.resource.data.keys().hasOnly(['uid'])
+        allow read: if isParent(fid);
+        allow create: if signedIn() && role in ['papa', 'mama', 'care1', 'care2'] && request.resource.data.keys().hasOnly(['uid'])
           && request.resource.data.uid == request.auth.uid
-          && getAfter(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)).data.role == role;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+          && (getAfter(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)).data.role == role
+              || getAfter(/databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid)).data.get('seat', '') == role);
+        // Leave your own seat, or a parent frees a caregiver's seat.
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || (role in ['care1', 'care2'] && isParent(fid)));
       }
       match /members/{uid} {
-        allow read: if isMember(fid);
+        // Parents see everyone; a caregiver sees only themselves (no parent emails).
+        allow read: if isMember(fid) && (request.auth.uid == uid || memberRole(fid) != 'cuidador');
         // Join: as the owner of a brand-new family, or with a valid, unexpired invite code that belongs to this family.
         // The member must also hold the seat for the role they claim (written in the same batch).
         allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['email', 'name', 'joinedAt', 'role', 'code'])
+          && request.resource.data.keys().hasOnly(['email', 'name', 'joinedAt', 'role', 'code', 'seat'])
           && str(request.resource.data, 'email', 120) && str(request.resource.data, 'name', 60)
-          && request.resource.data.role in ['papa', 'mama']
-          && getAfter(/databases/$(database)/documents/families/$(fid)/roles/$(request.resource.data.role)).data.uid == uid
-          && (getAfter(/databases/$(database)/documents/families/$(fid)).data.ownerUid == uid
-              || (invite(request.resource.data.code).familyId == fid
-                  && invite(request.resource.data.code).expiresAt > now()));
-        // Leave yourself, or the owner removes anyone.
-        allow delete: if signedIn() && (request.auth.uid == uid || family(fid).ownerUid == request.auth.uid);
+          && (
+            // a parent
+            (request.resource.data.role in ['papa', 'mama'] && !('seat' in request.resource.data)
+              && getAfter(/databases/$(database)/documents/families/$(fid)/roles/$(request.resource.data.role)).data.uid == uid
+              && (getAfter(/databases/$(database)/documents/families/$(fid)).data.ownerUid == uid
+                  || (invite(request.resource.data.code).familyId == fid
+                      && invite(request.resource.data.code).expiresAt > now()
+                      && invite(request.resource.data.code).get('role', '') != 'cuidador')))
+            // a caregiver: only with a caregiver invite made by a parent, and only into a free caregiver seat
+            || (request.resource.data.role == 'cuidador' && request.resource.data.seat in ['care1', 'care2']
+              && getAfter(/databases/$(database)/documents/families/$(fid)/roles/$(request.resource.data.seat)).data.uid == uid
+              && invite(request.resource.data.code).familyId == fid
+              && invite(request.resource.data.code).expiresAt > now()
+              && invite(request.resource.data.code).get('role', '') == 'cuidador')
+          );
+        // Leave yourself, the owner removes anyone, or a parent removes a caregiver.
+        allow delete: if signedIn() && (request.auth.uid == uid || family(fid).ownerUid == request.auth.uid
+          || (resource.data.get('role', '') == 'cuidador' && isParent(fid)));
       }
 
       // Puntadas (coins, streak days, owned guides). Every field only grows; limits keep the document small.
       // Bought Puntadas: members can read the balance, only the server (Admin SDK) writes it.
-      match /wallet/{id} { allow read: if isMember(fid); allow write: if false; }
+      match /wallet/{id} { allow read: if isParent(fid); allow write: if false; }
       match /rewards/{id} {
-        allow read: if isMember(fid);
-        allow create, update: if isMember(fid) && planActive(fid) && request.resource.data.keys().hasOnly(['days', 'bonus', 'owned'])
+        allow read: if isParent(fid);
+        allow create, update: if isParent(fid) && planActive(fid) && request.resource.data.keys().hasOnly(['days', 'bonus', 'owned'])
           && (!('days' in request.resource.data) || (request.resource.data.days is map && request.resource.data.days.size() <= 400))
           && (!('bonus' in request.resource.data) || (request.resource.data.bonus is map && request.resource.data.bonus.size() <= 200))
           && (!('owned' in request.resource.data) || (request.resource.data.owned is list && request.resource.data.owned.size() <= 100));
@@ -103,17 +126,24 @@ service cloud.firestore {
       // One or more children; each has its own events and settings. Every write is shape-checked so nobody can stuff
       // arbitrary or oversized data into the database.
       match /babies/{bid} {
-        allow read, delete: if isMember(fid);
-        allow create, update: if isMember(fid) && setupOpen(fid)
+        allow read: if isMember(fid);
+        allow delete: if isParent(fid);
+        allow create, update: if isParent(fid) && setupOpen(fid)
           && request.resource.data.keys().hasOnly(['name', 'createdAt'])
           && str(request.resource.data, 'name', 40);
         match /events/{id} {
-          allow read, delete: if isMember(fid);
-          allow create, update: if isMember(fid) && planActive(fid) && validEvent(request.resource.data);
+          // Reads cannot be limited by date: rules cannot prove a query's date bound against the clock. The caregiver screen only asks for today.
+          allow read: if isMember(fid);
+          allow delete: if isParent(fid) || (isCaregiver(fid) && careWindow(resource.data.start));
+          allow create: if planActive(fid) && validEvent(request.resource.data)
+            && (isParent(fid) || (isCaregiver(fid) && careType(request.resource.data) && careWindow(request.resource.data.start)));
+          allow update: if planActive(fid) && validEvent(request.resource.data)
+            && (isParent(fid) || (isCaregiver(fid) && careType(request.resource.data) && careWindow(request.resource.data.start) && careWindow(resource.data.start)));
         }
         match /meta/{id} {
-          allow read, delete: if isMember(fid);
-          allow create, update: if isMember(fid) && setupOpen(fid) && validSettings(request.resource.data);
+          allow read: if isMember(fid);
+          allow delete: if isParent(fid);
+          allow create, update: if isParent(fid) && setupOpen(fid) && validSettings(request.resource.data);
         }
       }
     }
@@ -151,10 +181,12 @@ service cloud.firestore {
     // only members create them.
     match /invites/{code} {
       allow get: if signedIn() && resource.data.expiresAt > now();
-      allow create: if signedIn() && code.size() == 10 && isMember(request.resource.data.familyId)
+      allow create: if signedIn() && code.size() == 10 && isParent(request.resource.data.familyId)
         && request.resource.data.keys().hasOnly(['familyId', 'createdBy', 'role', 'expiresAt'])
-        && request.resource.data.expiresAt is number && request.resource.data.expiresAt <= now() + 8 * 86400000;
-      allow delete: if signedIn() && isMember(resource.data.familyId);
+        && request.resource.data.expiresAt is number && request.resource.data.expiresAt <= now() + 8 * 86400000
+        && (request.resource.data.role != 'cuidador' || request.resource.data.expiresAt <= now() + 2 * 86400000);
+      // A caregiver invite is used once: whoever joins with it deletes it.
+      allow delete: if signedIn() && (isParent(resource.data.familyId) || resource.data.get('role', '') == 'cuidador');
     }
 
     // Remote controls written from the console only: {minBuild: number, readOnly: bool}.

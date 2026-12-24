@@ -56,6 +56,8 @@ function localStore() {
     async createFamily() {}, async joinFamily() {},
     async inviteCode() { return 'LOCAL000'; }, async newInviteCode() { return 'LOCAL000'; },
     async members() { return [{ uid: 'local', name: 'Test', role: 'papa' }]; },
+    role() { return localStorage.getItem('bt-role') || 'papa'; }, // tests set 'cuidador' to see the caregiver screens
+    async careCode() { return 'CARE000000'; }, async removeCaregiver() {},
     async plan() { return { plan: 'free' }; },
     async trialUsed() { return false; },
     subscribePlan(cb) { cb({ plan: 'free' }); return () => {}; },
@@ -93,6 +95,7 @@ async function firebaseStore() {
   let fid = null;
   const me = () => auth.currentUser;
   const fam = (...p) => F.doc(db, 'families', fid, ...p);
+  let myRole = 'papa'; // 'papa' | 'mama' | 'cuidador' (grandmother, nanny)
   let bid = null; // the child being looked at; each child has its own events and settings
   const babyDoc = (id = bid) => fam('babies', id);
   const eventsCol = () => F.collection(db, 'families', fid, 'babies', bid, 'events');
@@ -156,7 +159,9 @@ async function firebaseStore() {
       try { await F.getDoc(F.doc(db, 'families', id)); } // fails with permission-denied if we are no longer a member
       catch (e) { if (e.code === 'permission-denied') { await F.deleteDoc(F.doc(db, 'users', me().uid)); return null; } throw e; }
       fid = id;
+      try { myRole = (await F.getDoc(fam('members', me().uid))).data()?.role || 'papa'; } catch { myRole = 'papa'; }
       let babies = (await F.getDocs(babiesCol())).docs.map((d) => ({ id: d.id }));
+      if (!babies.length && myRole === 'cuidador') return { id }; // a caregiver never creates children
       if (!babies.length) { const r = F.doc(babiesCol()); await F.setDoc(r, { name: '', createdAt: Date.now() }); babies = [{ id: r.id }]; }
       pickBaby(babies); return { id };
     },
@@ -181,25 +186,51 @@ async function firebaseStore() {
       catch (e) { if (e.code === 'permission-denied' || e.code === 'not-found') inv = null; else throw e; } // no connection must not read as "that code does not exist"
       if (!code || !inv?.exists()) throw Object.assign(new Error('invalid-code'), { code: 'invalid-code' });
       const id = inv.data().familyId, uid = me().uid;
-      const role = inv.data().role === 'papa' ? 'mama' : 'papa'; // the invite carries the creator's seat; we take the other
+      const asCare = inv.data().role === 'cuidador'; // grandmother / nanny invite: no parent seat, at most 2 caregivers
+      const role = asCare ? 'cuidador' : inv.data().role === 'papa' ? 'mama' : 'papa'; // the invite carries the creator's seat; we take the other
       // Already a member (same account on another phone, or a double tap whose first attempt worked): just re-enter.
       const already = async () => { try { return (await F.getDoc(F.doc(db, 'families', id, 'members', uid))).exists(); } catch { return false; } };
       const enter = async () => {
         await F.setDoc(F.doc(db, 'users', uid), { familyId: id });
         fid = id;
+        try { myRole = (await F.getDoc(fam('members', uid))).data()?.role || 'papa'; } catch { myRole = 'papa'; }
         const babies = (await F.getDocs(babiesCol())).docs.map((d) => ({ id: d.id }));
         if (babies.length) pickBaby(babies);
       };
       if (await already()) return enter();
-      const b = F.writeBatch(db);
-      b.set(F.doc(db, 'families', id, 'roles', role), { uid });
-      b.set(F.doc(db, 'families', id, 'members', uid), memberData({ code, role }));
-      b.set(F.doc(db, 'users', uid), { familyId: id });
-      try { await b.commit(); }
+      const attempt = async (seat) => {
+        const b = F.writeBatch(db);
+        b.set(F.doc(db, 'families', id, 'roles', seat), { uid });
+        b.set(F.doc(db, 'families', id, 'members', uid), memberData(asCare ? { code, role, seat } : { code, role }));
+        b.set(F.doc(db, 'users', uid), { familyId: id });
+        if (asCare) b.delete(F.doc(db, 'invites', code)); // a caregiver invite works once
+        await b.commit();
+      };
+      try {
+        if (!asCare) await attempt(role);
+        else { try { await attempt('care1'); } catch (e) { if (e.code !== 'permission-denied') throw e; await attempt('care2'); } } // seat 1 taken: try seat 2
+      }
       catch (e) { if (e.code === 'permission-denied') { if (await already()) return enter(); throw Object.assign(new Error('family-full'), { code: 'family-full' }); } throw e; }
-      fid = id;
+      fid = id; myRole = role;
       const babies = (await F.getDocs(babiesCol())).docs.map((d) => ({ id: d.id }));
       if (babies.length) pickBaby(babies);
+    },
+    role() { return myRole; },
+    // Invite for a grandmother or nanny: valid 24 hours, works once, only a parent can make it. A new one replaces the old.
+    async careCode() {
+      const f = await F.getDoc(fam()), old = f.data().careCode, code = makeCode();
+      const b = F.writeBatch(db), expiresAt = Date.now() + 864e5;
+      b.set(F.doc(db, 'invites', code), { familyId: fid, createdBy: me().uid, role: 'cuidador', expiresAt });
+      b.update(fam(), { careCode: code, careExpiresAt: expiresAt });
+      if (old) b.delete(F.doc(db, 'invites', old));
+      await b.commit();
+      return code;
+    },
+    async removeCaregiver(m) { // a parent takes a caregiver out and frees the seat
+      const b = F.writeBatch(db);
+      b.delete(fam('members', m.uid));
+      if (m.seat) b.delete(fam('roles', m.seat));
+      await b.commit();
     },
     async inviteCode() {
       const f = (await F.getDoc(fam())).data();
@@ -245,8 +276,16 @@ async function firebaseStore() {
     // Leave the family. The last one out takes the baby's data with them (nothing is left orphaned).
     async leaveFamily() {
       const uid = me().uid;
+      if (myRole === 'cuidador') { // a caregiver just steps out (cannot list the family)
+        const mineDoc = (await F.getDoc(fam('members', uid))).data();
+        await F.deleteDoc(fam('members', uid));
+        if (mineDoc?.seat) await F.deleteDoc(fam('roles', mineDoc.seat));
+        await F.deleteDoc(F.doc(db, 'users', uid));
+        fid = null; return;
+      }
       const ms = await store.members();
-      if (ms.length <= 1) {
+      if (ms.filter((m) => m.role !== 'cuidador').length <= 1) { // the last parent takes the family with them, caregivers included
+        for (const c of ms.filter((m) => m.role === 'cuidador')) { await F.deleteDoc(fam('members', c.uid)); if (c.seat) await F.deleteDoc(fam('roles', c.seat)); }
         for (const bb of (await F.getDocs(babiesCol())).docs) {
           const evs = await F.getDocs(F.collection(db, 'families', fid, 'babies', bb.id, 'events'));
           await batched(evs.docs.map((d) => d.ref), (b, r) => b.delete(r));
@@ -255,6 +294,7 @@ async function firebaseStore() {
         }
         const f = await F.getDoc(fam());
         if (f.data()?.inviteCode) await F.deleteDoc(F.doc(db, 'invites', f.data().inviteCode));
+        if (f.data()?.careCode) await F.deleteDoc(F.doc(db, 'invites', f.data().careCode));
         await F.deleteDoc(fam()); // the family doc goes before our membership, which the rule depends on
       }
       const mine = ms.find((m) => m.uid === uid);
