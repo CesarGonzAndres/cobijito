@@ -2,7 +2,7 @@
 //  - Firebase (shared, real time) when firebase-config.js has an apiKey
 //  - Local (this device only) for testing before Firebase is set up
 // Event: { id, type: 'sleep'|'nursing'|'bottle'|'diaper', start: ms, end: ms|null,
-//          side?: 'L'|'R', ml?: number, kind?: 'pee'|'poo'|'both', by?: string }
+//          side?: 'L'|'R', ml?: number, kind?: 'pee'|'poo'|'both', how?: 'crib'|'arms'|'stroller'|'walk' (sleep only), by?: string }
 import { firebaseConfig } from './firebase-config.js';
 import { appConfig } from './app-config.js';
 import { parseInviteCode } from './invite-link.js';
@@ -359,7 +359,7 @@ async function firebaseStore() {
     async importLegacy() {
       const evs = await F.getDocs(F.collection(db, 'events'));
       const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])); // the rules only accept known fields
-      await batched(evs.docs, (b, d) => b.set(F.doc(eventsCol(), d.id), pick(d.data(), ['type', 'start', 'end', 'side', 'ml', 'kind', 'by', 'mins', 'item']))); // into the first child
+      await batched(evs.docs, (b, d) => b.set(F.doc(eventsCol(), d.id), pick(d.data(), ['type', 'start', 'end', 'side', 'ml', 'kind', 'how', 'by', 'mins', 'item']))); // into the first child
       const s = await F.getDoc(F.doc(db, 'meta', 'settings'));
       if (s.exists()) await F.setDoc(settingsDoc(), pick(s.data(), ['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex']), { merge: true });
     },
@@ -376,7 +376,7 @@ async function firebaseStore() {
     },
     // Writes apply locally at once and sync in the background (also offline), so don't wait for the server.
     async add(ev) { const ref = F.doc(eventsCol()); fire(F.setDoc(ref, { ...ev, by: store.user?.name || '' })); return ref.id; },
-    async update(id, patch) { fire(F.updateDoc(F.doc(eventsCol(), id), patch)); },
+    async update(id, patch) { fire(F.updateDoc(F.doc(eventsCol(), id), patch.how === null ? { ...patch, how: F.deleteField() } : patch)); }, // how: null removes the field
     async remove(id) { fire(F.deleteDoc(F.doc(eventsCol(), id))); },
     subscribeSettings(cb) { return F.onSnapshot(settingsDoc(), (s) => cb(s.data() || {}), () => {}); },
     // Health log per child (families/{fid}/babies/{bid}/health): growth, vaccines, temperature, medicines. Small, so the whole list stays live.

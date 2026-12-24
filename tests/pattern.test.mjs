@@ -59,6 +59,23 @@ const mid = [];
 for (let d = -12; d < 0; d++) mid.push({ type: 'sleep', start: at(d, 10), end: at(d, 11) }, { type: 'sleep', start: at(d, 14), end: at(d, 15) }, { type: 'sleep', start: d % 2 ? at(d, 23, 30) : at(d + 1, 0, 30), end: at(d + 1, 7) });
 const mb = pattern(mid, now, { from: 19 * 60, to: 7 * 60 }).bedMin;
 assert.ok(mb >= 23 * 60 + 30 || mb <= 30, 'near midnight, got ' + mb);
+
+// One nap in the stroller among cribs: it (and the awake windows around it) does not move her pattern.
+const base = [];
+for (let d = -12; d < 0; d++) base.push({ type: 'sleep', start: at(d, 10), end: at(d, 11), how: 'crib' }, { type: 'sleep', start: at(d, 14), end: at(d, 15), how: 'crib' }, { type: 'sleep', start: at(d, 19, 30), end: at(d + 1, 7) });
+const oddNap = base.map((e) => (e.start === at(-3, 14) ? { ...e, end: at(-3, 18), how: 'stroller' } : e)); // 4 h nap, out of the ordinary
+const plain = base.map((e) => (e.start === at(-3, 14) ? { ...e, end: at(-3, 18) } : e)); // same nap without a mark
+assert.equal(pattern(base, now).usualHow, 'crib');
+assert.equal(pattern(oddNap, now).napMs, pattern(base, now).napMs, 'marked oddNap nap leaves the typical length alone');
+assert.equal(pattern(oddNap, now).cycles, pattern(base, now).cycles - 1, 'the awake window leading to it is left out (the one after runs into the night)');
+assert.equal(pattern(plain, now).usualHow, 'crib');
+assert.equal(pattern(plain, now).cycles, pattern(base, now).cycles, 'unmarked naps count as before');
+// Too few marks: nothing is excluded.
+const two = base.map((e, i) => (i > 1 ? { ...e, how: undefined } : e));
+assert.equal(pattern(two, now).usualHow, null);
+// per-nap learning also leaves the marked odd nap (and the window after it) out
+const bn = pattern(oddNap, now).byNap, bb = pattern(base, now).byNap;
+assert.deepEqual(bn && bn[1] && bn[1].napMs, bb && bb[1] && bb[1].napMs, 'byNap ignores the odd nap');
 console.log('ok: pattern');
 
 // Per-nap numbers: 1st nap of the day is short after a short morning, 2nd is long. Recent days weigh more.
