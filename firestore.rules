@@ -140,6 +140,12 @@ service cloud.firestore {
           allow update: if planActive(fid) && validEvent(request.resource.data)
             && (isParent(fid) || (isCaregiver(fid) && careType(request.resource.data) && careWindow(request.resource.data.start) && careWindow(resource.data.start)));
         }
+        // Health log: growth measures, vaccines, temperature and medicines (one document each).
+        // Parents only: a grandmother or nanny (cuidador) logs and sees today, never the health file.
+        match /health/{id} {
+          allow read, delete: if isParent(fid);
+          allow create, update: if isParent(fid) && planActive(fid) && validHealth(request.resource.data);
+        }
         match /meta/{id} {
           allow read: if isMember(fid);
           allow delete: if isParent(fid);
@@ -158,6 +164,14 @@ service cloud.firestore {
         && (!('side' in d) || d.side == null || d.side in ['L', 'R', 'both'])
         && (!('kind' in d) || d.kind in ['pee', 'poo', 'both'])
         && str(d, 'by', 60) && str(d, 'item', 60);
+    }
+    function validHealth(d) {
+      return d.keys().hasOnly(['kind', 'at', 'v', 'name', 'dose', 'note', 'due', 'by'])
+        && d.kind in ['weight', 'length', 'head', 'temp', 'vaccine', 'med']
+        && d.at is number
+        && (!('v' in d) || (d.v is number && d.v > 0 && d.v <= 300))
+        && (!('due' in d) || d.due == null || d.due is number)
+        && str(d, 'name', 60) && str(d, 'dose', 40) && str(d, 'note', 200) && str(d, 'by', 60);
     }
     // Gradual bedtime plan: start day, bedtime when it began and the goal (minutes since midnight), step and days between steps.
     function validBedPlan(p) {

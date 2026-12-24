@@ -16,12 +16,13 @@ export async function createStore() {
 }
 
 function localStore() {
-  const listeners = new Set(), setListeners = new Set(), babyListeners = new Set();
+  const listeners = new Set(), setListeners = new Set(), babyListeners = new Set(), healthListeners = new Set();
   const readBabies = () => JSON.parse(localStorage.getItem('bt-babies') || '[{"id":"b1","name":""}]');
   const writeBabies = (bs) => { localStorage.setItem('bt-babies', JSON.stringify(bs)); babyListeners.forEach(cb => cb(bs)); };
   let bid = localStorage.getItem('bt-bid') || 'b1';
   // the first child keeps the original keys so earlier local data still shows
   const KEY = () => bid === 'b1' ? 'bt-events' : 'bt-events-' + bid, SKEY = () => bid === 'b1' ? 'bt-settings' : 'bt-settings-' + bid;
+  const HKEY = () => bid === 'b1' ? 'bt-health' : 'bt-health-' + bid;
   const read = () => JSON.parse(localStorage.getItem(KEY()) || '[]');
   const write = (evs) => { localStorage.setItem(KEY(), JSON.stringify(evs)); emit(); };
   const emit = () => { const evs = read().sort((a, b) => b.start - a.start); listeners.forEach(cb => cb(evs)); };
@@ -36,6 +37,15 @@ function localStore() {
     async update(id, patch) { write(read().map(e => e.id === id ? { ...e, ...patch } : e)); },
     async remove(id) { write(read().filter(e => e.id !== id)); },
     subscribeSettings(cb) { setListeners.add(cb); cb(readSet()); return () => setListeners.delete(cb); },
+    // health log (growth, vaccines, temperature, medicines): a separate list per child, kept in full (not just the last 14 days)
+    subscribeHealth(cb) {
+      const hk = () => (bid === 'b1' ? 'bt-health' : 'bt-health-' + bid), cur = hk();
+      const emitH = () => cb(JSON.parse(localStorage.getItem(cur) || '[]').sort((a, b) => b.at - a.at));
+      healthListeners.add(emitH); emitH(); return () => healthListeners.delete(emitH);
+    },
+    async addHealth(r) { const k = HKEY(); const id = crypto.randomUUID(); localStorage.setItem(k, JSON.stringify([...JSON.parse(localStorage.getItem(k) || '[]'), { ...r, id, by: 'Test' }])); healthListeners.forEach((f) => f()); return id; },
+    async updateHealth(id, patch) { const k = HKEY(); localStorage.setItem(k, JSON.stringify(JSON.parse(localStorage.getItem(k) || '[]').map((x) => (x.id === id ? { ...x, ...patch } : x)))); healthListeners.forEach((f) => f()); },
+    async removeHealth(id) { const k = HKEY(); localStorage.setItem(k, JSON.stringify(JSON.parse(localStorage.getItem(k) || '[]').filter((x) => x.id !== id))); healthListeners.forEach((f) => f()); },
     async saveSettings(s) {
       const v = { ...readSet(), ...s }; localStorage.setItem(SKEY(), JSON.stringify(v)); setListeners.forEach(cb => cb(v));
       if (s.babyName !== undefined) writeBabies(readBabies().map(x => x.id === bid ? { ...x, name: s.babyName } : x));
@@ -49,7 +59,7 @@ function localStore() {
     async babyInfo(id) { return JSON.parse(localStorage.getItem(id === 'b1' ? 'bt-settings' : 'bt-settings-' + id) || '{}'); },
     // Removes one child with everything logged for them. The caller switches to another child first.
     async deleteBaby(id) {
-      localStorage.removeItem(id === 'b1' ? 'bt-events' : 'bt-events-' + id); localStorage.removeItem(id === 'b1' ? 'bt-settings' : 'bt-settings-' + id);
+      localStorage.removeItem(id === 'b1' ? 'bt-events' : 'bt-events-' + id); localStorage.removeItem(id === 'b1' ? 'bt-settings' : 'bt-settings-' + id); localStorage.removeItem(id === 'b1' ? 'bt-health' : 'bt-health-' + id);
       writeBabies(readBabies().filter((x) => x.id !== id));
     },
     async loadFamily() { return { id: 'local' }; },
@@ -100,6 +110,7 @@ async function firebaseStore() {
   const babyDoc = (id = bid) => fam('babies', id);
   const eventsCol = () => F.collection(db, 'families', fid, 'babies', bid, 'events');
   const settingsDoc = () => fam('babies', bid, 'meta', 'settings');
+  const healthCol = () => F.collection(db, 'families', fid, 'babies', bid, 'health');
   const babiesCol = () => F.collection(db, 'families', fid, 'babies');
   const pickBaby = (list) => { const saved = localStorage.getItem('bid:' + fid); bid = list.find((b) => b.id === saved)?.id || list[0].id; };
   const memberData = (extra = {}) => ({ email: me().email, name: (me().displayName || me().email).split(' ')[0], joinedAt: Date.now(), ...extra });
@@ -304,6 +315,8 @@ async function firebaseStore() {
         for (const bb of (await F.getDocs(babiesCol())).docs) {
           const evs = await F.getDocs(F.collection(db, 'families', fid, 'babies', bb.id, 'events'));
           await batched(evs.docs.map((d) => d.ref), (b, r) => b.delete(r));
+          const hl = await F.getDocs(F.collection(db, 'families', fid, 'babies', bb.id, 'health'));
+          await batched(hl.docs.map((d) => d.ref), (b, r) => b.delete(r));
           await F.deleteDoc(fam('babies', bb.id, 'meta', 'settings'));
           await F.deleteDoc(bb.ref);
         }
@@ -366,6 +379,11 @@ async function firebaseStore() {
     async update(id, patch) { fire(F.updateDoc(F.doc(eventsCol(), id), patch)); },
     async remove(id) { fire(F.deleteDoc(F.doc(eventsCol(), id))); },
     subscribeSettings(cb) { return F.onSnapshot(settingsDoc(), (s) => cb(s.data() || {}), () => {}); },
+    // Health log per child (families/{fid}/babies/{bid}/health): growth, vaccines, temperature, medicines. Small, so the whole list stays live.
+    subscribeHealth(cb, onErr) { return F.onSnapshot(F.query(healthCol(), F.orderBy('at', 'desc')), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onErr || (() => {})); },
+    async addHealth(r) { const ref = F.doc(healthCol()); fire(F.setDoc(ref, { ...r, by: store.user?.name || '' })); return ref.id; },
+    async updateHealth(id, patch) { fire(F.updateDoc(F.doc(healthCol(), id), patch)); },
+    async removeHealth(id) { fire(F.deleteDoc(F.doc(healthCol(), id))); },
     // Puntadas live per family (not per child): families/{fid}/rewards/state. Fields only grow, so writes merge safely.
     async loadRewards() { const d = (await F.getDoc(fam('rewards', 'state'))).data() || {}; return { days: d.days || {}, bonus: d.bonus || {}, owned: d.owned || [], paidSpent: d.paidSpent || {} }; },
     // Bought Puntadas: written only by the server (webhook and redeemGuide); the phone can only read it.
@@ -395,6 +413,8 @@ async function firebaseStore() {
     async deleteBaby(id) {
       const evs = await F.getDocs(F.collection(db, 'families', fid, 'babies', id, 'events'));
       await batched(evs.docs.map((d) => d.ref), (b, r) => b.delete(r));
+      const hl = await F.getDocs(F.collection(db, 'families', fid, 'babies', id, 'health'));
+      await batched(hl.docs.map((d) => d.ref), (b, r) => b.delete(r));
       const meta = await F.getDocs(F.collection(db, 'families', fid, 'babies', id, 'meta'));
       await batched(meta.docs.map((d) => d.ref), (b, r) => b.delete(r));
       await F.deleteDoc(fam('babies', id));

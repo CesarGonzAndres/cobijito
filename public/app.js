@@ -18,6 +18,7 @@ import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
+import { createHealth } from './healthview.js';
 import { cfg as alertCfg, computeAlerts, napTarget, MARGINS, KEYS as ALERT_KEYS } from './alerts.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
 
@@ -453,6 +454,8 @@ function render() {
   scheduleAlerts(); renderHome(); pushWidget();
   if (!$('#view-history').classList.contains('hidden')) renderHistory();
   if (!$('#view-summary').classList.contains('hidden')) renderSummary();
+  $('#nav-health').classList.toggle('hidden', !healthOn());
+  if (!$('#view-health').classList.contains('hidden')) health.render();
   rewardsTick();
 }
 
@@ -1111,6 +1114,16 @@ async function loadPacks() {
   } catch (e) { console.error(e); box.textContent = t('rwPackErr'); }
 }
 
+// ---------- Salud (growth, vaccines, temperature, medicines, pediatrician report) ----------
+// Hidden for families until appConfig.health is true (the `health` rules must be live first). Preview: open the app with ?health=1 once (?health=0 clears it).
+if (location.search.includes('health=')) localStorage.setItem('health', location.search.includes('health=1') ? '1' : '0');
+const healthOn = () => !isCare() && (appConfig.health || localStorage.getItem('health') === '1');
+const health = createHealth({
+  $, t, esc, openSheet, closeSheet, act, toast,
+  store: () => store, settings: () => settings, events: loaded, lang: getLang, imperial: () => unit === 'oz',
+  ago, dur, vol, num: (v) => num(v), ageLabel,
+});
+
 // ---------- navigation & settings ----------
 document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b));
@@ -1119,6 +1132,7 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   if (b.dataset.view === 'history') renderHistory();
   if (b.dataset.view === 'summary') renderSummary();
   if (b.dataset.view === 'rewards') renderRewards();
+  if (b.dataset.view === 'health') health.render();
 });
 // Swipe left/right on the main screens moves to the next/previous tab (same order as the bottom bar).
 // Ignored while a sheet is open, on form controls and inside horizontally scrollable areas.
@@ -1547,9 +1561,10 @@ async function flushQuick() {
   QUICK[q]?.();
 }
 window.__quickNative = flushQuick;
-let unsubSet = null, unsubBabies = null, unsubPlan = null;
+let unsubSet = null, unsubBabies = null, unsubPlan = null, unsubHealth = null;
 function openBaby() { rw = null; rwFailed = false; older = []; noMore = false; // (re)load everything for the selected child: Home, History and Resumen all read from these two streams
-  unsubSet?.(); unsub?.(); events = []; settings = {};
+  unsubSet?.(); unsub?.(); unsubHealth?.(); unsubHealth = null; events = []; settings = {}; health.setRecords([]);
+  if (healthOn()) unsubHealth = store.subscribeHealth((rs) => health.setRecords(rs), (e) => console.warn('health', e.code)); // quiet if the rules are not live yet
   unsubSet = store.subscribeSettings((s) => { const was = settings.sex; settings = s; setSex(s.sex); if (was !== s.sex) applyStatic(); render(); renderSettings(); });
   seenIds = null;
   unsub = store.subscribe((evs) => { events = evs; noticePartner(evs); render(); }, (err) => {

@@ -172,4 +172,19 @@ await chk('own member doc found by email', assertSucceeds((async()=>{const q=awa
 await chk('cannot look up another email', assertFails(getDocs(query(collectionGroup(C,'members'),where('email','==','m1@x.com')))));
 await chk('cannot list all members', assertFails(getDocs(collectionGroup(C,'members'))));
 await chk('unverified email cannot look up', assertFails(getDocs(query(collectionGroup(M1u,'members'),where('email','==','m1@x.com')))));
+// Health log
+await chk('health: weight record ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/health/h1'),{kind:'weight',at:1,v:6.4,by:'A'})));
+await chk('health: vaccine with next dose ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/health/h2'),{kind:'vaccine',at:1,name:'Hexavalente',due:99,note:'Cesfam'})));
+await chk('health: medicine ok', assertSucceeds(setDoc(doc(A,'families/free/babies/k/health/h3'),{kind:'med',at:1,name:'Paracetamol',dose:'2,5 ml'})));
+await chk('health: outsider cannot read', assertFails(getDoc(doc(B,'families/free/babies/k/health/h1'))));
+await chk('health: outsider cannot write', assertFails(setDoc(doc(B,'families/free/babies/k/health/h9'),{kind:'weight',at:1,v:5})));
+await chk('health: unknown field rejected', assertFails(setDoc(doc(A,'families/free/babies/k/health/h4'),{kind:'weight',at:1,v:5,evil:1})));
+await chk('health: bad kind rejected', assertFails(setDoc(doc(A,'families/free/babies/k/health/h4'),{kind:'hack',at:1})));
+await chk('health: absurd value rejected', assertFails(setDoc(doc(A,'families/free/babies/k/health/h4'),{kind:'weight',at:1,v:9999})));
+await chk('health: negative value rejected', assertFails(setDoc(doc(A,'families/free/babies/k/health/h4'),{kind:'temp',at:1,v:-3})));
+await chk('health: long note rejected', assertFails(setDoc(doc(A,'families/free/babies/k/health/h4'),{kind:'med',at:1,name:'x',note:'x'.repeat(500)})));
+await chk('health: expired plan cannot write', assertFails(setDoc(doc(A,'families/exp/babies/k/health/h1'),{kind:'weight',at:1,v:5})));
+await chk('health: caregiver cannot read', assertFails(getDoc(doc(D,'families/free/babies/k/health/h2'))));
+await chk('health: caregiver cannot write', assertFails(setDoc(doc(D,'families/free/babies/k/health/h8'),{kind:'weight',at:1,v:5})));
+await chk('health: delete ok', assertSucceeds(deleteDoc(doc(A,'families/free/babies/k/health/h1'))));
 console.log({ok,bad}); await env.cleanup(); process.exit(bad?1:0);

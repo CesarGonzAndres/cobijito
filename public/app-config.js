@@ -7,6 +7,7 @@ export const appConfig = {
   supportEmail: 'cesargonzandres@gmail.com',// shown in Settings > Help when set
   revenueCatKeys: { ios: '', android: 'goog_XgUSAAcSrZkPhEUMpFMTNeHpUWJ' }, // public SDK keys from RevenueCat; purchases stay off while empty
   subscribeFirst: false,             // true once the store products + RevenueCat keys + webhook work: new families must subscribe (7 days free) before using the app. While false, new families get a 7-day in-app demo.
+  health: false,                     // Salud tab (growth + WHO percentiles, vaccines, temperature, medicines, pediatrician PDF). Needs the `health` rules in firestore.rules deployed first. Preview before that: open the app with ?health=1 once (?health=0 clears it).
   caregivers: false,                 // grandmother/nanny invitations in Settings. Turn on only after the new firestore.rules are published (the invitation fails without them).
   rewards: false,                    // Puntadas tab (coins, streak, shop). Off for families until it is ready; add ?rewards=1 once (or localStorage rewards=1) to preview.
   buyCoins: false,                   // sell Puntadas packs (needs Cloud Functions deployed incl. redeemGuide, the 3 coin products in both stores and RevenueCat). Keep false until then: no buy button is shown.
