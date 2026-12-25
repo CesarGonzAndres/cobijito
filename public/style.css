@@ -631,3 +631,4 @@ header > div:first-child { display: flex; flex-direction: column; justify-conten
 #app.care .parent-only { display: none !important; }
 .care-list { display: grid; gap: 6px; margin: 6px 0; }
 .care-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.app-version { font-size: 11px; text-align: center; opacity: .7; margin: 10px 0 0; }

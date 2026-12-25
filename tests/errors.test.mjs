@@ -10,3 +10,5 @@ assert.equal(friendly({ code: 'auth/something-new', message: 'Firebase: Error (a
 assert.equal(friendly(new Error('Escribe tu correo y tu contraseña.'), t), 'Escribe tu correo y tu contraseña.');
 assert.equal(errorKey({ code: 'auth/weak-password' }), 'errWeakPass');
 console.log('ok: errors');
+assert.equal(friendly({ message: '[16] Account reauth failed' }, t), 'T:errGoogleNative ([16] Account reauth failed)');
+assert.equal(friendly({ message: 'The user canceled the sign-in flow.' }, t), '');
