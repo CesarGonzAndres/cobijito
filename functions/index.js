@@ -38,6 +38,7 @@ export const revenuecatWebhook = onRequest({ ...LIMITS, secrets: [webhookAuth] }
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return; // unknown family (e.g. a test purchase): nothing to update
+    if (snap.data().plan === 'free') return; // founders' families are set by hand and must never be changed by a purchase event
     if ((snap.data().planEventMs || 0) > r.patch.planEventMs) return; // an older event arriving late
     const patch = Object.fromEntries(Object.entries(r.patch).filter(([, v]) => v !== undefined));
     tx.update(ref, patch);
