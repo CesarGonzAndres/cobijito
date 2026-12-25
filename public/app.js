@@ -1464,7 +1464,7 @@ async function fillPaywall(box, onDone, head) {
   const manage = appConfig.storeLinks[purchases.platform() === 'ios' ? 'ios' : 'android'];
   const legal = `<p class="muted small center"><a href="terms.html">${t('termsLink')}</a> · <a href="privacy.html">${t('privacyLink')}</a></p>`;
   if (!purchases.canBuy()) { box.innerHTML = `<p class="muted center">${t('payWebOnly')}</p>${legal}`; return; }
-  const first = new Date(Date.now() + 7 * 864e5).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const first = (() => { const d = new Date(); d.setMonth(d.getMonth() + 1); return d; })().toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
   box.innerHTML = `<p class="pay-today hidden" id="pay-top"></p><div id="pay-opts"><p class="muted center">…</p></div>
     <button class="primary pay-cta hidden" id="pay-cta"></button><p class="muted center small hidden" id="pay-sum"></p>
     <p class="muted center small hidden" id="pay-renew"></p>
@@ -1484,7 +1484,7 @@ async function fillPaywall(box, onDone, head) {
     const p = pk[sel], trial = !used && p.trial;
     opts.innerHTML = pk.map((q, i) => `<button class="plan-opt${i === sel ? ' on' : ''}" data-i="${i}" role="radio" aria-checked="${i === sel}"><span>${t(q.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${q.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(q.price)} <small>${per(q)}</small></b></button>`).join('');
     opts.querySelectorAll('[data-i]').forEach((el) => el.onclick = () => { sel = +el.dataset.i; draw(); });
-    top.innerHTML = trial ? `<b>${t('payToday')}</b><br>${t('payFirst', { d: first })}` : `<b>${t('payNoTrialTitle')}</b><br>${t('payNoTrial', { price: p.price, per: per(p) })}`;
+    top.innerHTML = trial ? `<b>${t('payToday')}</b><br>${t('payFirst', { d: first, price: p.price, per: per(p) })}` : `<b>${t('payNoTrialTitle')}</b><br>${t('payNoTrial', { price: p.price, per: per(p) })}`;
     cta.textContent = trial ? t('payCta') : t('payCtaNow', { price: p.price });
     sum.textContent = trial ? t('payThen', { d: first, price: p.price, per: per(p) }) : t('payNowSum');
     renew.textContent = trial ? t('payRenew', { s: storeName(), d: first }) : t('payRenewNow', { s: storeName() });
