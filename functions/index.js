@@ -7,6 +7,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { timingSafeEqual } from 'node:crypto';
 import { planFromEvent } from './plan.js';
 import { coinEvent, planSpend, GUIDE_PRICES } from './coins.js';
+import { newFamily } from './trial.js';
 
 initializeApp();
 const db = getFirestore();
@@ -47,6 +48,23 @@ export const revenuecatWebhook = onRequest({ ...LIMITS, secrets: [webhookAuth] }
     }
   });
   res.status(200).send('ok');
+});
+
+// Creates the caller's family with the one free month (30 days, no card). The end date comes from the server clock and the
+// per-person record trialsUsed/{uid} is written in the same transaction, so deleting the account or reinstalling gives no second month.
+// Someone who already had it gets a 'pending' family (subscribe screen). Deployable on its own: firebase deploy --only functions:startTrial
+export const startTrial = onCall({ ...LIMITS, maxInstances: 5, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const ref = db.collection('families').doc();
+  const trialRef = db.doc(`trialsUsed/${uid}`);
+  return db.runTransaction(async (t) => {
+    const used = (await t.get(trialRef)).exists;
+    const now = Date.now(), fam = newFamily({ uid, used, now });
+    t.set(ref, fam);
+    if (!used) t.set(trialRef, { at: now, source: 'app' });
+    return { id: ref.id, plan: fam.plan, trialEndsAt: fam.trialEndsAt || null };
+  });
 });
 
 // Redeem a guide with Puntadas. Earned coins are counted by the phone; whatever they do not cover is taken from the

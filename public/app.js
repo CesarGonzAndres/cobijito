@@ -1481,7 +1481,7 @@ async function fillPaywall(box, onDone, head) {
   const per = (p) => t(p.kind === 'annual' ? 'payPerYear' : 'payPerMonth');
   // One free trial per person: the server remembers it (used) and the store reports eligibility (p.trial). No trial left = say the real price, no "7 days" wording.
   const draw = () => {
-    const p = pk[sel], trial = !used && p.trial;
+    const p = pk[sel], trial = !used && p.trial && !appConfig.freeMonth; // with the free month the store offers are not used
     opts.innerHTML = pk.map((q, i) => `<button class="plan-opt${i === sel ? ' on' : ''}" data-i="${i}" role="radio" aria-checked="${i === sel}"><span>${t(q.kind === 'annual' ? 'payAnnual' : 'payMonthly')}${q.kind === 'annual' ? `<small>${t('paySave')}</small>` : ''}</span><b>${esc(q.price)} <small>${per(q)}</small></b></button>`).join('');
     opts.querySelectorAll('[data-i]').forEach((el) => el.onclick = () => { sel = +el.dataset.i; draw(); });
     top.innerHTML = trial ? `<b>${t('payToday')}</b><br>${t('payFirst', { d: first })}` : `<b>${t('payNoTrialTitle')}</b><br>${t('payNoTrial', { price: p.price, per: per(p) })}`;
@@ -1510,7 +1510,7 @@ function renderGate() {
   $('#gate').classList.toggle('hidden', !on);
   if (on) $('#app').classList.add('hidden'); else if (gateShown) $('#app').classList.remove('hidden');
   if (on && !gateShown) {
-    $('#gate-text').textContent = t(purchases.canBuy() ? 'gateBenefit' : 'gateWeb');
+    $('#gate-text').textContent = t(purchases.canBuy() ? 'gateBenefit' : appConfig.freeMonth ? 'gateWebNoTrial' : 'gateWeb');
     fillPaywall($('#gate-body'), () => { $('#gate-text').textContent = t('gateWaiting'); }, { title: $('#gate h1'), text: $('#gate-text') });
   }
   gateShown = on;

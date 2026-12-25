@@ -11,6 +11,7 @@ export const appConfig = {
   caregivers: true,                  // grandmother/nanny invitations in Settings. Turn on only after the new firestore.rules are published (the invitation fails without them).
   rewards: false,                    // Puntadas tab (coins, streak, shop). Off for families until it is ready; add ?rewards=1 once (or localStorage rewards=1) to preview.
   buyCoins: false,                   // sell Puntadas packs (needs Cloud Functions deployed incl. redeemGuide, the 3 coin products in both stores and RevenueCat). Keep false until then: no buy button is shown.
+  freeMonth: false,                  // true = new families get the server-made free month (functions startTrial deployed + useServerFunctions); the store 7-day offers must be removed first
   useServerFunctions: false,         // true once the Cloud Functions in functions/ are deployed (server-side account deletion)
   storeLinks: {
     ios: 'https://apps.apple.com/account/subscriptions',
