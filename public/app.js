@@ -1191,6 +1191,9 @@ $('#set-notify').onchange = async (e) => {
   scheduleAlerts(); renderSettings();
 };
 $('#btn-logout').onclick = () => store.logout();
+// Small version line (login + Settings): app build number (= Android versionCode) inside the store apps, short commit on the web.
+{ const native = window.Capacitor?.isNativePlatform?.(), v = native ? `${window.Capacitor.getPlatform()} · build ${appConfig.appBuild}` : `web · ${String(appConfig.webVersion).slice(0, 7)}`;
+  document.querySelectorAll('.app-version').forEach((el) => { el.textContent = `${t('versionLabel')} ${v}`; }); }
 if (window.Capacitor?.getPlatform?.() === 'ios') $('#btn-login-apple').classList.remove('hidden'); // only inside the iPhone app
 $('#btn-login-apple').onclick = () => store.loginApple().catch((e) => { $('#login-error').textContent = friendly(e, t); });
 const loginGuard = (fn) => async () => {
