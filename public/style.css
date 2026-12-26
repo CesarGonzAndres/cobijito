@@ -323,6 +323,8 @@ body.night .badge { background: #ffffff14; box-shadow: inset 0 0 0 2px #ffffff1c
 /* ---------- login extras, lock banner, links ---------- */
 .consent { text-align: left; font-size: 13px; color: var(--muted); margin: 14px 0; align-items: flex-start; }
 .consent a { color: inherit; text-decoration: underline; }
+.consent { cursor: pointer; font-size: 14px; gap: 12px; padding: 6px 0; }
+.consent input[type=checkbox] { width: 28px; height: 28px; min-width: 28px; margin: 0; accent-color: var(--gold); flex: none; }
 .email-login { margin-top: 14px; text-align: left; }
 .email-login summary { cursor: pointer; color: var(--muted); text-align: center; }
 .email-login input { width: 100%; margin-top: 10px; }
