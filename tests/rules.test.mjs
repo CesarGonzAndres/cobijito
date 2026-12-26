@@ -14,7 +14,8 @@ await chk('A creates family', assertSucceeds(b.commit()));
 await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(),'families/f1'),{plan:'free'}); }); // what the webhook / console does
 await chk('cannot create family as annual', assertFails(setDoc(doc(A,'families/fx'),{ownerUid:'a',plan:'annual',trialEndsAt:1})));
 await chk('member cannot upgrade plan', assertFails(updateDoc(doc(A,'families/f1'),{plan:'annual'})));
-await chk('cannot create family with a 30-day trial', assertFails(setDoc(doc(A,'families/fy'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+30*86400000})));
+await chk('cannot create family with a 40-day trial', assertFails(setDoc(doc(A,'families/fy'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+40*86400000})));
+await chk('can create a 30-day demo family (tester period)', assertSucceeds(setDoc(doc(A,'families/fy30'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+30*86400000})));
 await chk('can create a 7-day demo family (billing not connected yet)', assertSucceeds(setDoc(doc(A,'families/fd'),{ownerUid:'a',plan:'demo',trialEndsAt:Date.now()+7*86400000})));
 await chk('cannot create family with a planEndsAt', assertFails(setDoc(doc(A,'families/fz'),{ownerUid:'a',plan:'pending',planEndsAt:Date.now()+86400000})));
 await chk('A writes settings', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/meta/settings'),{babyName:'x'})));
