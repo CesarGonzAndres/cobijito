@@ -22,7 +22,7 @@ if (location.search.includes('wakings=')) localStorage.setItem('wakings', locati
 const wakingsOn = () => appConfig.nightWakings || localStorage.getItem('wakings') === '1';
 const CALMS = ['pacifier', 'settled', 'fed'];
 // There is no pacifier emoji (the bottle one reads as food), so it is drawn.
-const PACIFIER = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.2" r="2.7"/><path d="M5 11.5c0-1.2 1-2 2.2-2h9.6c1.2 0 2.2.8 2.2 2s-1 2-2.2 2H7.2c-1.2 0-2.2-.8-2.2-2z"/><path d="M9.5 13.5v1.6a2.5 2.5 0 0 0 5 0v-1.6"/><path d="M12 17.6v3"/></svg>';
+const PACIFIER = '<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="28" r="8" fill="none" stroke="#b9a6ff" stroke-width="3.4"/><path d="M3.5 14.5C3.5 9 9 7 14.5 8.4c3.2.8 7.8.8 11 0C31 7 36.5 9 36.5 14.5c0 5.2-5.5 8.5-16.5 8.5S3.5 19.7 3.5 14.5z" fill="#ffb3c7" stroke="#e8809f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="15.2" r="4.8" fill="#ffd98a" stroke="#e0a93a" stroke-width="1.6"/><ellipse cx="9.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/><ellipse cx="30.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/></svg>';
 const CALM_ICON = { pacifier: PACIFIER, settled: '💤', fed: '🤱' };
 const HOW_ICON = { crib: '🛏️', arms: '🤱', stroller: '🛒', walk: '🚶' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
