@@ -21,7 +21,9 @@ import { icon } from './icons.js';
 if (location.search.includes('wakings=')) localStorage.setItem('wakings', location.search.includes('wakings=1') ? '1' : '0');
 const wakingsOn = () => appConfig.nightWakings || localStorage.getItem('wakings') === '1';
 const CALMS = ['pacifier', 'settled', 'fed'];
-const CALM_ICON = { pacifier: '🍼', settled: '💤', fed: '🤱' };
+// There is no pacifier emoji (the bottle one reads as food), so it is drawn.
+const PACIFIER = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.2" r="2.7"/><path d="M5 11.5c0-1.2 1-2 2.2-2h9.6c1.2 0 2.2.8 2.2 2s-1 2-2.2 2H7.2c-1.2 0-2.2-.8-2.2-2z"/><path d="M9.5 13.5v1.6a2.5 2.5 0 0 0 5 0v-1.6"/><path d="M12 17.6v3"/></svg>';
+const CALM_ICON = { pacifier: PACIFIER, settled: '💤', fed: '🤱' };
 const HOW_ICON = { crib: '🛏️', arms: '🤱', stroller: '🛒', walk: '🚶' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
@@ -208,7 +210,7 @@ function renderWaking(sleepRun) {
 function onWaking() {
   const log = (calm) => { closeSheet(); act(() => addU({ type: 'waking', start: Date.now(), end: Date.now(), ...(calm ? { calm } : {}) }), t('wakingLogged')); if (calm === 'fed') setTimeout(() => onFood(), 350); };
   openSheet(`<h3>${t('wakingTitle')}</h3><p class="muted center">${t('wakingQ')}</p>
-    <div class="calm-list">${CALMS.map((c) => `<button class="calm" data-c="${c}"><span>${CALM_ICON[c]}</span>${t('calm_' + c)}</button>`).join('')}</div>
+    <div class="calm-list">${CALMS.map((c) => `<button class="calm" data-c="${c}"><span class="calm-ic">${CALM_ICON[c]}</span>${t('calm_' + c)}</button>`).join('')}</div>
     <div class="sheet-actions"><button class="ghost" id="calm-skip">${t('wakingJustLog')}</button></div>`, (s) => {
     s.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => log(b.dataset.c));
     s.querySelector('#calm-skip').onclick = () => log(null);
@@ -278,7 +280,7 @@ function renderHome() {
   $('#sleep-title').textContent = t('sleep');
   // same shape as the other tiles: big "how long", then what a tap does
   $('#sleep-time').textContent = sleepRun ? dur(now - sleepRun.start) : sleepLast ? ago(sleepLast.end) : '';
-  setSub('#sleep-sub', sleepRun ? t('tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : sleepLast ? `${t('slept')} ${dur(sleepLast.end - sleepLast.start)}` : '');
+  setSub('#sleep-sub', sleepRun ? t(isNightSleep(sleepRun, nightOf(settings), now) ? 'tapDayStarts' : 'tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : sleepLast ? `${t('slept')} ${dur(sleepLast.end - sleepLast.start)}` : '');
 
   // food tile: latest of breast / formula / pumping
   const nRun = running('nursing');
@@ -853,9 +855,9 @@ function toast(msg, undo, ms) {
 }
 const vibrate = () => native.haptic();
 // Runs a change, then offers to undo it. `fn` returns an undo function.
-async function act(fn, msg = t('saved')) {
+async function act(fn, msg = t('saved'), undoMs) {
   if (isLocked()) { toast(t('lockedToast')); openPaywall(); return; }
-  try { const undo = await fn(); vibrate(); toast(msg, typeof undo === 'function' ? undo : null); }
+  try { const undo = await fn(); vibrate(); toast(msg, typeof undo === 'function' ? undo : null, undoMs); }
   catch (e) { console.error(e); toast(friendly(e, t)); }
 }
 const addU = async (ev) => { const id = await store.add(ev); return () => store.remove(id); };
@@ -895,7 +897,7 @@ function onSleep() {
         const others = ofType('sleep').filter((x) => x.end == null && x.id !== r.id);
         for (const o of others) await store.update(o.id, { end: at }); // both phones may have started one
         return updU(r, how ? { end: at, how } : { end: at });
-      }, t('stopSleep'));
+      }, t(nightRun ? 'stopNight' : 'stopSleep'), nightRun ? 12000 : undefined);
       else act(() => addU(how ? { type: 'sleep', start: at, end: null, how } : { type: 'sleep', start: at, end: null }), t('sleeping'));
     });
     s.querySelector('#sc')?.addEventListener('click', () => { closeSheet(); act(() => delU(r), t('deleted')); });
