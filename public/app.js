@@ -1240,7 +1240,11 @@ const loginGuard = (fn) => async () => {
   $('#login-error').textContent = '';
   if (!$('#consent').checked) { $('#login-error').textContent = t('needConsent'); return; }
   localStorage.setItem('consentPending', String(Date.now()));
-  try { await fn(); } catch (e) { console.error(e); $('#login-error').textContent = friendly(e, t); }
+  // Never leave the tap without a reaction: say we are opening Google, and if nothing comes back (blocked window on iPhone) say what to try.
+  $('#login-error').textContent = t('loginOpening');
+  const slow = setTimeout(() => { $('#login-error').textContent = t('loginNoWindow'); }, 15000);
+  try { await fn(); $('#login-error').textContent = ''; } catch (e) { console.error(e); $('#login-error').textContent = friendly(e, t) || t('loginNoWindow'); }
+  finally { clearTimeout(slow); }
 };
 $('#btn-login').onclick = loginGuard(() => store.login());
 $('#btn-login-apple').onclick = loginGuard(() => store.loginApple());
