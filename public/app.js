@@ -24,7 +24,6 @@ const CALMS = ['pacifier', 'settled', 'fed'];
 // There is no pacifier emoji (the bottle one reads as food), so it is drawn.
 const PACIFIER = '<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="28" r="8" fill="none" stroke="#b9a6ff" stroke-width="3.4"/><path d="M3.5 14.5C3.5 9 9 7 14.5 8.4c3.2.8 7.8.8 11 0C31 7 36.5 9 36.5 14.5c0 5.2-5.5 8.5-16.5 8.5S3.5 19.7 3.5 14.5z" fill="#ffb3c7" stroke="#e8809f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="15.2" r="4.8" fill="#ffd98a" stroke="#e0a93a" stroke-width="1.6"/><ellipse cx="9.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/><ellipse cx="30.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/></svg>';
 const CALM_ICON = { pacifier: PACIFIER, settled: '💤', fed: '🤱' };
-const HOW_ICON = { crib: '🛏️', arms: '🤱', stroller: '🛒', walk: '🚶' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
 import { createHealth } from './healthview.js';
@@ -883,7 +882,7 @@ function onSleep() {
     <p class="muted center">${r ? t(nightRun ? 'wokeMorningWhen' : 'wokeUpWhen') : t(nightNow ? 'bedWhen' : 'fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
     <p class="muted center how-q">${t('howQ')}</p>
-    <div class="how-chips" id="how">${HOWS.map((h) => `<button data-how="${h}" class="${r?.how === h ? 'on' : ''}" aria-pressed="${r?.how === h}">${HOW_ICON[h]}<span>${t('how_' + h)}</span></button>`).join('')}</div>
+    <div class="how-chips" id="how">${HOWS.map((h) => `<button data-how="${h}" class="${r?.how === h ? 'on' : ''}" aria-pressed="${r?.how === h}">${icon(h, 26)}<span>${t('how_' + h)}</span></button>`).join('')}</div>
     ${r ? `<div class="sheet-actions"><button class="danger" id="sc">${t('cancelSleep')}</button></div>` : ''}`, (s) => {
     if (since) sheetTimer = setInterval(() => { const el = s.querySelector('#st'); if (el) el.textContent = dur(Date.now() - since); const n = s.querySelector('#st-nap'); if (n && nt) n.textContent = napLine(nt); }, 1000);
     let how = r?.how || null; // optional: how this sleep goes; saved together with the tap on a time

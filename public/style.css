@@ -502,7 +502,7 @@ header { position: relative; }
 /* how a sleep goes (optional chips in the sleep sheet) */
 .how-q { margin: 6px 0 2px; font-size: 14px; }
 .how-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 8px; }
-.how-chips button { background: var(--tile); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; font-size: 20px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
+.how-chips button { background: var(--tile); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
 .how-chips button span { font-size: 12px; font-weight: 600; }
 .how-chips button.on { border-color: var(--gold); background: var(--tile-hi); }
 /* plan of the day: one list, done = solid, now = highlighted, still to come = dashed */
