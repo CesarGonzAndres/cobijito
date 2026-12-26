@@ -6,7 +6,7 @@ export const appConfig = {
   appCheckSiteKey: '6LfcxEwuAAAAAI99F5pXEoNbpm5tDXtP4O_fYRyS',               // reCAPTCHA Enterprise site key for web App Check; off while empty
   supportEmail: 'cesargonzandres@gmail.com',// shown in Settings > Help when set
   revenueCatKeys: { ios: '', android: 'goog_XgUSAAcSrZkPhEUMpFMTNeHpUWJ' }, // public SDK keys from RevenueCat; purchases stay off while empty
-  demoDays: 7,                       // length of the in-app demo while subscribeFirst is off (rules allow up to 31). Raise it only AFTER the rules are published.
+  demoDays: 30,                      // length of the in-app demo while subscribeFirst is off (rules allow up to 31). Rules published 2026-12-26.
   subscribeFirst: false,             // true once the store products + RevenueCat keys + webhook work: new families must subscribe (7 days free) before using the app. While false, new families get a 7-day in-app demo.
   health: true,                      // Salud tab (growth + WHO percentiles, vaccines, temperature, medicines, pediatrician PDF). Needs the `health` rules in firestore.rules deployed first. Preview before that: open the app with ?health=1 once (?health=0 clears it).
   caregivers: true,                  // grandmother/nanny invitations in Settings. Turn on only after the new firestore.rules are published (the invitation fails without them).
