@@ -30,7 +30,7 @@ service cloud.firestore {
     function isCaregiver(fid) { return isMember(fid) && memberRole(fid) == 'cuidador'; }
     // A caregiver only logs the basics, and only touches entries from the last 2 days ("today and yesterday").
     function careWindow(ms) { return ms is number && ms > now() - 2 * 86400000; }
-    function careType(d) { return d.type in ['sleep', 'nursing', 'bottle', 'diaper', 'daily']; }
+    function careType(d) { return d.type in ['sleep', 'waking', 'nursing', 'bottle', 'diaper', 'daily']; }
     function str(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
 
     // Written only by the server (RevenueCat webhook) when a store free trial starts: that person has used their one free trial.
@@ -155,8 +155,8 @@ service cloud.firestore {
     }
 
     function validEvent(d) {
-      return d.keys().hasOnly(['type', 'start', 'end', 'side', 'ml', 'kind', 'how', 'by', 'mins', 'item'])
-        && d.type in ['sleep', 'nursing', 'bottle', 'pump', 'diaper', 'daily', 'screen']
+      return d.keys().hasOnly(['type', 'start', 'end', 'side', 'ml', 'kind', 'how', 'calm', 'by', 'mins', 'item'])
+        && d.type in ['sleep', 'waking', 'nursing', 'bottle', 'pump', 'diaper', 'daily', 'screen']
         && d.start is number
         && (!('end' in d) || d.end == null || d.end is number)
         && (!('ml' in d) || (d.ml is number && d.ml > 0 && d.ml <= 2000))
@@ -165,6 +165,8 @@ service cloud.firestore {
         && (!('kind' in d) || d.kind in ['pee', 'poo', 'both'])
         // how a sleep started (live since 12-23; the nap-type PR #71 writes it)
         && (!('how' in d) || (d.type == 'sleep' && d.how in ['crib', 'arms', 'stroller', 'walk']))
+        // a night waking (one tap while she sleeps at night) and how she settled
+        && (!('calm' in d) || (d.type == 'waking' && d.calm in ['pacifier', 'settled', 'fed']))
         && str(d, 'by', 60) && str(d, 'item', 60);
     }
     function validHealth(d) {

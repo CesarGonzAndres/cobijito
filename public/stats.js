@@ -67,6 +67,7 @@ export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
     const a = allSleeps[i].end, b = allSleeps[i + 1].start, g = b - a;
     if (a >= from && a < to && g > 0 && g < 4 * HOUR && nightOverlap(a, b, night) >= g) wakeups++;
   }
+  wakeups += events.filter((e) => e.type === 'waking' && e.start >= from && e.start < to).length; // one-tap night wakings
 
   const bottles = evs.filter((e) => e.type === 'bottle' && e.start >= from && e.start < to).sort((a, b) => a.start - b.start);
   const gaps = [];
