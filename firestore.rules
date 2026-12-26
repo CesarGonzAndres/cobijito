@@ -55,16 +55,16 @@ service cloud.firestore {
     // A family = one household's shared log. Members are documents in families/{fid}/members/{uid}.
     match /families/{fid} {
       // plan: 'pending' (just created, must subscribe) | 'monthly' | 'annual' (+ planEndsAt; includes the store's 7-day free trial)
-      // | 'free' (founders) | 'expired' | 'demo' (app-side trial; only created while appConfig.subscribeFirst is off).
+      // | 'free' (founders) | 'expired' | 'demo' (app-side trial, up to 31 days; only created while appConfig.subscribeFirst is off).
       // Clients can only create a 'pending' family; every other plan value is written by the server (RevenueCat webhook / console).
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
         && (
           // subscribe-first: nothing to log until the store subscription is confirmed
           (request.resource.data.keys().hasOnly(['ownerUid', 'createdAt', 'plan', 'schemaVersion']) && request.resource.data.plan == 'pending')
-          // app-side demo (used while store billing is not connected yet): at most 8 days
+          // app-side demo (used while store billing is not connected yet): at most 31 days (the app asks for appConfig.demoDays)
           || (request.resource.data.keys().hasOnly(['ownerUid', 'createdAt', 'plan', 'schemaVersion', 'trialEndsAt'])
             && request.resource.data.plan == 'demo' && request.resource.data.trialEndsAt is number
-            && request.resource.data.trialEndsAt <= now() + 8 * 86400000));
+            && request.resource.data.trialEndsAt <= now() + 31 * 86400000));
       allow read: if isMember(fid);
       // Members may only change the invite code; owner, plan and dates are untouchable from a phone.
       allow update: if isParent(fid)

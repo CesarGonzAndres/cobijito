@@ -179,7 +179,7 @@ async function firebaseStore() {
     async createFamily(babyName, role) {
       const id = F.doc(F.collection(db, 'families')).id, uid = me().uid;
       const b = F.writeBatch(db);
-      b.set(F.doc(db, 'families', id), { ownerUid: uid, createdAt: Date.now(), ...(appConfig.subscribeFirst ? { plan: 'pending' } : { plan: 'demo', trialEndsAt: Date.now() + 7 * 864e5 }), schemaVersion: 1 });
+      b.set(F.doc(db, 'families', id), { ownerUid: uid, createdAt: Date.now(), ...(appConfig.subscribeFirst ? { plan: 'pending' } : { plan: 'demo', trialEndsAt: Date.now() + (appConfig.demoDays || 7) * 864e5 }), schemaVersion: 1 });
       b.set(F.doc(db, 'families', id, 'roles', role), { uid });
       b.set(F.doc(db, 'families', id, 'members', uid), memberData({ role }));
       b.set(F.doc(db, 'users', uid), { familyId: id });
