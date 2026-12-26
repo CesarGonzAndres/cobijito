@@ -36,6 +36,10 @@ export function skySvg({ events, now, night, preds, icon }) {
   if (!ph.day) for (const [x, y, r] of [[60, 100, 1.4], [92, 56, 1.8], [128, 92, 1.2], [205, 44, 1.6], [250, 84, 1.3], [290, 122, 1.8], [160, 70, 1.1], [60, 138, 1.2], [270, 50, 1.2]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#e8e8ff" opacity=".8"/>`;
   const [ax, ay] = at(0, -90, R), [bx, by] = at(0, 90, R);
   s += `<path d="M${f(ax)} ${f(ay)} A${R} ${R} 0 0 1 ${f(bx)} ${f(by)}" fill="none" stroke="#ffffff66" stroke-width="2" stroke-dasharray="3 6"/><line x1="12" y1="${CY}" x2="328" y2="${CY}" stroke="#ffffff66" stroke-width="2"/>`;
+  // how far along we are: the part already travelled is solid, and a needle from the middle points at the sun or moon
+  const [nx, ny] = at(0, ang(now), R), [mx, my] = at(0, ang(now), 54), [ex, ey] = at(0, ang(now), R - 22);
+  if (pos(now) > 0.01) s += `<path d="M${f(ax)} ${f(ay)} A${R} ${R} 0 0 1 ${f(nx)} ${f(ny)}" fill="none" stroke="#ffffffcc" stroke-width="4" stroke-linecap="round"/>`;
+  s += `<line class="sky-needle" x1="${f(mx)}" y1="${f(my)}" x2="${f(ex)}" y2="${f(ey)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${CX}" cy="${CY}" r="5" fill="#fff"/>`;
   // hour labels sit OUTSIDE the arc (about every 3 h) with a small tick, so nothing covers them
   const n3 = Math.max(2, Math.round(span / (3 * 60 * MIN)));
   for (let i = 1; i < n3; i++) {
