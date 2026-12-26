@@ -9,9 +9,8 @@ const now = Date.UTC(2026, 11, 22, 17, 0); // 22 Dec 2026 14:00 Santiago
 await p.clock.setFixedTime(now);
 await p.addInitScript(() => { if (!localStorage.getItem('bt-settings')) localStorage.setItem('bt-settings', JSON.stringify({ birthDate: '2026-08-12', sex: 'girl', babyName: 'Maite' })); });
 await p.goto(srv.url); await p.waitForTimeout(600);
-ok('Salud tab is hidden for families by default', await p.isHidden('#nav-health'));
-await p.goto(srv.url + '?health=1'); await p.waitForTimeout(600);
-ok('?health=1 shows the Salud tab', await p.isVisible('#nav-health'));
+// appConfig.health is true since Salud went live: the tab is there without any preview switch
+ok('Salud tab is shown for families', await p.isVisible('#nav-health'));
 await p.tap('#nav-health'); await p.waitForTimeout(250);
 ok('empty state invites to add measures', /Aún no hay medidas/.test(await p.textContent('#health-body')));
 await shot('empty');
