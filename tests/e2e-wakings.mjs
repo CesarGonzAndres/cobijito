@@ -31,6 +31,16 @@ await run('night-on', at(23, 3), night, '?wakings=1', async (p, shot) => {
   ok('history shows the waking and how she settled', /Despertar nocturno/.test(txt) && /chupón/.test(txt), txt.slice(0, 200));
   await shot('4-history');
   ok('night sleep still one running sleep', /Noche/.test(txt));
+  // ending the night by mistake can be undone
+  await p.tap('nav [data-view=home]'); await p.waitForTimeout(300);
+  ok('the tile says the day starts', /empiece el día/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
+  ok('the waking button is a different thing', /Despertó un ratito/.test(await p.textContent('#waking-btn')));
+  await p.tap('[data-type=sleep]'); await p.waitForTimeout(300);
+  await p.tap('.offsets [data-m="0"]'); await p.waitForTimeout(400);
+  await shot('5-night-ended');
+  ok('toast says the day started and offers undo', /Ya empezó el día/.test(await p.textContent('#toast')) && await p.isVisible('#undo'));
+  await p.tap('#undo'); await p.waitForTimeout(400);
+  ok('undo puts the night back', /Durmiendo/.test(await p.textContent('#hero-label')) || await p.isVisible('#waking-btn'));
 });
 // feature off (default): no button
 await run('night-off', at(23, 3), night, '?wakings=0', async (p) => { ok('button hidden when the feature is off', !(await p.isVisible('#waking-btn'))); });
