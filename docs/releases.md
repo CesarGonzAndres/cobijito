@@ -7,7 +7,7 @@
 | **Pistas de prueba** | Google Play (pista interna) y TestFlight | Etiqueta `vX.Y.Z` | Producción hasta que exista el proyecto de pruebas nativo (ver abajo) |
 | **Producción** | Google Play producción y App Store | Misma etiqueta + aprobación manual de Cesar | Proyecto Firebase de producción (`baby-tracker-fcf81`) |
 
-La web de siempre (`https://cesargonzandres.github.io/cobijito/`, raíz) **no cambia**: sigue con los datos reales de Cesar y su esposa.
+La web de siempre (`https://cobijito.veriox.cl/`, raíz) **no cambia**: sigue con los datos reales de Cesar y su esposa.
 La copia de pruebas solo aparece en `/staging/` cuando existe la variable `FIREBASE_STAGING_CONFIG` (paso 2 abajo); sin ella el despliegue es idéntico al de hoy.
 Nota: raíz y `/staging/` comparten el mismo dominio, así que el navegador comparte `localStorage` (ajustes locales). Los datos de Firestore no se mezclan (proyectos distintos).
 
@@ -34,7 +34,7 @@ Nota: raíz y `/staging/` comparten el mismo dominio, así que el navegador comp
    - Project settings > Your apps > Web (`</>`) > registrar; copiar el objeto `firebaseConfig`.
    - Publicar las reglas: `npx firebase-tools deploy --only firestore:rules,firestore:indexes --project <id-de-pruebas>`.
    - GitHub > Settings > Secrets and variables > Actions > pestaña **Variables** > New: `FIREBASE_STAGING_CONFIG` con el `firebaseConfig` como JSON (`{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}`).
-   - Próximo push a `main`: la copia queda en `https://cesargonzandres.github.io/cobijito/staging/`.
+   - Próximo push a `main`: la copia queda en `https://cobijito.veriox.cl/staging/`.
 3. **Protección de etiquetas** para que nadie más publique: Settings > Rules > Rulesets > New tag ruleset, patrón `v*`, restringir creación (y bloquear borrar/actualizar) a Cesar.
 ### Cuando las cuentas de tienda estén verificadas
 4. Seguir `docs/native-setup.md` (cuentas, apps en Firebase, llave de firma Android).
