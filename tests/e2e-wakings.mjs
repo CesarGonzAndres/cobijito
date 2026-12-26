@@ -1,4 +1,4 @@
-// One-tap night wakings: the button exists only while a night sleep runs (and when the feature is on), logging takes two taps, the count and history follow.
+// One-tap night wakings: the button exists only while a night sleep runs, logging takes two taps, the count and history follow.
 // Usage: node tests/e2e-wakings.mjs [--shots dir]   (set CHROMIUM_PATH if Playwright's own browser is not installed)
 import { serveLocal, launch, phone, reporter } from './lib/harness.mjs';
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
@@ -42,8 +42,8 @@ await run('night-on', at(23, 3), night, '?wakings=1', async (p, shot) => {
   await p.tap('#undo'); await p.waitForTimeout(400);
   ok('undo puts the night back', /Durmiendo/.test(await p.textContent('#hero-label')) || await p.isVisible('#waking-btn'));
 });
-// feature off (default): no button
-await run('night-off', at(23, 3), night, '?wakings=0', async (p) => { ok('button hidden when the feature is off', !(await p.isVisible('#waking-btn'))); });
+// live for everyone since the rules were published (appConfig.nightWakings = true): no preview switch needed
+await run('night-default', at(23, 3), night, '', async (p) => { ok('button shown by default during night sleep', await p.isVisible('#waking-btn')); });
 // daytime nap running: no button
 await run('day', at(22, 14), [{ id: 'a', type: 'sleep', start: at(22, 13, 30), end: null }], '?wakings=1', async (p) => { ok('no button during a nap', !(await p.isVisible('#waking-btn'))); });
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);
