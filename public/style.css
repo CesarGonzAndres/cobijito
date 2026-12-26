@@ -634,3 +634,8 @@ header > div:first-child { display: flex; flex-direction: column; justify-conten
 .care-list { display: grid; gap: 6px; margin: 6px 0; }
 .care-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .app-version { font-size: 11px; text-align: center; opacity: .7; margin: 10px 0 0; }
+/* night waking: one-tap button (only while a night sleep runs) + "how she settled" sheet */
+.waking-btn { display: block; width: 100%; margin: 14px 0 0; min-height: 56px; border-radius: 16px; border: 1px solid #ffffff22; background: #2a2650; color: #e4dcff; font-size: 17px; font-weight: 650; }
+.calm-list { display: grid; gap: 10px; margin: 12px 0; }
+.calm { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 16px; border-radius: 16px; border: 1px solid #ffffff22; background: #ffffff10; color: inherit; font-size: 17px; text-align: left; }
+.calm span { font-size: 24px; }

@@ -1,0 +1,39 @@
+// One-tap night wakings: the button exists only while a night sleep runs (and when the feature is on), logging takes two taps, the count and history follow.
+// Usage: node tests/e2e-wakings.mjs [--shots dir]   (set CHROMIUM_PATH if Playwright's own browser is not installed)
+import { serveLocal, launch, phone, reporter } from './lib/harness.mjs';
+const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+const srv = serveLocal('wakings'); const b = await launch(); const { ok, done } = reporter();
+const real = (a) => a.filter((x) => !/sentry|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|Failed to load resource/.test(x));
+const at = (d, h, m = 0) => Date.UTC(2026, 11, d, h + 3, m); // Santiago clock (UTC-3)
+
+async function run(label, nowMs, events, query, fn) {
+  const { page: p, problems, shot } = await phone(b, { shots: shots && `${shots}/${label}` });
+  await p.clock.setFixedTime(nowMs);
+  await p.addInitScript((e) => { if (!localStorage.getItem('bt-events')) localStorage.setItem('bt-events', JSON.stringify(e)); }, events);
+  await p.goto(srv.url + query); await p.waitForTimeout(700);
+  await fn(p, shot);
+  ok(`${label}: no errors`, real(problems).length === 0, problems.join(' | '));
+  await p.context().close();
+}
+
+const night = [{ id: 'n', type: 'sleep', start: at(22, 22, 30), end: null }]; // asleep since 22:30
+// 03:00, feature on: tap button, tap "chupón", count appears, history lists it
+await run('night-on', at(23, 3), night, '?wakings=1', async (p, shot) => {
+  ok('button shown during night sleep', await p.isVisible('#waking-btn'));
+  await shot('1-home');
+  await p.tap('#waking-btn'); await p.waitForTimeout(300);
+  await shot('2-sheet');
+  await p.tap('.calm[data-c=pacifier]'); await p.waitForTimeout(400);
+  ok('button counts the waking', /1 esta noche/.test(await p.textContent('#waking-btn')), await p.textContent('#waking-btn'));
+  await shot('3-after');
+  await p.tap('nav [data-view=history]'); await p.waitForTimeout(300);
+  const txt = await p.textContent('#history-list');
+  ok('history shows the waking and how she settled', /Despertar nocturno/.test(txt) && /chupón/.test(txt), txt.slice(0, 200));
+  await shot('4-history');
+  ok('night sleep still one running sleep', /Noche/.test(txt));
+});
+// feature off (default): no button
+await run('night-off', at(23, 3), night, '?wakings=0', async (p) => { ok('button hidden when the feature is off', !(await p.isVisible('#waking-btn'))); });
+// daytime nap running: no button
+await run('day', at(22, 14), [{ id: 'a', type: 'sleep', start: at(22, 13, 30), end: null }], '?wakings=1', async (p) => { ok('no button during a nap', !(await p.isVisible('#waking-btn'))); });
+await b.close(); srv.close(); process.exit(done() ? 1 : 0);

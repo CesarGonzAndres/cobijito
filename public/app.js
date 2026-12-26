@@ -6,7 +6,7 @@ import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
 import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay, dayVsNight } from './stats.js';
-import { sleepLabels, windowNumber, morningWake } from './naps.js';
+import { sleepLabels, windowNumber, morningWake, isNightSleep } from './naps.js';
 import { pattern, HOWS } from './pattern.js';
 import { learned } from './learned.js';
 import { upcoming } from './rhythm.js';
@@ -16,6 +16,12 @@ import { dayPlan } from './dayplan.js';
 import { friendly } from './errors.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from './icons.js';
+// One-tap night wakings: logged while a night sleep runs. Hidden for families until appConfig.nightWakings is true (the rules that accept
+// type 'waking' must be live first). Preview: open the app with ?wakings=1 once (?wakings=0 clears it).
+if (location.search.includes('wakings=')) localStorage.setItem('wakings', location.search.includes('wakings=1') ? '1' : '0');
+const wakingsOn = () => appConfig.nightWakings || localStorage.getItem('wakings') === '1';
+const CALMS = ['pacifier', 'settled', 'fed'];
+const CALM_ICON = { pacifier: '🍼', settled: '💤', fed: '🤱' };
 const HOW_ICON = { crib: '🛏️', arms: '🤱', stroller: '🛒', walk: '🚶' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
@@ -188,6 +194,28 @@ function scheduleAlerts() {
   }
 }
 
+// The "she woke up" button: only while a night sleep is running, so Home stays quiet the rest of the day.
+function renderWaking(sleepRun) {
+  const btn = $('#waking-btn');
+  const show = wakingsOn() && !!sleepRun && isNightSleep(sleepRun, nightOf(settings));
+  btn.classList.toggle('hidden', !show);
+  if (!show) return;
+  const n = ofType('waking').filter((w) => w.start >= sleepRun.start).length;
+  const label = t('wakingBtn') + (n ? ` · ${t('wakingCount', { n })}` : '');
+  if (btn.dataset.k !== label) { btn.dataset.k = label; btn.textContent = label; }
+}
+// Bottom sheet: how did she settle? One tap logs it (the big buttons are for one hand in the dark).
+function onWaking() {
+  const log = (calm) => { closeSheet(); act(() => addU({ type: 'waking', start: Date.now(), end: Date.now(), ...(calm ? { calm } : {}) }), t('wakingLogged')); if (calm === 'fed') setTimeout(() => onFood(), 350); };
+  openSheet(`<h3>${t('wakingTitle')}</h3><p class="muted center">${t('wakingQ')}</p>
+    <div class="calm-list">${CALMS.map((c) => `<button class="calm" data-c="${c}"><span>${CALM_ICON[c]}</span>${t('calm_' + c)}</button>`).join('')}</div>
+    <div class="sheet-actions"><button class="ghost" id="calm-skip">${t('wakingJustLog')}</button></div>`, (s) => {
+    s.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => log(b.dataset.c));
+    s.querySelector('#calm-skip').onclick = () => log(null);
+  });
+}
+$('#waking-btn').onclick = onWaking;
+
 // ---------- home ----------
 // Two boxes that are always on screen: how long she slept and how long she's been awake.
 // The one that is happening now is highlighted; the other shows the last finished one.
@@ -217,9 +245,11 @@ function renderHome() {
     $('#hero-label').textContent = t('asleepFor');
     $('#hero-time').textContent = dur(now - sleepRun.start);
     const w = wakeWindows().find((x) => x.end === sleepRun.start);
-    $('#hero-sub').textContent = t('since', { t: clock(sleepRun.start) });
+    const nightRun = isNightSleep(sleepRun, nightOf(settings), now);
+    const bedSub = nightRun ? t('bedAt', { t: clock(sleepRun.start) }) : t('since', { t: clock(sleepRun.start) });
+    $('#hero-sub').textContent = bedSub;
     setStrip([
-      { on: true, icon: '☾', label: t('sleeping'), val: dur(now - sleepRun.start), sub: t('since', { t: clock(sleepRun.start) }) },
+      { on: true, icon: '☾', label: nightRun ? t('nightSleep') : t('sleeping'), val: dur(now - sleepRun.start), sub: bedSub },
       { icon: '☀', label: t('wasAwake'), val: w ? dur(w.end - w.start) : '–', sub: w ? `${clock(w.start)}–${clock(w.end)}` : '' },
     ]);
   } else if (sleepLast) {
@@ -329,6 +359,7 @@ function renderDayPlan(now) {
 // Inside the sleep tile: sleep so far today (big) and, next to it, the naps' share.
 function renderSleepToday() {
   const s = sleepToday(events, Date.now(), nightOf(settings));
+  renderWaking(running('sleep'));
   const woke = morningWake(ofType('sleep'), nightOf(settings), Date.now());
   const el = $('#sleeptoday'); el.classList.toggle('hidden', !s.totalMs && !woke);
   const chip = (cls, v, l) => `<span class="ss ${cls}"><b>${esc(v)}</b><small>${esc(l)}</small></span>`;
@@ -340,7 +371,7 @@ function renderRecent() {
   const list = events.filter((e) => e.start >= t0 && e.type !== 'daily').slice(0, 5);
   $('#recent').classList.toggle('hidden', !list.length);
   const nameOf = nameFn();
-  $('#recent-list').innerHTML = list.map((e) => `<div class="feed-row"><span class="feed-ic ${e.type}" title="${esc(t(e.type))}">${icon(e.type === 'sleep' ? (sleepIcon(e) === '🌙' ? 'moon' : 'moonDay') : e.type, 20)}</span><span class="feed-main"><b>${esc(nameOf(e))}</b><small>${esc(detail(e))}</small></span><span class="feed-time">${clock(e.start)}</span></div>`).join('');
+  $('#recent-list').innerHTML = list.map((e) => `<div class="feed-row"><span class="feed-ic ${e.type}" title="${esc(t(e.type))}">${icon(e.type === 'sleep' ? (sleepIcon(e) === '🌙' ? 'moon' : 'moonDay') : e.type === 'waking' ? 'moon' : e.type, 20)}</span><span class="feed-main"><b>${esc(nameOf(e))}</b><small>${esc(detail(e))}</small></span><span class="feed-time">${clock(e.start)}</span></div>`).join('');
 }
 
 // ---------- daily routine (shared checklist that resets every day) ----------
@@ -378,11 +409,11 @@ $('#set-dim').onchange = (e) => { store.saveSettings({ dimNight: e.target.checke
 
 
 // ---------- history ----------
-const ICON = { daily: '✓', sleep: '☾', wake: '☀', nursing: '♡', pump: '💧', bottle: '🍼', diaper: '◌', screen: '📱' };
+const ICON = { daily: '✓', waking: '🌙', sleep: '☾', wake: '☀', nursing: '♡', pump: '💧', bottle: '🍼', diaper: '◌', screen: '📱' };
 let filter = 'all', noMore = false;
 const FOOD = ['nursing', 'bottle', 'pump'];
 if (!['all', 'sleep', 'wake', 'food', 'diaper'].includes(filter)) filter = 'all';
-const types = () => ['sleep', 'nursing', 'pump', 'bottle', 'diaper', ...(settings.screenTime ? ['screen'] : [])];
+const types = () => ['sleep', ...(wakingsOn() ? ['waking'] : []), 'nursing', 'pump', 'bottle', 'diaper', ...(settings.screenTime ? ['screen'] : [])];
 const mins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `${m} min`);
 const screenToday = () => ofType('screen').filter((e) => e.start >= startOfToday()).reduce((a, e) => a + (e.mins || 0), 0);
 const foodLabel = (e) => (e.type === 'nursing' ? `${t('nursing')} · ${e.end ? dur(e.end - e.start) : t('running')}` : `${t(e.type)} · ${vol(e.ml)}`);
@@ -394,6 +425,7 @@ function sleepIcon(e) {
 }
 function detail(e) {
   if (e.type === 'daily') return t('daily');
+  if (e.type === 'waking') return e.calm && CALMS.includes(e.calm) ? t('calm_' + e.calm) : t('calm_none');
   if (e.type === 'sleep' || e.type === 'wake') return (e.end ? dur(e.end - e.start) : `${t('running')} · ${dur(Date.now() - e.start)}`) + (e.how && HOWS.includes(e.how) ? ` · ${t('how_' + e.how)}` : '');
   if (e.type === 'nursing') return `${sideName(e.side)} · ${e.end ? dur(e.end - e.start) : t('running')}`;
   if (e.type === 'pump') return vol(e.ml);
@@ -413,6 +445,7 @@ function nameFn() {
   return (e) => {
     if (e.type === 'daily') return e.item;
     if (e.type === 'sleep') { const l = labels.get(e.id); return l ? (l.kind === 'night' ? t('nightSleep') : t('napN', { n: l.n })) : t('sleep'); }
+    if (e.type === 'waking') return t('waking');
     if (e.type === 'wake') return t('wakeN', { n: windowNumber(labels.get(String(e.id).replace(/^wake-/, ''))) });
     return t(e.type);
   };
@@ -422,14 +455,14 @@ function renderHistory() {
   $('#filters').innerHTML = ['all', 'sleep', 'wake', 'food', 'diaper', ...(settings.screenTime ? ['screen'] : [])]
     .map((f) => `<button data-f="${f}" class="${f === filter ? 'on' : ''}">${f === 'all' ? t('all') : (f === 'food' ? '🍼' : ICON[f]) + ' ' + t(f)}</button>`).join('');
   const all = [...loaded(), ...wakeWindows()].sort((a, b) => b.start - a.start);
-  const shown = filter === 'all' ? all : all.filter((e) => (filter === 'food' ? FOOD.includes(e.type) : e.type === filter));
+  const shown = filter === 'all' ? all : all.filter((e) => (filter === 'food' ? FOOD.includes(e.type) : filter === 'sleep' ? e.type === 'sleep' || e.type === 'waking' : e.type === filter));
   if (!shown.length) { list.innerHTML = `<p class="muted">${t('empty')}</p>`; return; }
   let html = '', lastDay = '';
   const nameOf = nameFn();
   for (const e of shown.slice(0, 300)) {
     const day = dayLabel(e.start);
     if (day !== lastDay) { html += `<h3>${esc(day)}</h3>`; lastDay = day; }
-    const time = clock(e.start) + (e.end && e.type !== 'bottle' && e.type !== 'pump' && e.type !== 'diaper' && e.type !== 'screen' ? `–${clock(e.end)}` : '');
+    const time = clock(e.start) + (e.end && e.type !== 'bottle' && e.type !== 'pump' && e.type !== 'diaper' && e.type !== 'screen' && e.type !== 'waking' ? `–${clock(e.end)}` : '');
     html += `<button class="row ${e.type === 'wake' ? 'wake' : ''}" data-id="${esc(e.id)}">
       <span class="row-icon">${e.type === 'sleep' ? sleepIcon(e) : ICON[e.type]}</span>
       <span class="row-main"><b>${esc(nameOf(e))}</b><small>${esc(detail(e))}${e.by ? ' · ' + esc(t('by', { n: e.by })) : ''}</small></span>
@@ -840,10 +873,12 @@ function onSleep() {
   const minStart = r ? r.start : (last?.end ?? 0);
   const offsets = [0, 5, 10, 15, 30].filter((m) => Date.now() - m * MIN > minStart);
   const nt = r ? napTimer() : null; // nap countdown (null for night sleep or when the nap alert is off)
+  const nightNow = isNightNow(settings);
+  const nightRun = !!r && isNightSleep(r, nightOf(settings));
   openSheet(`<h3>${r ? t('asleepFor') : t('awakeFor')}</h3>
     ${since ? `<div class="big-timer" id="st">${dur(Date.now() - since)}</div>` : ''}
     ${nt ? `<p class="nap-line" id="st-nap">${esc(napLine(nt))}</p>` : ''}
-    <p class="muted center">${r ? t('wokeUpWhen') : t('fellAsleepWhen')}</p>
+    <p class="muted center">${r ? t(nightRun ? 'wokeMorningWhen' : 'wokeUpWhen') : t(nightNow ? 'bedWhen' : 'fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
     <p class="muted center how-q">${t('howQ')}</p>
     <div class="how-chips" id="how">${HOWS.map((h) => `<button data-how="${h}" class="${r?.how === h ? 'on' : ''}" aria-pressed="${r?.how === h}">${HOW_ICON[h]}<span>${t('how_' + h)}</span></button>`).join('')}</div>
@@ -984,6 +1019,7 @@ function openEditor(e) {
     ${e.type === 'bottle' || e.type === 'pump' ? `<label class="field">${t('amount', { u: unit })}<input id="eml" type="number" inputmode="decimal" step="${unit === 'oz' ? '0.5' : '1'}" min="0.5" value="${e.ml ? vnum(e.ml) : ''}"></label>` : ''}
     ${e.type === 'screen' ? `<label class="field">${t('screenMins')}<input id="emin" type="number" inputmode="numeric" min="1" value="${e.mins || ''}"></label>` : ''}
     ${e.type === 'sleep' ? `<label class="field">${t('howQ')}<select id="ehow"><option value="">—</option>${HOWS.map((h) => `<option value="${h}">${t('how_' + h)}</option>`).join('')}</select></label>` : ''}
+    ${e.type === 'waking' ? `<label class="field">${t('wakingQ')}<select id="ecalm"><option value="">—</option>${CALMS.map((c) => `<option value="${c}">${t('calm_' + c)}</option>`).join('')}</select></label>` : ''}
     ${e.type === 'diaper' ? `<label class="field">${t('kind')}<select id="ekind">${['pee', 'poo', 'both'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label>` : ''}
     <p class="error" id="eerr"></p>
     <div class="sheet-actions">
@@ -993,6 +1029,7 @@ function openEditor(e) {
     if (e.side && e.type === 'nursing') s.querySelector('#eside').value = e.side;
     if (e.kind) s.querySelector('#ekind').value = e.kind;
     if (e.how) s.querySelector('#ehow').value = e.how;
+    if (e.calm) s.querySelector('#ecalm').value = e.calm;
     s.querySelector('#ec')?.addEventListener('click', () => closeSheet());
     s.querySelector('#ed')?.addEventListener('click', () => { closeSheet(); act(() => delU(e), t('deleted')); });
     s.querySelector('#ev').onclick = () => {
@@ -1007,6 +1044,7 @@ function openEditor(e) {
       if (e.type === 'bottle' || e.type === 'pump') { out.ml = toMl(+s.querySelector('#eml').value); if (!(out.ml > 0)) return; }
       if (e.type === 'screen') { out.mins = +s.querySelector('#emin').value; if (!(out.mins > 0)) return; }
       if (e.type === 'diaper') out.kind = s.querySelector('#ekind').value;
+      if (e.type === 'waking') { const c = s.querySelector('#ecalm').value; if (c) out.calm = c; else if (e.calm) out.calm = null; }
       if (e.type === 'sleep') { const h = s.querySelector('#ehow').value; if (h) out.how = h; else if (e.how) out.how = null; } // null clears it
       closeSheet();
       act(() => (isNew ? addU(out) : updU(e, out)));

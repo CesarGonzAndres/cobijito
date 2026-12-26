@@ -70,6 +70,8 @@ export default {
     copied: 'Resumo copiado', shareFailed: 'Não foi possível compartilhar',
     tapToSleep: 'Toque quando adormecer', tapToWake: 'Toque quando acordar', slept: 'Dormiu', wasAwake: 'Esteve acordada',
     addName: '＋ Colocar nome do bebê',
+    waking: 'Despertar noturno', wakingBtn: 'Acordou', wakingCount: '{n} esta noite', wakingTitle: 'Ela acordou', wakingQ: 'Como se acalmou?', wakingJustLog: 'Só anotar', wakingLogged: 'Despertar anotado', calm_pacifier: 'Com a chupeta', calm_settled: 'Voltou a dormir sozinha', calm_fed: 'Estava com fome', calm_none: 'Sem detalhe', bedAt: 'foi dormir às {t}', bedWhen: 'A que horas foi dormir?', wokeMorningWhen: 'A que horas acordou de manhã?',
+    wakingTitle_m: 'Ele acordou', calm_settled_m: 'Voltou a dormir sozinho',
     napN: 'Soneca {n}', nightSleep: 'Noite', wakeN: 'Janela {n}', wokeAt: 'Acordou às {t}',
     wake: 'Acordada', lastWake: 'última vigília {d}', all: 'Tudo', undo: 'Desfazer', undone: 'Desfeito',
     now: 'Agora', minAgo: 'há {m} min', fellAsleepWhen: 'Quando adormeceu?', wokeUpWhen: 'Quando acordou?',

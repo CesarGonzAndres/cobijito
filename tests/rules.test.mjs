@@ -19,6 +19,10 @@ await chk('can create a 7-day demo family (billing not connected yet)', assertSu
 await chk('cannot create family with a planEndsAt', assertFails(setDoc(doc(A,'families/fz'),{ownerUid:'a',plan:'pending',planEndsAt:Date.now()+86400000})));
 await chk('A writes settings', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/meta/settings'),{babyName:'x'})));
 await chk('A writes event', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/events/e1'),{type:'sleep',start:1})));
+await chk('night waking with calm is valid', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/events/w1'),{type:'waking',start:2,end:2,calm:'pacifier'})));
+await chk('night waking without calm is valid', assertSucceeds(setDoc(doc(A,'families/f1/babies/k1/events/w2'),{type:'waking',start:3,end:3})));
+await chk('waking with a made-up calm is refused', assertFails(setDoc(doc(A,'families/f1/babies/k1/events/w3'),{type:'waking',start:4,end:4,calm:'dance'})));
+await chk('calm only belongs to a waking', assertFails(setDoc(doc(A,'families/f1/babies/k1/events/w4'),{type:'sleep',start:5,calm:'fed'})));
 await chk('B cannot read events', assertFails(getDoc(doc(B,'families/f1/babies/k1/events/e1'))));
 await chk('B cannot write events', assertFails(setDoc(doc(B,'families/f1/babies/k1/events/e2'),{})));
 await chk('anon cannot read', assertFails(getDoc(doc(anon,'families/f1'))));
