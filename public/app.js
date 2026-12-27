@@ -966,8 +966,25 @@ function nursingRunning(r) {
     };
   });
 }
+// Quick amounts follow what she really drinks: centred on the median of the last ~10 entries (past 21 days), so the
+// shortcuts grow with her. Fewer than 3 entries -> the fixed starter list.
+function typicalMl(type) {
+  const since = Date.now() - 21 * 864e5;
+  const v = ofType(type).filter((e) => e.ml > 0 && e.start >= since).slice(0, 10).map((e) => e.ml).sort((a, b) => a - b);
+  if (v.length < 3) return null;
+  return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+}
 const mlBody = (type, opts, max, sideChoice) => {
-  if (unit === 'oz') opts = (type === 'pump' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]).map((o) => Math.round(o * OZ)); // whole-ounce shortcuts
+  const med = typicalMl(type);
+  if (unit === 'oz') { // whole-ounce shortcuts
+    const c = med ? Math.max(1, Math.round(med / OZ)) : 4;
+    const first = Math.max(1, c - 2);
+    opts = [0, 1, 2, 3, 4, 5].map((i) => Math.round((first + i) * OZ));
+  } else if (med) {
+    const step = med < 90 ? 10 : 20;
+    const first = Math.max(step, Math.round(med / step) * step - 2 * step);
+    opts = [0, 1, 2, 3, 4, 5].map((i) => first + i * step);
+  }
   const last = ofType(type)[0];
   const lastMl = last?.ml;
   const html = `${sideChoice ? `<div class="choice three" id="pside">${['L', 'R', 'both'].map((k) => `<button data-s="${k}" class="${k === (last?.side || 'both') ? 'on' : ''}">${sideLabel(k)}</button>`).join('')}</div>` : ''}
