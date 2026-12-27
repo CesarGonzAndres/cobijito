@@ -33,17 +33,32 @@ await run('night-on', at(23, 3), night, '?wakings=1', async (p, shot) => {
   ok('night sleep still one running sleep', /Noche/.test(txt));
   // ending the night by mistake can be undone
   await p.tap('nav [data-view=home]'); await p.waitForTimeout(300);
-  ok('the tile says the day starts', /empiece el día/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
+  ok('the tile says tap when she wakes', /Toca cuando despierte/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
   ok('the waking button is a different thing', /Despertó un ratito/.test(await p.textContent('#waking-btn')));
   await p.tap('[data-type=sleep]'); await p.waitForTimeout(300);
   await p.tap('.offsets [data-m="0"]'); await p.waitForTimeout(400);
   await shot('5-night-ended');
-  ok('toast says the day started and offers undo', /Ya empezó el día/.test(await p.textContent('#toast')) && await p.isVisible('#undo'));
+  ok('toast says she woke up and offers undo', /Despertó/.test(await p.textContent('#toast')) && await p.isVisible('#undo'));
   await p.tap('#undo'); await p.waitForTimeout(400);
   ok('undo puts the night back', /Durmiendo/.test(await p.textContent('#hero-label')) || await p.isVisible('#waking-btn'));
 });
 // live for everyone since the rules were published (appConfig.nightWakings = true): no preview switch needed
 await run('night-default', at(23, 3), night, '', async (p) => { ok('button shown by default during night sleep', await p.isVisible('#waking-btn')); });
+// evening wake (22:00, sleep since 20:30 counts as night): the tile says "Toca cuando despierte", tapping Ahora ends it; the short waking can also end the sleep
+const evening = [{ id: 'e', type: 'sleep', start: at(22, 20, 30), end: null }];
+await run('evening-tile', at(22, 22), evening, '', async (p) => {
+  ok('tile says tap when she wakes', /Toca cuando despierte/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
+  await p.tap('[data-type=sleep]'); await p.waitForTimeout(300);
+  await p.tap('.offsets [data-m="0"]'); await p.waitForTimeout(500);
+  ok('she is shown awake after Ahora', /Despierta/.test(await p.textContent('#hero-label')) || /Toca cuando se duerma/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
+});
+await run('evening-stayup', at(22, 22), evening, '', async (p, shot) => {
+  await p.tap('#waking-btn'); await p.waitForTimeout(300);
+  await shot('sheet');
+  await p.tap('#calm-up'); await p.waitForTimeout(500);
+  ok('"stayed up" in the waking sheet ends the sleep', /Toca cuando se duerma/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
+  ok('and the waking button goes away', !(await p.isVisible('#waking-btn')));
+});
 // daytime nap running: no button
 await run('day', at(22, 14), [{ id: 'a', type: 'sleep', start: at(22, 13, 30), end: null }], '?wakings=1', async (p) => { ok('no button during a nap', !(await p.isVisible('#waking-btn'))); });
 await b.close(); srv.close(); process.exit(done() ? 1 : 0);
