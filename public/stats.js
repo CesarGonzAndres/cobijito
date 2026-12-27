@@ -25,6 +25,20 @@ export function nightOverlap(s, e, night = DEFAULT_NIGHT) {
   return total;
 }
 
+// Night wakings she was really awake for (type 'waking' with a start and an end; an open one counts at most 30 min, so forgetting
+// to mark "back to sleep" cannot eat the night). Returns the awake time inside [from, to) and the part of it at night.
+export const WAKING_CAP = 30 * 60000;
+export function awakeCut(events, from, to, now, night = DEFAULT_NIGHT) {
+  let total = 0, nightMs = 0;
+  for (const w of events) {
+    if (w.type !== 'waking') continue;
+    const end = Math.min(w.end ?? now, w.start + (w.end == null ? WAKING_CAP : 3 * HOUR));
+    const a = Math.max(w.start, from), b = Math.min(end, to);
+    if (b <= a) continue;
+    total += b - a; nightMs += nightOverlap(a, b, night);
+  }
+  return { total, nightMs };
+}
 // Sleep since midnight: total, and the part that was naps (sleeps mostly outside the night window).
 export function sleepToday(events, now, night = DEFAULT_NIGHT) {
   const from = dayStart(now), to = addDays(from, 1);
@@ -36,6 +50,7 @@ export function sleepToday(events, now, night = DEFAULT_NIGHT) {
     totalMs += ms;
     if (nightOverlap(e.start, end, night) * 2 < end - e.start) { napMs += ms; napCount++; }
   }
+  totalMs = Math.max(napMs, totalMs - awakeCut(events, from, to, now, night).total); // awake time inside the night is not sleep
   return { totalMs, napMs, napCount, nightMs: totalMs - napMs };
 }
 // Stats for [from, to). `now` closes sleeps/feeds still running.
@@ -47,9 +62,11 @@ export function periodStats(events, from, to, now, night = DEFAULT_NIGHT) {
   const days = Math.max(1, Math.min(Math.round((addDays(dayStart(Math.min(to, now) - 1), 1) - spanFrom) / DAY), Math.round((to - from) / DAY)));
 
   const sleeps = evs.filter((e) => e.type === 'sleep').sort((a, b) => a.start - b.start);
-  const sleepMs = sum(sleeps.map((s) => overlap(s.start, s.end ?? now, from, to)));
+  const cut = awakeCut(evs, from, to, now, night);
+  const sleepMs = Math.max(0, sum(sleeps.map((s) => overlap(s.start, s.end ?? now, from, to))) - cut.total);
   let nightMs = 0;
   for (const s of sleeps) { const a = Math.max(s.start, from), b = Math.min(s.end ?? now, to); nightMs += nightOverlap(a, b, night); }
+  nightMs = Math.max(0, nightMs - cut.nightMs);
   const own = sleeps.filter((s) => s.start >= from && s.start < to); // sleeps that began in the period
   const hour = (ts) => new Date(ts).getHours();
   const isNap = (s) => hour(s.start) >= 7 && hour(s.start) < 19;
@@ -119,6 +136,7 @@ export function dailySeries(events, n, now, night = DEFAULT_NIGHT) {
         if (e.type === 'diaper') diapers++;
       }
     }
+    const cut = awakeCut(events, from, to, now, night); sleep = Math.max(0, sleep - cut.total); nightMs = Math.max(0, nightMs - cut.nightMs);
     out.push({ from, sleep, ml, night: nightMs, day: sleep - nightMs, feeds, diapers });
   }
   return out;

@@ -75,6 +75,7 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     wakingTitle_m: 'He woke briefly', calm_settled_m: 'Went back to sleep on his own', wokeMorningWhen_m: 'What time did he wake up this morning?', bedWhen_m: 'What time did he go to bed?', bedAt_m: 'went to bed at {t}',
     tapDayStarts: 'Tap when the day starts', stopNight: 'The day has started',
     wakingStayUp: 'Stayed up · end the sleep',
+    wakingBack: 'Back to sleep', wakingBackLogged: 'Back to sleep', awakeNightFor: 'Awake in the night for', awakeNightSub: 'woke at {t} · went to bed at {b}', awakeNightShort: 'Awake',
     napN: 'Nap {n}', nightSleep: 'Night', wakeN: 'Awake window {n}', wokeAt: 'Woke up at {t}',
     wake: 'Awake', lastWake: 'last awake window {d}', all: 'All', undo: 'Undo', undone: 'Undone',
     now: 'Now', minAgo: '{m} min ago', fellAsleepWhen: 'When did she fall asleep?', wokeUpWhen: 'When did she wake up?',

@@ -21,11 +21,15 @@ const night = [{ id: 'n', type: 'sleep', start: at(22, 22, 30), end: null }]; //
 await run('night-on', at(23, 3), night, '?wakings=1', async (p, shot) => {
   ok('button shown during night sleep', await p.isVisible('#waking-btn'));
   await shot('1-home');
+  await p.tap('#waking-btn'); await p.waitForTimeout(500);
+  await shot('2-awake');
+  ok('one tap and Home says she is awake', /Despierta de noche/.test(await p.textContent('#sky-center')), await p.textContent('#sky-center'));
+  ok('the button now reads back to sleep', /Volvió a dormir/.test(await p.textContent('#waking-btn')));
   await p.tap('#waking-btn'); await p.waitForTimeout(300);
-  await shot('2-sheet');
-  await p.tap('.calm[data-c=pacifier]'); await p.waitForTimeout(400);
+  await shot('3-back-sheet');
+  await p.tap('.calm[data-c=pacifier]'); await p.waitForTimeout(500);
+  ok('back asleep: Home says sleeping again', /Durmiendo/.test(await p.textContent('#sky-center')), await p.textContent('#sky-center'));
   ok('button counts the waking', /1 esta noche/.test(await p.textContent('#waking-btn')), await p.textContent('#waking-btn'));
-  await shot('3-after');
   await p.tap('nav [data-view=history]'); await p.waitForTimeout(300);
   const txt = await p.textContent('#history-list');
   ok('history shows the waking and how she settled', /Despertar nocturno/.test(txt) && /chupón/.test(txt), txt.slice(0, 200));
@@ -53,7 +57,8 @@ await run('evening-tile', at(22, 22), evening, '', async (p) => {
   ok('she is shown awake after Ahora', /Despierta/.test(await p.textContent('#hero-label')) || /Toca cuando se duerma/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
 });
 await run('evening-stayup', at(22, 22), evening, '', async (p, shot) => {
-  await p.tap('#waking-btn'); await p.waitForTimeout(300);
+  await p.tap('#waking-btn'); await p.waitForTimeout(500); // she is awake
+  await p.tap('#waking-btn'); await p.waitForTimeout(300); // back-to-sleep sheet, with the way out
   await shot('sheet');
   await p.tap('#calm-up'); await p.waitForTimeout(500);
   ok('"stayed up" in the waking sheet ends the sleep', /Toca cuando se duerma/.test(await p.textContent('#sleep-sub')), await p.textContent('#sleep-sub'));
