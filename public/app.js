@@ -176,7 +176,7 @@ function alertText(a) {
 let alertTimers = [];
 async function showAlert(a) {
   const [title, body] = alertText(a);
-  if (document.visibilityState === 'visible') { toast(`${title} · ${body}`, null, 9000); vibrate(); return; } // already looking at the app
+  if (document.visibilityState === 'visible') { toast(`${title} · ${body}`, null, 6000, true); vibrate(); return; } // already looking at the app
   if (native.isNative() || localStorage.getItem('notify') !== '1' || window.Notification?.permission !== 'granted') return;
   const reg = await navigator.serviceWorker?.getRegistration();
   if (reg) reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: a.key, renotify: true });
@@ -886,8 +886,8 @@ $('#sheet').addEventListener('focusin', (ev) => {
 let sheetTimer;
 $('#sheet-backdrop').onclick = () => closeSheet();
 
-function toast(msg, undo, ms) {
-  const el = $('#toast');
+function toast(msg, undo, ms, top) {
+  const el = $('#toast'); el.classList.toggle('top', !!top); el.onclick = () => el.classList.add('hidden'); // tap to dismiss
   el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button id="undo">${t('undo')}</button>` : ''}`;
   el.classList.remove('hidden');
   if (undo) el.querySelector('#undo').onclick = () => { el.classList.add('hidden'); undo(); toast(t('undone')); };
