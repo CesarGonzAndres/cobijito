@@ -205,14 +205,25 @@ function renderWaking(sleepRun) {
   const label = t('wakingBtn') + (n ? ` · ${t('wakingCount', { n })}` : '');
   if (btn.dataset.k !== label) { btn.dataset.k = label; btn.textContent = label; }
 }
+// Ends the running sleep now (she is up for good). Closes any other open sleep too (both phones may have started one).
+function endSleepNow() {
+  const r = running('sleep'); if (!r) return;
+  act(async () => {
+    const at = Date.now();
+    for (const o of ofType('sleep').filter((x) => x.end == null && x.id !== r.id)) await store.update(o.id, { end: at });
+    return updU(r, { end: at });
+  }, t('stopSleep'), 12000);
+}
 // Bottom sheet: how did she settle? One tap logs it (the big buttons are for one hand in the dark).
 function onWaking() {
   const log = (calm) => { closeSheet(); act(() => addU({ type: 'waking', start: Date.now(), end: Date.now(), ...(calm ? { calm } : {}) }), t('wakingLogged')); if (calm === 'fed') setTimeout(() => onFood(), 350); };
   openSheet(`<h3>${t('wakingTitle')}</h3><p class="muted center">${t('wakingQ')}</p>
+    <button class="calm calm-up" id="calm-up"><span class="calm-ic">☀️</span>${t('wakingStayUp')}</button>
     <div class="calm-list">${CALMS.map((c) => `<button class="calm" data-c="${c}"><span class="calm-ic">${CALM_ICON[c]}</span>${t('calm_' + c)}</button>`).join('')}</div>
     <div class="sheet-actions"><button class="ghost" id="calm-skip">${t('wakingJustLog')}</button></div>`, (s) => {
     s.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => log(b.dataset.c));
     s.querySelector('#calm-skip').onclick = () => log(null);
+    s.querySelector('#calm-up').onclick = () => { closeSheet(); endSleepNow(); };
   });
 }
 $('#waking-btn').onclick = onWaking;
@@ -279,7 +290,7 @@ function renderHome() {
   $('#sleep-title').textContent = t('sleep');
   // same shape as the other tiles: big "how long", then what a tap does
   $('#sleep-time').textContent = sleepRun ? dur(now - sleepRun.start) : sleepLast ? ago(sleepLast.end) : '';
-  setSub('#sleep-sub', sleepRun ? t(isNightSleep(sleepRun, nightOf(settings), now) ? 'tapDayStarts' : 'tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : sleepLast ? `${t('slept')} ${dur(sleepLast.end - sleepLast.start)}` : '');
+  setSub('#sleep-sub', sleepRun ? t('tapToWake') : t('tapToSleep'), sleepRun ? t('since', { t: clock(sleepRun.start) }) : sleepLast ? `${t('slept')} ${dur(sleepLast.end - sleepLast.start)}` : '');
 
   // food tile: latest of breast / formula / pumping
   const nRun = running('nursing');
@@ -879,7 +890,7 @@ function onSleep() {
   openSheet(`<h3>${r ? t('asleepFor') : t('awakeFor')}</h3>
     ${since ? `<div class="big-timer" id="st">${dur(Date.now() - since)}</div>` : ''}
     ${nt ? `<p class="nap-line" id="st-nap">${esc(napLine(nt))}</p>` : ''}
-    <p class="muted center">${r ? t(nightRun ? 'wokeMorningWhen' : 'wokeUpWhen') : t(nightNow ? 'bedWhen' : 'fellAsleepWhen')}</p>
+    <p class="muted center">${r ? t(nightRun && new Date().getHours() >= 4 && new Date().getHours() < 12 ? 'wokeMorningWhen' : 'wokeUpWhen') : t(nightNow ? 'bedWhen' : 'fellAsleepWhen')}</p>
     <div class="choice offsets">${offsets.map((m) => `<button data-m="${m}" class="${m === 0 ? 'suggest' : ''}">${m === 0 ? t('now') : t('minAgo', { m })}</button>`).join('')}</div>
     <p class="muted center how-q">${t('howQ')}</p>
     <div class="how-chips" id="how">${HOWS.map((h) => `<button data-how="${h}" class="${r?.how === h ? 'on' : ''}" aria-pressed="${r?.how === h}">${icon(h, 26)}<span>${t('how_' + h)}</span></button>`).join('')}</div>
@@ -896,7 +907,7 @@ function onSleep() {
         const others = ofType('sleep').filter((x) => x.end == null && x.id !== r.id);
         for (const o of others) await store.update(o.id, { end: at }); // both phones may have started one
         return updU(r, how ? { end: at, how } : { end: at });
-      }, t(nightRun ? 'stopNight' : 'stopSleep'), nightRun ? 12000 : undefined);
+      }, t('stopSleep'), nightRun ? 12000 : undefined);
       else act(() => addU(how ? { type: 'sleep', start: at, end: null, how } : { type: 'sleep', start: at, end: null }), t('sleeping'));
     });
     s.querySelector('#sc')?.addEventListener('click', () => { closeSheet(); act(() => delU(r), t('deleted')); });
