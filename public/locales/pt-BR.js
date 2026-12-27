@@ -74,6 +74,8 @@ export default {
     wakingTitle_m: 'Ele acordou um pouquinho', calm_settled_m: 'Voltou a dormir sozinho',
     tapDayStarts: 'Toque quando o dia começar', stopNight: 'O dia começou',
     wakingStayUp: 'Não dormiu mais · terminar o sono',
+    wakingBack: 'Voltou a dormir', wakingBackLogged: 'Voltou a dormir', awakeNightFor: 'Acordada de noite há', awakeNightSub: 'acordou às {t} · foi dormir às {b}', awakeNightShort: 'Acordada',
+    awakeNightFor_m: 'Acordado de noite há', awakeNightShort_m: 'Acordado',
     napN: 'Soneca {n}', nightSleep: 'Noite', wakeN: 'Janela {n}', wokeAt: 'Acordou às {t}',
     wake: 'Acordada', lastWake: 'última vigília {d}', all: 'Tudo', undo: 'Desfazer', undone: 'Desfeito',
     now: 'Agora', minAgo: 'há {m} min', fellAsleepWhen: 'Quando adormeceu?', wokeUpWhen: 'Quando acordou?',

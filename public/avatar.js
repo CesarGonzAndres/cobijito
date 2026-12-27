@@ -10,7 +10,8 @@ export const AVATAR_STYLE = 'D';
 
 export function avatarState(events, now = Date.now()) { // events are newest first
   const sleep = events.find((e) => e.type === 'sleep');
-  if (sleep && sleep.end == null) return { state: 'sleep' };
+  const wk = events.find((e) => e.type === 'waking');
+  if (sleep && sleep.end == null && !(wk && wk.end == null && wk.start >= sleep.start)) return { state: 'sleep' }; // awake in the night = open waking
   const food = events.find((e) => e.type === 'nursing' || e.type === 'bottle');
   if (food && (food.end == null || now - (food.end ?? food.start) < RECENT)
       && !(sleep && sleep.end > (food.end ?? food.start))) {

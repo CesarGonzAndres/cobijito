@@ -75,6 +75,8 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     calm_settled_m: 'Volvió a dormir solo', calm_fed_m: 'Tenía hambre',
     tapDayStarts: 'Toca cuando empiece el día', stopNight: 'Ya empezó el día',
     wakingStayUp: 'Ya no se durmió · terminar el sueño',
+    wakingBack: 'Volvió a dormir', wakingBackLogged: 'Volvió a dormir', awakeNightFor: 'Despierta de noche hace', awakeNightSub: 'despertó a las {t} · se acostó a las {b}', awakeNightShort: 'Despierta',
+    awakeNightFor_m: 'Despierto de noche hace', awakeNightShort_m: 'Despierto',
     napN: 'Siesta {n}', nightSleep: 'Noche', wakeN: 'Vigilia {n}', wokeAt: 'Despertó a las {t}',
     wake: 'Despierta', lastWake: 'última vigilia {d}', all: 'Todo', undo: 'Deshacer', undone: 'Deshecho',
     now: 'Ahora', minAgo: 'hace {m} min', fellAsleepWhen: '¿Cuándo se durmió?', wokeUpWhen: '¿Cuándo despertó?',

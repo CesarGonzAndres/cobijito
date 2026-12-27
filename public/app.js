@@ -5,7 +5,7 @@ import { appConfig } from './app-config.js';
 import { inviteUrl } from './invite-link.js';
 import * as purchases from './purchases.js';
 import * as native from './native.js';
-import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay, dayVsNight } from './stats.js';
+import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay, dayVsNight, WAKING_CAP } from './stats.js';
 import { sleepLabels, windowNumber, morningWake, isNightSleep } from './naps.js';
 import { pattern, HOWS } from './pattern.js';
 import { learned } from './learned.js';
@@ -196,36 +196,56 @@ function scheduleAlerts() {
 }
 
 // The "she woke up" button: only while a night sleep is running, so Home stays quiet the rest of the day.
+// One tap opens a waking (she is AWAKE: Home says so, with the time since she woke). The same button then reads "back to sleep".
+const openWaking = (sleepRun) => (sleepRun ? ofType('waking').find((w) => w.end == null && w.start >= sleepRun.start) : null);
 function renderWaking(sleepRun) {
   const btn = $('#waking-btn');
   const show = wakingsOn() && !!sleepRun && isNightSleep(sleepRun, nightOf(settings));
   btn.classList.toggle('hidden', !show);
   if (!show) return;
+  const ow = openWaking(sleepRun);
   const n = ofType('waking').filter((w) => w.start >= sleepRun.start).length;
-  const label = t('wakingBtn') + (n ? ` · ${t('wakingCount', { n })}` : '');
+  const label = ow ? t('wakingBack') : t('wakingBtn') + (n ? ` · ${t('wakingCount', { n })}` : '');
+  btn.classList.toggle('back', !!ow);
   if (btn.dataset.k !== label) { btn.dataset.k = label; btn.textContent = label; }
 }
-// Ends the running sleep now (she is up for good). Closes any other open sleep too (both phones may have started one).
+// She is up in the middle of the night: log it with one tap (open waking; the sleep keeps its start).
+function onWakingStart() { act(() => addU({ type: 'waking', start: Date.now(), end: null }), t('wakingLogged')); }
+// Closes every open waking of this night.
+const closeWakings = async (sleepRun, at, calm) => {
+  const undos = [];
+  for (const w of ofType('waking').filter((x) => x.end == null && x.start >= (sleepRun?.start ?? 0))) {
+    undos.push(await updU(w, { end: Math.max(w.start, at), ...(calm ? { calm } : {}) }));
+  }
+  return () => undos.forEach((u) => u());
+};
+// Ends the running sleep (she is up for good). If she was already awake in the night, the sleep ended when she woke.
+// Closes any other open sleep too (both phones may have started one).
 function endSleepNow() {
   const r = running('sleep'); if (!r) return;
+  const ow = openWaking(r);
   act(async () => {
-    const at = Date.now();
+    const at = ow ? ow.start : Date.now();
     for (const o of ofType('sleep').filter((x) => x.end == null && x.id !== r.id)) await store.update(o.id, { end: at });
-    return updU(r, { end: at });
+    const u1 = await updU(r, { end: at });
+    const u2 = ow ? await delU(ow) : () => {};
+    return () => { u2(); u1(); };
   }, t('stopSleep'), 12000);
 }
-// Bottom sheet: how did she settle? One tap logs it (the big buttons are for one hand in the dark).
-function onWaking() {
-  const log = (calm) => { closeSheet(); act(() => addU({ type: 'waking', start: Date.now(), end: Date.now(), ...(calm ? { calm } : {}) }), t('wakingLogged')); if (calm === 'fed') setTimeout(() => onFood(), 350); };
-  openSheet(`<h3>${t('wakingTitle')}</h3><p class="muted center">${t('wakingQ')}</p>
-    <button class="calm calm-up" id="calm-up"><span class="calm-ic">☀️</span>${t('wakingStayUp')}</button>
+// Bottom sheet when she is back asleep: how did she settle? One tap closes the waking (big buttons, one hand in the dark).
+function onWakingBack() {
+  const r = running('sleep'); if (!r) return;
+  const back = (calm) => { closeSheet(); act(() => closeWakings(r, Date.now(), calm), t('wakingBackLogged')); if (calm === 'fed') setTimeout(() => onFood(), 350); };
+  openSheet(`<h3>${t('wakingBack')}</h3><p class="muted center">${t('wakingQ')}</p>
     <div class="calm-list">${CALMS.map((c) => `<button class="calm" data-c="${c}"><span class="calm-ic">${CALM_ICON[c]}</span>${t('calm_' + c)}</button>`).join('')}</div>
-    <div class="sheet-actions"><button class="ghost" id="calm-skip">${t('wakingJustLog')}</button></div>`, (s) => {
-    s.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => log(b.dataset.c));
-    s.querySelector('#calm-skip').onclick = () => log(null);
+    <div class="sheet-actions"><button class="ghost" id="calm-skip">${t('wakingJustLog')}</button></div>
+    <button class="calm calm-up" id="calm-up"><span class="calm-ic">☀️</span>${t('wakingStayUp')}</button>`, (s) => {
+    s.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => back(b.dataset.c));
+    s.querySelector('#calm-skip').onclick = () => back(null);
     s.querySelector('#calm-up').onclick = () => { closeSheet(); endSleepNow(); };
   });
 }
+function onWaking() { if (openWaking(running('sleep'))) onWakingBack(); else onWakingStart(); }
 $('#waking-btn').onclick = onWaking;
 
 // ---------- home ----------
@@ -253,7 +273,16 @@ function renderHome() {
   renderSync();
   renderLock();
   const sleepRun = running('sleep'), sleepLast = lastDone('sleep');
-  if (sleepRun) {
+  const awakeNight = wakingsOn() ? openWaking(sleepRun) : null;
+  if (sleepRun && awakeNight) {
+    $('#hero-label').textContent = t('awakeNightFor');
+    $('#hero-time').textContent = dur(now - awakeNight.start);
+    $('#hero-sub').textContent = t('awakeNightSub', { t: clock(awakeNight.start), b: clock(sleepRun.start) });
+    setStrip([
+      { icon: '☾', label: t('nightSleep'), val: dur(awakeNight.start - sleepRun.start), sub: t('bedAt', { t: clock(sleepRun.start) }) },
+      { on: true, icon: '☀', label: t('awakeNightShort'), val: dur(now - awakeNight.start), sub: t('since', { t: clock(awakeNight.start) }) },
+    ]);
+  } else if (sleepRun) {
     $('#hero-label').textContent = t('asleepFor');
     $('#hero-time').textContent = dur(now - sleepRun.start);
     const w = wakeWindows().find((x) => x.end === sleepRun.start);
@@ -339,13 +368,14 @@ const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
   const hasPlan = !!dayPlan({ events, now, night, pat, ageDays: ageDays() });
-  const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin].join('|');
+  const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin, !!openWaking(running('sleep'))].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
   $('#dayclock-svg').innerHTML = sky.svg;
   // centre of the sky: where we are now, and what probably comes next (the plan card below lists the rest of the day)
   const run = running('sleep'), last = lastDone('sleep');
-  const state = run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
+  const aw = wakingsOn() ? openWaking(run) : null; // awake in the middle of the night
+  const state = aw ? `${t('awakeNightFor')} ${dur(now - aw.start)}` : run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
   const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
   const nxt = preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
   $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
@@ -906,7 +936,10 @@ function onSleep() {
       if (r) act(async () => {
         const others = ofType('sleep').filter((x) => x.end == null && x.id !== r.id);
         for (const o of others) await store.update(o.id, { end: at }); // both phones may have started one
-        return updU(r, how ? { end: at, how } : { end: at });
+        const ow = openWaking(r); // forgot "back to sleep": at most WAKING_CAP of it counts as awake
+        const u2 = await closeWakings(r, ow ? Math.min(at, ow.start + WAKING_CAP) : at);
+        const u1 = await updU(r, how ? { end: at, how } : { end: at });
+        return () => { u1(); u2(); };
       }, t('stopSleep'), nightRun ? 12000 : undefined);
       else act(() => addU(how ? { type: 'sleep', start: at, end: null, how } : { type: 'sleep', start: at, end: null }), t('sleeping'));
     });
