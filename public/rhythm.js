@@ -29,14 +29,10 @@ export function upcoming(events, now, night, pat) {
     }
   }
   // Naps and bedtime need the full pattern.
-  if (pat.ready && pat.wakeMs) {
-    let awakeFrom = null; // when she is (or will be) awake
-    if (sleepRun) { if (!isNight(sleepRun.start) && pat.napMs) awakeFrom = sleepRun.start + pat.napMs; }
-    else if (lastSleep) awakeFrom = lastSleep.end;
-    if (awakeFrom != null) {
-      const at = awakeFrom + pat.wakeMs;
-      if (!isNight(at)) put('nap', at);
-    }
+  // While she is asleep no next nap is announced: it counts from when she wakes, and that has not happened yet.
+  if (pat.ready && pat.wakeMs && !sleepRun && lastSleep) {
+    const at = lastSleep.end + pat.wakeMs;
+    if (!isNight(at)) put('nap', at);
   }
   if ((pat.ready || pat.planned) && pat.bedMin != null && !(sleepRun && isNight(sleepRun.start))) {
     let bed = dayStart(now) + pat.bedMin * MIN;

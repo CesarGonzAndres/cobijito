@@ -16,6 +16,9 @@ assert.equal(sum(r), 'wake:done:9:00 nap1:next:10:30 nap2:next:13:00 nap3:next:1
 // a nap in progress: counts from when it should end
 r = plan([...base, { id: 'a', type: 'sleep', start: at(9), end: null }], at(9, 20));
 assert.equal(sum(r), 'wake:done:7:00 nap1:now:9:00 nap2:next:11:30 nap3:next:14:00 nap4:next:16:30 bed:next:20:00');
+// a nap running long (2 h, usual 1 h): the next one counts from now, not from when she "should" have woken
+r = plan([...base, { id: 'a', type: 'sleep', start: at(9), end: null }], at(11));
+assert.equal(sum(r), 'wake:done:7:00 nap1:now:9:00 nap2:next:12:30 nap3:next:15:00 nap4:next:17:30 bed:next:20:00');
 // done nap, next one late: sits at "now" and is flagged
 r = plan([...base, { id: 'a', type: 'sleep', start: at(9), end: at(10) }], at(13, 0));
 assert.equal(r.rows.find((x) => x.state === 'next').late, true);

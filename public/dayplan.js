@@ -39,9 +39,10 @@ export function dayPlan({ events, now, night, pat, ageDays }) {
   const source = ownWake || bn.some(Boolean) ? 'pattern' : 'age';
   if (!wake && !bn[n]) return rows.length ? finish(rows, source) : null;
 
-  // Where the next stretch of awake time ends: when the current nap is expected to end, or when she last woke.
+  // Where the next stretch of awake time starts: when the current nap is expected to end (never before now: she is still
+  // asleep), or when she last woke.
   const run0 = rows.find((r) => r.state === 'now');
-  if (run0) awakeFrom = run0.start + napLen;
+  if (run0) awakeFrom = Math.max(run0.start + napLen, now);
   if (awakeFrom == null) return rows.length ? finish(rows, source) : null; // no wake-up known yet: nothing to count from
   let first = true, loFrom = awakeFrom, hiFrom = awakeFrom;
   while (n < MAX_NAPS) {
