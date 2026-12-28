@@ -13,10 +13,13 @@ assert.deepEqual(p.map((x) => [x.kind, x.at]), [['nap', at(12)], ['feed', at(13,
 // Usual time already passed: it sits at "now", flagged late.
 p = upcoming(ev, at(14), night, pat);
 assert.equal(p.find((x) => x.kind === 'nap').late, true); assert.equal(p.find((x) => x.kind === 'nap').at, at(14));
-// Sleeping a nap since 12:00: she is expected up at 13:00, next nap two hours after that.
+// Sleeping a nap: nobody knows when she will wake, so no next nap is announced, on time or running long.
 ev = [{ type: 'sleep', start: at(12), end: null }];
-p = upcoming(ev, at(12, 20), night, pat);
-assert.equal(p.find((x) => x.kind === 'nap').at, at(15));
+for (const now of [at(12, 20), at(14)]) {
+  p = upcoming(ev, now, night, pat);
+  assert.equal(p.some((x) => x.kind === 'nap'), false);
+  assert.equal(p.some((x) => x.kind === 'bed'), true);
+}
 // Night sleep running: no nap and no bedtime.
 p = upcoming([{ type: 'sleep', start: at(20), end: null }], at(22), night, pat);
 assert.equal(p.some((x) => x.kind === 'nap' || x.kind === 'bed'), false);
