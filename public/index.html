@@ -53,7 +53,7 @@
   <!-- First steps of a new family, one question per screen: the baby, then the invitation for the other parent. #fam-join is the way in with a code. -->
   <div id="family" class="screen hidden">
     <div id="fam-new" class="wc">
-      <div class="wc-steps" aria-hidden="true"><i class="on"></i><i></i></div>
+      <div class="wc-steps" aria-hidden="true"><i class="on"></i><i></i><i class="wc-s3 hidden"></i></div>
       <h1 data-i18n="wcBabyTitle"></h1>
       <label class="field"><span data-i18n="babyName"></span><input id="fam-baby" type="text" maxlength="30" autocomplete="off"></label>
       <label class="field"><span data-i18n="wcBirth"></span><input id="fam-birth" type="date"></label>
@@ -78,12 +78,19 @@
         <button id="btn-join-logout" class="linklike" data-i18n="logout"></button></div>
     </div>
     <div id="fam-invite-step" class="wc hidden">
-      <div class="wc-steps" aria-hidden="true"><i class="on"></i><i class="on"></i></div>
+      <div class="wc-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="wc-s3 hidden"></i></div>
       <h1 data-i18n="wcInviteTitle"></h1>
       <div class="wc-code"><span id="wc-code-role"></span><b id="wc-code">…</b><small data-i18n="wcCodeHelp"></small></div>
       <p id="wc-care" data-i18n="wcCareHelp"></p>
       <div class="wc-ft"><button id="btn-wc-share" class="primary" data-i18n="wcShare"></button>
         <button id="btn-wc-later" class="ghost" data-i18n="wcLater"></button></div>
+    </div>
+    <div id="fam-shifts-step" class="wc hidden">
+      <div class="wc-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <h1 data-i18n="wcShiftsTitle"></h1>
+      <div id="wc-shifts"></div>
+      <div class="wc-ft"><button id="btn-shifts-ok" class="primary" data-i18n="wcShiftsOk"></button>
+        <button id="btn-shifts-no" class="ghost" data-i18n="wcShiftsNo"></button></div>
     </div>
   </div>
 
@@ -125,6 +132,7 @@
         <p id="lock-text" class="muted small"></p>
         <button id="btn-plans" class="primary parent-only" data-i18n="lockBtn"></button>
       </section>
+      <section id="relay" class="relay parent-only hidden" aria-live="polite"></section>
       <section id="dayclock" class="card dayclock-card">
         <div class="sky-box"><div id="dayclock-svg" class="dayclock-wrap"></div><div id="sky-center" class="sky-center"></div></div>
         <div id="dayclock-next" class="dc-next"></div>
@@ -138,6 +146,7 @@
         <div class="napcard hidden" id="napcard"></div>
         <button class="waking-btn hidden" id="waking-btn" type="button"></button>
       </section>
+      <section id="turn" class="turn parent-only hidden"></section>
 
       <details id="more" class="more">
         <summary data-i18n="moreDay"></summary>
@@ -151,6 +160,7 @@
         <h3><span data-i18n="recentTitle"></span></h3>
         <div id="recent-list"></div>
       </section>
+        <button id="shift-entry" class="ghost wide parent-only hidden" data-i18n="shEntry"></button>
       </details>
       <div class="tiles">
         <button class="tile wide" data-type="sleep">
@@ -310,6 +320,11 @@
           <p class="muted small" data-i18n="careHelp"></p>
           <div id="care-list" class="care-list"></div>
           <button class="ghost" id="btn-care-invite" data-i18n="careInvite"></button></div>
+        <div class="field parent-only hidden" id="shifts-field"><span data-i18n="shTitle"></span>
+          <p class="muted small" data-i18n="shHelp"></p>
+          <label class="check"><input id="set-shifts" type="checkbox"> <span data-i18n="shOn"></span></label>
+          <p class="muted small hidden" id="shifts-alone" data-i18n="shAlone"></p>
+          <div id="shifts-plan" class="hidden"></div></div>
         <div class="field"><span data-i18n="helpSection"></span>
           <button class="ghost parent-only" id="btn-plans2" data-i18n="lockBtn"></button>
           <a class="ghost btn-link hidden" id="link-support" data-i18n="helpContact"></a>

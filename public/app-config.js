@@ -11,6 +11,7 @@ export const appConfig = {
   health: true,                      // Salud tab (growth + WHO percentiles, vaccines, temperature, medicines, pediatrician PDF). Needs the `health` rules in firestore.rules deployed first. Preview before that: open the app with ?health=1 once (?health=0 clears it).
   caregivers: true,                  // grandmother/nanny invitations in Settings. Turn on only after the new firestore.rules are published (the invitation fails without them).
   nightWakings: true,                // one-tap night waking button (+ how she settled). Rules with event type 'waking' were published 2026-12-26. Preview: ?wakings=1 once.
+  handover: false,                   // night shifts and hand-over between the two parents. Needs the `night` rules in firestore.rules published first. Preview: ?relevo=1 once (?relevo=0 clears it).
   rewards: false,                    // Puntadas tab (coins, streak, shop). Off for families until it is ready; add ?rewards=1 once (or localStorage rewards=1) to preview.
   buyCoins: false,                   // sell Puntadas packs (needs Cloud Functions deployed incl. redeemGuide, the 3 coin products in both stores and RevenueCat). Keep false until then: no buy button is shown.
   useServerFunctions: false,         // true once the Cloud Functions in functions/ are deployed (server-side account deletion)

@@ -677,3 +677,34 @@ h1, h2, h3, .baby, .tile .tile-time, .hero-time, .sc-state, .big-timer, .count, 
 .wc-steps i { flex: 1; height: 10px; border-radius: 5px; background: var(--tile); }
 .wc-steps i.on { background-color: var(--w-sleep); background-image: var(--knit); } .wc-steps i.on + i.on { background-color: var(--w-food); } .wc-steps i.on + i.on + i.on { background-color: var(--w-diaper); }
 button:disabled { opacity: .55; }
+
+/* ---------- night shifts ---------- */
+.sh-night { display: grid; gap: 7px; }
+.sh-slot { display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-radius: 15px; padding: 8px 16px; color: var(--wool-ink); font-size: 16px; background-image: var(--knit); }
+.sh-slot.mama { background-color: var(--w-food); } .sh-slot.papa { background-color: var(--w-sleep); }
+.sh-tap { margin: 4px 0 10px; } .sh-rest { margin: 12px 0 0; color: var(--text); }
+#shifts-plan .sh-tap { color: var(--muted); font-size: 13px; }
+.wc #wc-shifts { display: grid; gap: 4px; }
+body.night .sh-slot { color: var(--text); }
+/* whose shift it is: one line on Home, only while the night is split */
+.turn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding: 10px 10px 10px 16px; border-radius: 18px; background: var(--bg2); }
+.turn span { display: flex; flex-direction: column; min-width: 0; } .turn b { font-family: var(--disp); font-size: 18px; line-height: 1.2; } .turn small { color: var(--muted); font-size: 14px; }
+.turn button { flex: none; max-width: 58%; min-height: 48px; padding: 8px 16px; border-radius: 14px; line-height: 1.2; }
+/* the hand-over: takes the place of the sky until it is read */
+.relay { margin: 12px 0 4px; padding: 20px 18px 18px; border-radius: 24px; background: var(--text); color: var(--wool-ink); }
+.relay h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.1; }
+.rl { display: flex; align-items: center; gap: 12px; margin: 0; padding: 9px 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.rl i { width: 22px; height: 22px; border-radius: 6px; flex: none; background-image: var(--knit); } .rl i.food { background-color: var(--w-food); } .rl i.diaper { background-color: var(--w-diaper); } .rl i.sleep { background-color: var(--w-sleep); }
+.rl-by { margin: 10px 0 4px; font-size: 15px; }
+body.night .relay { background: var(--tile); color: var(--text); }
+.has-relay #dayclock, .has-relay .hero > :not(.waking-btn) { display: none; }
+/* the shift line and the hand-over need room, and the three buttons must stay in reach: the state goes on one line and the big button is a bit lower */
+body.night .has-turn .tile[data-type=sleep].wide, body.night .has-relay .tile[data-type=sleep].wide { min-height: 104px; }
+body.night .has-turn .dayclock-card { padding: 6px 0 4px; } body.night .has-turn .sc-state { font-size: 30px; }
+.has-relay > .more { display: none; }
+/* the night, woven */
+.q-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 4px 0 12px; } .q-nums b { display: block; font: 700 22px/1.2 var(--disp); } .q-nums small { color: var(--muted); font-size: 13px; }
+.quilt { display: flex; flex-wrap: wrap; gap: 4px; padding: 9px; border-radius: 22px; background: var(--text); }
+.patch { flex: 1 1 74px; min-height: 72px; padding: 9px 10px; border-radius: 8px; color: var(--wool-ink); font-size: 14px; line-height: 1.25; outline: 2px dashed #ffffffb0; outline-offset: -5px; background-image: var(--knit); } .patch b { display: block; font: 700 16px/1.15 var(--disp); }
+.patch.sleep { background-color: var(--w-sleep); } .patch.food { background-color: var(--w-food); } .patch.diaper { background-color: var(--w-diaper); }
+body.night .quilt { background: var(--tile); } body.night .patch { color: var(--text); outline-color: #ffffff2e; }

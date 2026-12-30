@@ -123,6 +123,12 @@ service cloud.firestore {
           && (!('owned' in request.resource.data) || (request.resource.data.owned is list && request.resource.data.owned.size() <= 100));
       }
 
+      // Night shifts of the two parents (who covers which stretch, and the last hand-over). Never the caregivers.
+      match /night/{id} {
+        allow read, delete: if isParent(fid);
+        allow create, update: if isParent(fid) && id == 'shifts' && setupOpen(fid) && validShifts(request.resource.data);
+      }
+
       // One or more children; each has its own events and settings. Every write is shape-checked so nobody can stuff
       // arbitrary or oversized data into the database.
       match /babies/{bid} {
@@ -184,6 +190,15 @@ service cloud.firestore {
         && p.start is int && p.start >= 0 && p.start < 1440 && p.target is int && p.target >= 0 && p.target < 1440
         && p.step in [10, 15, 20, 30] && p.every in [2, 3, 4]
         && (!('wStart' in p) || (p.wStart is int && p.wStart >= 0 && p.wStart < 1440 && p.wTarget is int && p.wTarget >= 0 && p.wTarget < 1440));
+    }
+    // Four stretches of two hours from `from`, each covered by mama or papa; last = the most recent hand-over by hand.
+    function validShifts(d) {
+      return d.keys().hasOnly(['on', 'from', 'slots', 'last'])
+        && (!('on' in d) || d.on is bool)
+        && (!('from' in d) || (d.from is string && d.from.matches('^[0-2][0-9]:[0-5][0-9]$')))
+        && (!('slots' in d) || (d.slots is list && d.slots.size() == 4 && d.slots.hasOnly(['mama', 'papa'])))
+        && (!('last' in d) || d.last == null || (d.last is map && d.last.keys().hasOnly(['at', 'by', 'to']) && d.last.at is number
+          && d.last.by in ['mama', 'papa'] && d.last.to in ['mama', 'papa']));
     }
     function validSettings(d) {
       return d.keys().hasOnly(['babyName', 'birthDate', 'nightFrom', 'nightTo', 'dimNight', 'dailyItems', 'screenTime', 'sex', 'alerts', 'bedPlan'])
