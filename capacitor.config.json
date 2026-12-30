@@ -2,7 +2,7 @@
   "appId": "app.cobijito",
   "appName": "Cobijito",
   "webDir": "public",
-  "backgroundColor": "#0e1013",
+  "backgroundColor": "#0c2f34",
   "plugins": {
     "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com", "apple.com"] }
   }

@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#141a33",
-  "theme_color": "#141a33",
+  "background_color": "#0c2f34",
+  "theme_color": "#0c2f34",
   "shortcuts": [
     { "name": "Pañal (pipí)", "short_name": "Pipí", "url": "./?quick=diaper-pee", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Sueño", "short_name": "Sueño", "url": "./?quick=sleep", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },

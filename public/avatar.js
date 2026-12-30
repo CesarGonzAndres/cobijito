@@ -111,7 +111,7 @@ function styleC() {
 function styleD(boy = false) {
   const defs = `
     <radialGradient id="avD-skin" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#fde3d3"/><stop offset=".75" stop-color="#f3c7ae"/><stop offset="1" stop-color="#e5ad92"/></radialGradient>
-    <radialGradient id="avD-bg" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#3d4880"/><stop offset="1" stop-color="#232b57"/></radialGradient>
+    <radialGradient id="avD-bg" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#2f7079"/><stop offset="1" stop-color="#174a50"/></radialGradient>
     <radialGradient id="avD-eye" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a3a2c"/><stop offset=".6" stop-color="#24150f"/><stop offset="1" stop-color="#120a07"/></radialGradient>
     <linearGradient id="avD-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3025"/><stop offset="1" stop-color="#1f130e"/></linearGradient>`;
   const strand = 'fill="none" stroke="url(#avD-hair)" stroke-width="1.4" stroke-linecap="round"';

@@ -31,9 +31,9 @@ export function skySvg({ events, now, night, preds, icon }) {
   const pos = (ts) => Math.min(1, Math.max(0, (ts - ph.from) / span));
   const ang = (ts) => -90 + pos(ts) * 180;
   const id = ph.day ? 'skyd' : 'skyn';
-  let s = `<svg class="sky ${ph.day ? 'day' : 'night'}" viewBox="0 -40 340 240" role="img" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${ph.day ? '<stop offset="0" stop-color="#2d5a8f"/><stop offset="1" stop-color="#f0b36a"/>' : '<stop offset="0" stop-color="#0b0e22"/><stop offset="1" stop-color="#2a2370"/>'}</linearGradient></defs>`;
+  let s = `<svg class="sky ${ph.day ? 'day' : 'night'}" viewBox="0 -40 340 240" role="img" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${ph.day ? '<stop offset="0" stop-color="#3f8f9c"/><stop offset="1" stop-color="#ffd98a"/>' : '<stop offset="0" stop-color="#071f24"/><stop offset="1" stop-color="#2b6a72"/>'}</linearGradient></defs>`;
   s += `<path d="M${CX - R - 14} ${CY} A${R + 14} ${R + 14} 0 0 1 ${CX + R + 14} ${CY} Z" fill="url(#${id})"/>`;
-  if (!ph.day) for (const [x, y, r] of [[60, 100, 1.4], [92, 56, 1.8], [128, 92, 1.2], [205, 44, 1.6], [250, 84, 1.3], [290, 122, 1.8], [160, 70, 1.1], [60, 138, 1.2], [270, 50, 1.2]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#e8e8ff" opacity=".8"/>`;
+  if (!ph.day) for (const [x, y, r] of [[60, 100, 1.4], [92, 56, 1.8], [128, 92, 1.2], [205, 44, 1.6], [250, 84, 1.3], [290, 122, 1.8], [160, 70, 1.1], [60, 138, 1.2], [270, 50, 1.2]]) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fbf4ea" opacity=".8"/>`;
   const [ax, ay] = at(0, -90, R), [bx, by] = at(0, 90, R);
   s += `<path d="M${f(ax)} ${f(ay)} A${R} ${R} 0 0 1 ${f(bx)} ${f(by)}" fill="none" stroke="#ffffff66" stroke-width="2" stroke-dasharray="3 6"/><line x1="12" y1="${CY}" x2="328" y2="${CY}" stroke="#ffffff66" stroke-width="2"/>`;
   // how far along we are: the part already travelled is solid, and a needle from the middle points at the sun or moon
