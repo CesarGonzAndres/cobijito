@@ -30,8 +30,9 @@ function localStore() {
   window.addEventListener('storage', (e) => { if (e.key === KEY()) emit(); if (e.key === SKEY()) setListeners.forEach(cb => cb(readSet())); });
   return {
     user: { email: 'local', name: 'Test', verified: true },
-    onAuth(cb) { cb(this.user); },
-    async login() {}, async loginApple() {}, async logout() {},
+    // tests set 'bt-new' to walk through the first steps as a new person: signed out, then no family yet
+    onAuth(cb) { this._auth = cb; cb(localStorage.getItem('bt-new') === '1' ? null : this.user); },
+    async login() { if (localStorage.getItem('bt-new') === '1') localStorage.setItem('bt-new', '2'); this._auth?.(this.user); }, async loginApple() {}, async logout() {},
     subscribe(cb, onErr) { listeners.add(cb); emit(); return () => listeners.delete(cb); },
     async add(ev) { const id = crypto.randomUUID(); const evs = read(); evs.push({ ...ev, id, by: 'Test' }); write(evs); return id; },
     async update(id, patch) { write(read().map(e => e.id === id ? { ...e, ...patch } : e)); },
@@ -62,8 +63,9 @@ function localStore() {
       localStorage.removeItem(id === 'b1' ? 'bt-events' : 'bt-events-' + id); localStorage.removeItem(id === 'b1' ? 'bt-settings' : 'bt-settings-' + id); localStorage.removeItem(id === 'b1' ? 'bt-health' : 'bt-health-' + id);
       writeBabies(readBabies().filter((x) => x.id !== id));
     },
-    async loadFamily() { return { id: 'local' }; },
-    async createFamily() {}, async joinFamily() {},
+    async loadFamily() { return localStorage.getItem('bt-new') === '2' ? null : { id: 'local' }; },
+    async createFamily(babyName, role, extra = {}) { localStorage.removeItem('bt-new'); localStorage.setItem('bt-role', role); await this.saveSettings({ babyName, ...extra }); },
+    async joinFamily() { localStorage.removeItem('bt-new'); },
     async inviteCode() { return 'LOCAL000'; }, async newInviteCode() { return 'LOCAL000'; },
     async members() { return [{ uid: 'local', name: 'Test', role: 'papa' }]; },
     role() { return localStorage.getItem('bt-role') || 'papa'; }, // tests set 'cuidador' to see the caregiver screens
@@ -176,7 +178,7 @@ async function firebaseStore() {
       if (!babies.length) { const r = F.doc(babiesCol()); await F.setDoc(r, { name: '', createdAt: Date.now() }); babies = [{ id: r.id }]; }
       pickBaby(babies); return { id };
     },
-    async createFamily(babyName, role) {
+    async createFamily(babyName, role, extra = {}) { // extra: first settings of the child (birthDate)
       const id = F.doc(F.collection(db, 'families')).id, uid = me().uid;
       const b = F.writeBatch(db);
       b.set(F.doc(db, 'families', id), { ownerUid: uid, createdAt: Date.now(), ...(appConfig.subscribeFirst ? { plan: 'pending' } : { plan: 'demo', trialEndsAt: Date.now() + (appConfig.demoDays || 7) * 864e5 }), schemaVersion: 1 });
@@ -184,10 +186,10 @@ async function firebaseStore() {
       b.set(F.doc(db, 'families', id, 'members', uid), memberData({ role }));
       b.set(F.doc(db, 'users', uid), { familyId: id });
       await b.commit(); // exists() in rules sees the state before a batch, so settings go in a second write
-      fid = id;
+      fid = id; myRole = role;
       const r = F.doc(babiesCol()); bid = r.id;
       await F.setDoc(r, { name: babyName || '', createdAt: Date.now() });
-      await F.setDoc(settingsDoc(), { babyName: babyName || '' }, { merge: true });
+      await F.setDoc(settingsDoc(), { babyName: babyName || '', ...extra }, { merge: true });
       localStorage.setItem('bid:' + fid, bid);
     },
     async joinFamily(code) {
