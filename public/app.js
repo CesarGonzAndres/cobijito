@@ -27,6 +27,7 @@ const CALM_ICON = { pacifier: PACIFIER, settled: '💤', fed: '🤱' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
 import { createHealth } from './healthview.js';
+import { createShifts } from './shiftview.js';
 import { cfg as alertCfg, computeAlerts, napTarget, MARGINS, KEYS as ALERT_KEYS } from './alerts.js';
 const isNightNow = (settings) => nightOverlap(Date.now(), Date.now() + 60000, nightOf(settings)) > 0;
 
@@ -193,6 +194,7 @@ function scheduleAlerts() {
     const wait = a ? a.at - Date.now() : 0;
     if (a && wait < 2 ** 31 - 1) alertTimers.push(setTimeout(() => showAlert(a), wait));
   }
+  shifts.schedule(alertTimers);
 }
 
 // The "she woke up" button: only while a night sleep is running, so Home stays quiet the rest of the day.
@@ -353,6 +355,7 @@ function renderHome() {
   $('#baby-age').textContent = ageLabel(ageDays());
   renderAvatar($('#avatar'), events, t, undefined, settings.sex);
   renderNap();
+  shifts.render(now);
   renderDayClock(now);
   renderDayPlan(now);
   renderSleepToday();
@@ -770,7 +773,7 @@ function renderSummary() {
     : `<p class="muted small center">${t('todaySoFar', { t: clock(Date.now()) })}</p>`;
   const ins = period === 'week' ? insights(cur, prev, series) : [];
   const insCard = ins.length ? `<section class="card ins"><h3>✨ ${t('insTitle')}</h3>${ins.map(([i, x]) => `<p>${i ? `<span>${i}</span>` : ''}${esc(x)}</p>`).join('')}</section>` : '';
-  body.innerHTML = note + trendCards(cur, prev) + (period === 'week' ? patternCard() + learnedCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() + dayNightCard() : '') + insCard
+  body.innerHTML = note + (period !== 'month' ? shifts.quiltCard() : '') + trendCards(cur, prev) + (period === 'week' ? patternCard() + learnedCard() : '') + rhythmCard() + (period === 'week' ? byDayCard() : '') + (period !== 'day' ? lastNapCard() + dayNightCard() : '') + insCard
     + card('☾', t('sleep'), rows.sleep.filter((_, i) => i !== 1 && i !== 2), series ? `<p class="chart-t">${t('nightByDay')}</p>${nightBars(series)}` : '')
     + (cur.bottle.count || !(cur.nursing.count || cur.pump.count) ? card('🍼', t('bottle'), rows.bottle, series ? `<p class="chart-t">${t('mlByDay', { u: unit })}</p>${bars(series, 'ml', (v) => (v ? vnum(v) : ''))}` : '') : '')
     + (series && (cur.nursing.count || cur.bottle.count) ? `<section class="card"><h3>♡ ${t('feedsByDay')}</h3>${bars(series, 'feeds', (v) => (v ? num(v, 0) : ''))}</section>` : '')
@@ -1235,6 +1238,24 @@ const health = createHealth({
   ago, dur, vol, num: (v) => num(v), ageLabel,
 });
 
+// ---------- night shifts (who covers which stretch, hand-over, night quilt) ----------
+// Hidden for families until appConfig.handover is true (the `night` rules must be live first). Preview: open the app with ?relevo=1 once (?relevo=0 clears it).
+if (location.search.includes('relevo=')) localStorage.setItem('relevo', location.search.includes('relevo=1') ? '1' : '0');
+const handoverOn = () => appConfig.handover || localStorage.getItem('relevo') === '1';
+const shifts = createShifts({
+  $, t, esc, act, clock, dur, native, on: handoverOn, isCare, store: () => store, settings: () => settings, events: () => events, night: () => nightOf(settings),
+  render, foodDetail: (e) => (e.type === 'nursing' ? sideName(e.side) + (e.end ? ' ' + dur(e.end - e.start) : '') : vol(e.ml)), notify: notifyNow,
+});
+// Says something at this moment: on screen if the app is in front, as a phone notice if it is in the background.
+async function notifyNow(id, title, body) {
+  if (document.visibilityState === 'visible') { toast(title, null, 6000, true); vibrate(); return; }
+  if (localStorage.getItem('notify') !== '1') return;
+  if (native.isNative()) { native.scheduleAlert(id, Date.now() + 1000, title, body).catch(() => {}); return; }
+  if (window.Notification?.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker?.getRegistration();
+  if (reg) reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: String(id), renotify: true }); else new Notification(title, { body });
+}
+
 // ---------- navigation & settings ----------
 document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b));
@@ -1339,7 +1360,7 @@ function renderSettings() {
   $('#set-nto').value = settings.nightTo || '07:00';
   $('#set-notify').checked = localStorage.getItem('notify') === '1';
   $('#notify-note').textContent = native.isNative() ? t('notifyNoteApp') : t('notifyNote');
-  renderAlertSettings(); renderBedPlan(); renderRefs();
+  renderAlertSettings(); renderBedPlan(); renderRefs(); shifts.renderSettings();
   $('#who').textContent = store?.user && !isLocal ? t('signedInAs', { e: store.user.email }) : '';
   $('#mode-note').textContent = isLocal ? t('localMode') : '';
   $('#btn-logout').classList.toggle('hidden', isLocal);
@@ -1454,7 +1475,8 @@ function showFamilyScreen() {
   famStep(localStorage.getItem('joinCode') ? 'fam-join' : 'fam-new'); // opened from an invitation link: the code is already there
 }
 function famStep(id) {
-  for (const s of ['fam-new', 'fam-join', 'fam-invite-step']) $('#' + s).classList.toggle('hidden', s !== id);
+  document.querySelectorAll('.wc-s3').forEach((el) => el.classList.toggle('hidden', !handoverOn()));
+  for (const s of ['fam-new', 'fam-join', 'fam-invite-step', 'fam-shifts-step']) $('#' + s).classList.toggle('hidden', s !== id);
   $('#fam-error').textContent = ''; $('#join-error').textContent = ''; window.scrollTo(0, 0);
 }
 $('#btn-has-code').onclick = () => famStep('fam-join');
@@ -1487,8 +1509,13 @@ async function showInviteStep(role) {
   try { inviteReady = await store.inviteCode(); $('#wc-code').textContent = inviteReady.replace(/(.{5})(?=.)/g, '$1 '); $('#btn-wc-share').disabled = false; }
   catch (e) { console.error(e); $('#wc-code').textContent = '–'; } // no connection: the code is always in Settings too
 }
-$('#btn-wc-share').onclick = async () => { await shareInvite(inviteReady); startApp(); };
-$('#btn-wc-later').onclick = () => startApp();
+const afterInvite = () => { if (handoverOn()) showShiftsStep(); else startApp(); };
+$('#btn-wc-share').onclick = async () => { await shareInvite(inviteReady); afterInvite(); };
+$('#btn-wc-later').onclick = afterInvite;
+let shiftDraft = null; // saved only if they say so
+function showShiftsStep() { shiftDraft = shifts.DEFAULT; famStep('fam-shifts-step'); shifts.planner($('#wc-shifts'), shiftDraft, (x) => { shiftDraft = x; }); }
+$('#btn-shifts-ok').onclick = async () => { await shifts.save(shiftDraft); startApp(); };
+$('#btn-shifts-no').onclick = () => startApp();
 $('#btn-join').onclick = () => famBusy(() => store.joinFamily($('#fam-code').value));
 $('#btn-fam-logout').onclick = $('#btn-join-logout').onclick = () => store.logout();
 
@@ -1817,14 +1844,14 @@ function startApp() {
   purchases.setup(store.familyId()).catch(() => {});
   unsubPlan?.(); unsubPlan = store.subscribePlan((p) => { planInfo = p; renderLock(); renderFamilyPlan(); });
   unsubBabies?.(); unsubBabies = store.subscribeBabies((bs) => { babies = bs; renderBabySwitch(); renderHeaderName(); renderBabyList(); loadBabyInfos(); });
-  openBaby();
+  shifts.start(); openBaby();
 }
 function renderHeaderName() { $('#baby-name').textContent = settings.babyName || t('addName'); $('#baby-name').classList.toggle('hidden', babies.length > 1); }
 
 // ---------- boot ----------
 // Signed out: the welcome is for people who have never been here. Anyone who used the app on this device goes straight to the sign-in.
 const usedBefore = () => !!localStorage.getItem('welcomed') || !!localStorage.getItem('consentPending') || Object.keys(localStorage).some((k) => k.startsWith('bid:'));
-function showSignIn() { const first = !usedBefore(); $('#welcome').classList.toggle('hidden', !first); $('#login').classList.toggle('hidden', first); }
+function showSignIn() { const first = !usedBefore(); $('#wc-text').dataset.i18n = handoverOn() ? 'wcTextShifts' : 'wcText'; $('#wc-text').textContent = t($('#wc-text').dataset.i18n); $('#welcome').classList.toggle('hidden', !first); $('#login').classList.toggle('hidden', first); }
 $('#btn-start').onclick = $('#btn-have-account').onclick = () => { localStorage.setItem('welcomed', '1'); showSignIn(); window.scrollTo(0, 0); };
 // The first screen shows only a moon. If the store or the sign-in never answers (slow network, blocked Firebase), say so and offer a retry instead of waiting forever. Local data is never touched.
 let bootTimer = null;
@@ -1839,7 +1866,7 @@ async function boot() {
   store.onAuth(async (user) => {
     clearTimeout(bootTimer); if (user) bootTimer = setTimeout(bootStuck, 15000); // signed in: the family lookup below must hide the boot screen soon
     else hideBoot();
-    unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
+    unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null; shifts.stop();
     if (!user) { hideGate(); $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); showSignIn(); return; }
     if (!user.verified) { // password account that has not confirmed its email yet
       $('#login').classList.add('hidden'); $('#welcome').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); hideBoot(); return;

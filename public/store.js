@@ -26,8 +26,9 @@ function localStore() {
   const read = () => JSON.parse(localStorage.getItem(KEY()) || '[]');
   const write = (evs) => { localStorage.setItem(KEY(), JSON.stringify(evs)); emit(); };
   const emit = () => { const evs = read().sort((a, b) => b.start - a.start); listeners.forEach(cb => cb(evs)); };
+  const shiftListeners = new Set(), emitShifts = () => shiftListeners.forEach((cb) => cb(JSON.parse(localStorage.getItem('bt-shifts') || 'null')));
   const readSet = () => JSON.parse(localStorage.getItem(SKEY()) || '{}');
-  window.addEventListener('storage', (e) => { if (e.key === KEY()) emit(); if (e.key === SKEY()) setListeners.forEach(cb => cb(readSet())); });
+  window.addEventListener('storage', (e) => { if (e.key === KEY()) emit(); if (e.key === 'bt-shifts') emitShifts(); if (e.key === SKEY()) setListeners.forEach(cb => cb(readSet())); });
   return {
     user: { email: 'local', name: 'Test', verified: true },
     // tests set 'bt-new' to walk through the first steps as a new person: signed out, then no family yet
@@ -67,7 +68,12 @@ function localStore() {
     async createFamily(babyName, role, extra = {}) { localStorage.removeItem('bt-new'); localStorage.setItem('bt-role', role); await this.saveSettings({ babyName, ...extra }); },
     async joinFamily() { localStorage.removeItem('bt-new'); },
     async inviteCode() { return 'LOCAL000'; }, async newInviteCode() { return 'LOCAL000'; },
-    async members() { return [{ uid: 'local', name: 'Test', role: 'papa' }]; },
+    async members() { // tests set 'bt-partner' (a name) to have both parents
+      const mine = this.role(), other = localStorage.getItem('bt-partner');
+      return [{ uid: 'local', name: 'Test', role: mine }, ...(other ? [{ uid: 'local2', name: other, role: mine === 'mama' ? 'papa' : 'mama' }] : [])];
+    },
+    subscribeShifts(cb) { shiftListeners.add(cb); cb(JSON.parse(localStorage.getItem('bt-shifts') || 'null')); return () => shiftListeners.delete(cb); },
+    async saveShifts(patch) { localStorage.setItem('bt-shifts', JSON.stringify({ ...JSON.parse(localStorage.getItem('bt-shifts') || '{}'), ...patch })); emitShifts(); },
     role() { return localStorage.getItem('bt-role') || 'papa'; }, // tests set 'cuidador' to see the caregiver screens
     async careCode() { return 'CARE000000'; }, async removeCaregiver() {}, async myFamilies() { return []; }, async switchFamily() {}, async peekInvite() { return null; },
     async plan() { return { plan: 'free' }; },
@@ -113,6 +119,7 @@ async function firebaseStore() {
   const eventsCol = () => F.collection(db, 'families', fid, 'babies', bid, 'events');
   const settingsDoc = () => fam('babies', bid, 'meta', 'settings');
   const healthCol = () => F.collection(db, 'families', fid, 'babies', bid, 'health');
+  const shiftsDoc = () => fam('night', 'shifts'); // one per family: the night is split the same whatever child is open
   const babiesCol = () => F.collection(db, 'families', fid, 'babies');
   const pickBaby = (list) => { const saved = localStorage.getItem('bid:' + fid); bid = list.find((b) => b.id === saved)?.id || list[0].id; };
   const memberData = (extra = {}) => ({ email: me().email, name: (me().displayName || me().email).split(' ')[0], joinedAt: Date.now(), ...extra });
@@ -325,6 +332,7 @@ async function firebaseStore() {
         const f = await F.getDoc(fam());
         if (f.data()?.inviteCode) await F.deleteDoc(F.doc(db, 'invites', f.data().inviteCode));
         if (f.data()?.careCode) await F.deleteDoc(F.doc(db, 'invites', f.data().careCode));
+        await F.deleteDoc(shiftsDoc()).catch(() => {}); // before the new rules are published this is denied, and there is nothing there
         await F.deleteDoc(fam()); // the family doc goes before our membership, which the rule depends on
       }
       const mine = ms.find((m) => m.uid === uid);
@@ -386,6 +394,9 @@ async function firebaseStore() {
     async addHealth(r) { const ref = F.doc(healthCol()); fire(F.setDoc(ref, { ...r, by: store.user?.name || '' })); return ref.id; },
     async updateHealth(id, patch) { fire(F.updateDoc(F.doc(healthCol(), id), patch)); },
     async removeHealth(id) { fire(F.deleteDoc(F.doc(healthCol(), id))); },
+    // Night shifts of the two parents: families/{fid}/night/shifts = { on, from, slots, last } (see shifts.js)
+    subscribeShifts(cb, onErr) { return F.onSnapshot(shiftsDoc(), (s) => cb(s.data() || null), onErr || (() => {})); },
+    async saveShifts(patch) { fire(F.setDoc(shiftsDoc(), patch, { mergeFields: Object.keys(patch) })); },
     // Puntadas live per family (not per child): families/{fid}/rewards/state. Fields only grow, so writes merge safely.
     async loadRewards() { const d = (await F.getDoc(fam('rewards', 'state'))).data() || {}; return { days: d.days || {}, bonus: d.bonus || {}, owned: d.owned || [], paidSpent: d.paidSpent || {} }; },
     // Bought Puntadas: written only by the server (webhook and redeemGuide); the phone can only read it.

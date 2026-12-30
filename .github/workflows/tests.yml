@@ -20,6 +20,8 @@ jobs:
         run: node tests/locales.test.mjs
       - name: Baby pattern (medians)
         run: node tests/pattern.test.mjs
+      - name: Night shifts and hand-over
+        run: node tests/shifts.test.mjs
       - name: Plan webhook logic
         run: cd functions && node --test
       - name: Security rules (Firestore emulator)
@@ -33,6 +35,10 @@ jobs:
         run: node tests/e2e-journeys.mjs --shots journey-shots
       - name: First steps of a new family, and nobody else sees them
         run: node tests/e2e-welcome.mjs --shots journey-shots
+      - name: Night shifts on two phones, and the night wakings they build on
+        run: |
+          node tests/e2e-relevo.mjs --shots journey-shots
+          node tests/e2e-wakings.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: journey-shots, path: journey-shots, if-no-files-found: ignore }

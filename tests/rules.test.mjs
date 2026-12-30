@@ -6,7 +6,7 @@ const A = env.authenticatedContext('a', { email: 'a@x.com', email_verified: true
 const B = env.authenticatedContext('b', { email: 'b@x.com', email_verified: true }).firestore();
 const C = env.authenticatedContext('c', { email: 'c@x.com', email_verified: true }).firestore();
 const anon = env.unauthenticatedContext().firestore();
-let ok=0, bad=0; const chk=async(n,p)=>{ try{await p; ok++; console.log('ok  ',n);}catch(e){bad++; console.log('FAIL',n,e.message.slice(0,120));} };
+let ok=0, bad=0; const chk=async(n,p)=>{ try{await p; ok++; console.log('ok  ',n);}catch(e){bad++; console.log('FAIL',n,e.message.slice(0,120)); if(process.env.GITHUB_ACTIONS) console.log(`::error title=rules ${n.replace(/[:,]/g,' ')}::${e.message.slice(0,200).replace(/\n/g,' ')}`);} };
 // A creates family
 let b = writeBatch(A);
 b.set(doc(A,'families/f1'),{ownerUid:'a',plan:'pending',createdAt:1,schemaVersion:1}); b.set(doc(A,'families/f1/roles/papa'),{uid:'a'}); b.set(doc(A,'families/f1/members/a'),{email:'a',role:'papa'}); b.set(doc(A,'users/a'),{familyId:'f1'});
@@ -198,4 +198,23 @@ await chk('health: expired plan cannot write', assertFails(setDoc(doc(A,'familie
 await chk('health: caregiver cannot read', assertFails(getDoc(doc(D,'families/free/babies/k/health/h2'))));
 await chk('health: caregiver cannot write', assertFails(setDoc(doc(D,'families/free/babies/k/health/h8'),{kind:'weight',at:1,v:5})));
 await chk('health: delete ok', assertSucceeds(deleteDoc(doc(A,'families/free/babies/k/health/h1'))));
+// Night shifts (families/{fid}/night/shifts)
+const SH = { on: true, from: '22:00', slots: ['mama', 'mama', 'papa', 'papa'] }, sh = (db, f = 'free', id = 'shifts') => doc(db, `families/${f}/night/${id}`);
+await chk('shifts: parent splits the night', assertSucceeds(setDoc(sh(A), SH)));
+await chk('shifts: hand-over', assertSucceeds(setDoc(sh(A), { last: { at: 1, by: 'mama', to: 'papa' } }, { merge: true })));
+await chk('shifts: undo the hand-over', assertSucceeds(setDoc(sh(A), { last: null }, { merge: true })));
+await chk('shifts: parent reads', assertSucceeds(getDoc(sh(A))));
+await chk('shifts: a new family can set them up before subscribing', assertSucceeds(setDoc(sh(A, 'pend'), SH)));
+await chk('shifts: expired plan cannot write', assertFails(setDoc(sh(A, 'exp'), SH)));
+await chk('shifts: outsider cannot read', assertFails(getDoc(sh(B))));
+await chk('shifts: outsider cannot write', assertFails(setDoc(sh(B), SH)));
+await chk('shifts: caregiver cannot read', assertFails(getDoc(sh(D))));
+await chk('shifts: caregiver cannot write', assertFails(setDoc(sh(D), SH)));
+await chk('shifts: unknown field rejected', assertFails(setDoc(sh(A), { ...SH, evil: 1 })));
+await chk('shifts: bad hour rejected', assertFails(setDoc(sh(A), { ...SH, from: 'tarde' })));
+await chk('shifts: three stretches rejected', assertFails(setDoc(sh(A), { ...SH, slots: ['mama', 'papa', 'papa'] })));
+await chk('shifts: someone who is not a parent rejected', assertFails(setDoc(sh(A), { ...SH, slots: ['mama', 'papa', 'papa', 'cuidador'] })));
+await chk('shifts: hand-over with extra data rejected', assertFails(setDoc(sh(A), { ...SH, last: { at: 1, by: 'mama', to: 'papa', note: 'x' } })));
+await chk('shifts: only that one document', assertFails(setDoc(sh(A, 'free', 'otro'), SH)));
+await chk('shifts: delete ok', assertSucceeds(deleteDoc(sh(A))));
 console.log({ok,bad}); await env.cleanup(); process.exit(bad?1:0);
