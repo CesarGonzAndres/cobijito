@@ -2,7 +2,7 @@
 export default {
 
     appName: 'Cobijito', loginText: 'Entra con tu cuenta de Google para ver y anotar.', loginBtn: 'Entrar con Google', loginApple: 'Entrar con Apple',
-    famTitle: 'Tu familia', famText: 'Cada familia tiene papá y mamá. Crea el registro del bebé o únete al de tu pareja con un código.', famCreate: 'Crear familia', famOr: '— o —',
+    
     famCodeLabel: 'Código de invitación', famJoin: 'Unirme', badCode: 'Ese código no existe. Revísalo.', famSection: 'Familia e invitación',
     famShare: 'Compartir', famInviteHelp: 'Quien tenga este código puede ver y anotar. Compártelo solo con tu pareja.',
     careJoinAsk: 'Te invitaron como cuidador/a de otro bebé. ¿Unirte? Podrás cambiar de familia en Ajustes.', careSwitch: 'Familia abierta', careRoleTag: 'cuidando',
@@ -330,4 +330,6 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     "hShowAll": "Ver todas ({n})",
     "hLessAll": "Ver menos",
     "hMonthsAxis": "meses",
+    // welcome and first steps
+    wcTitle: 'Duerme tu turno tranquilo', wcText: 'Anoten juntos sueño, comidas y pañales. Los dos ven lo mismo, al momento.', wcStart: 'Empezar', wcHaveAccount: 'Ya tengo cuenta', wcBabyTitle: '¿A quién cuidamos?', wcBirth: 'Fecha de nacimiento (opcional)', wcFeedTitle: '¿Cómo come?', wcBottle: 'Mamadera', wcBoth: 'Las dos', wcNext: 'Seguir', wcNeedRole: 'Elige si eres mamá o papá.', wcHasCode: 'Tengo un código de mi pareja', wcNoCode: 'No tengo código, crear mi familia', wcJoinTitle: 'Únete a tu familia', wcJoinText: 'Pega el código o el enlace que te enviaron. Verás lo mismo que tu pareja.', wcInviteTitle: 'Cada uno con su propia entrada', wcForPapa: 'Código para papá', wcForMama: 'Código para mamá', wcCodeHelp: 'Ve y anota todo. Sirve por una semana.', wcCareHelp: 'A la abuela o a quien cuide la invitas desde Ajustes: anota y ve solo el día de hoy. Nadie comparte clave.', wcShare: 'Enviar el código', wcLater: 'Después',
 };

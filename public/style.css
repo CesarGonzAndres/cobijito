@@ -652,3 +652,28 @@ h1, h2, h3, .baby, .tile .tile-time, .hero-time, .sc-state, .big-timer, .count, 
 .primary, .choice button, .waking-btn { line-height: 1.2; }
 .primary { min-height: 52px; }
 :focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
+
+/* ---------- welcome and first steps ---------- */
+.wc { width: 100%; max-width: 380px; min-height: min(740px, calc(100dvh - 48px)); display: flex; flex-direction: column; gap: 14px; }
+.wc.hidden { display: none; }
+.wc h1 { margin: 0; font-size: 30px; line-height: 1.1; text-wrap: balance; }
+.wc h2 { margin: 8px 0 0; font-size: 18px; line-height: 1.2; }
+.wc p { margin: 0; color: var(--text); font-size: 17px; line-height: 1.45; }
+.wc p.error { color: var(--danger); font-size: 15px; }
+.wc .field { margin: 0; color: var(--text); font-size: 15px; }
+.wc .field input { background: none; border: 2px solid #3d6b70; border-radius: 14px; min-height: 52px; font-weight: 700; }
+.wc-art { width: 100%; height: auto; display: block; margin-top: auto; }
+.wc-ft { margin-top: auto; padding-top: 10px; display: grid; gap: 8px; }
+.wc-ft .ghost { background: none; font-weight: 700; min-height: 46px; }
+.wc-ft .linklike { font-size: 14px; }
+.wc .lang-switch { margin-top: 4px; text-align: center; }
+.wc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wc-chips button { min-height: 46px; padding: 6px 18px; border: 2px solid #3d6b70; border-radius: 23px; font-weight: 700; }
+.wc-chips button[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.wc-code { display: grid; gap: 4px; background: var(--text); color: var(--wool-ink); border-radius: 18px; padding: 16px 18px; }
+.wc-code b { font: 700 28px/1.15 var(--disp); letter-spacing: .04em; overflow-wrap: anywhere; }
+.wc-code small { font-size: 15px; }
+.wc-steps { display: flex; gap: 6px; } /* one wool patch per step */
+.wc-steps i { flex: 1; height: 10px; border-radius: 5px; background: var(--tile); }
+.wc-steps i.on { background-color: var(--w-sleep); background-image: var(--knit); } .wc-steps i.on + i.on { background-color: var(--w-food); } .wc-steps i.on + i.on + i.on { background-color: var(--w-diaper); }
+button:disabled { opacity: .55; }

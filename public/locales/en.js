@@ -2,7 +2,7 @@
 export default {
 
     appName: 'Cobijito', loginText: 'Sign in with your Google account to view and log.', loginBtn: 'Sign in with Google', loginApple: 'Sign in with Apple',
-    famTitle: 'Your family', famText: 'Each family has a dad and a mom. Create the baby\'s log, or join your partner\'s with a code.', famCreate: 'Create family', famOr: '— or —',
+    
     famCodeLabel: 'Invite code', famJoin: 'Join', badCode: 'That code does not exist. Check it.', famSection: 'Family and invite',
     famShare: 'Share', famInviteHelp: 'Anyone with this code can see and log. Share it only with your partner.',
     careJoinAsk: 'You were invited as a caregiver for another baby. Join? You can switch families in Settings.', careSwitch: 'Open family', careRoleTag: 'caregiver',
@@ -331,4 +331,6 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     "hShowAll": "Show all ({n})",
     "hLessAll": "Show less",
     "hMonthsAxis": "months",
+    // welcome and first steps
+    wcTitle: 'Sleep through your shift', wcText: 'Log sleep, feeds and diapers together. You both see the same thing, right away.', wcStart: 'Get started', wcHaveAccount: 'I already have an account', wcBabyTitle: 'Who are we looking after?', wcBirth: 'Date of birth (optional)', wcFeedTitle: 'How do you feed?', wcBottle: 'Bottle', wcBoth: 'Both', wcNext: 'Continue', wcNeedRole: 'Choose if you are mom or dad.', wcHasCode: 'I have a code from my partner', wcNoCode: 'No code, start my family', wcJoinTitle: 'Join your family', wcJoinText: 'Paste the code or the link you were sent. You will see the same as your partner.', wcInviteTitle: 'Everyone gets their own way in', wcForPapa: 'Code for dad', wcForMama: 'Code for mom', wcCodeHelp: 'Sees and logs everything. Works for one week.', wcCareHelp: 'Invite grandma or a sitter from Settings: they log and see only today. No shared password.', wcShare: 'Send the code', wcLater: 'Later',
 };

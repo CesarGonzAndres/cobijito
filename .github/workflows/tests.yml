@@ -31,6 +31,8 @@ jobs:
           node tests/e2e-babies.mjs
       - name: Parent journeys + smoke (phone, one hand, local mode)
         run: node tests/e2e-journeys.mjs --shots journey-shots
+      - name: First steps of a new family, and nobody else sees them
+        run: node tests/e2e-welcome.mjs --shots journey-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: journey-shots, path: journey-shots, if-no-files-found: ignore }

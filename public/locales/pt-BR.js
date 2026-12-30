@@ -1,7 +1,7 @@
 // pt-BR strings (first machine translation; a native speaker should review before publishing). Keys must match es.js and en.js.
 export default {
     appName: 'Cobijito', loginText: 'Entre com sua conta para ver e anotar.', loginBtn: 'Entrar com Google', loginApple: 'Entrar com Apple',
-    famTitle: 'Sua família', famText: 'Cada família tem pai e mãe. Crie o registro do bebê ou entre no do seu par com um código.', famCreate: 'Criar família', famOr: '— ou —',
+    
     famCodeLabel: 'Código de convite', famJoin: 'Entrar', badCode: 'Esse código não existe. Confira.', famSection: 'Família e convite',
     famShare: 'Compartilhar', famInviteHelp: 'Quem tiver este código pode ver e anotar. Compartilhe só com seu par.',
     careJoinAsk: 'Você foi convidado como cuidador/a de outro bebê. Entrar? Você poderá trocar de família em Ajustes.', careSwitch: 'Família aberta', careRoleTag: 'cuidando',
@@ -328,4 +328,6 @@ export default {
     "hShowAll": "Ver todas ({n})",
     "hLessAll": "Ver menos",
     "hMonthsAxis": "meses",
+    // welcome and first steps
+    wcTitle: 'Durma o seu turno em paz', wcText: 'Anotem juntos sono, mamadas e fraldas. Os dois veem a mesma coisa, na hora.', wcStart: 'Começar', wcHaveAccount: 'Já tenho conta', wcBabyTitle: 'De quem vamos cuidar?', wcBirth: 'Data de nascimento (opcional)', wcFeedTitle: 'Como mama?', wcBottle: 'Mamadeira', wcBoth: 'Os dois', wcNext: 'Continuar', wcNeedRole: 'Escolha se você é mãe ou pai.', wcHasCode: 'Tenho um código do meu par', wcNoCode: 'Não tenho código, criar minha família', wcJoinTitle: 'Entre na sua família', wcJoinText: 'Cole o código ou o link que você recebeu. Você verá o mesmo que seu par.', wcInviteTitle: 'Cada um com a sua própria entrada', wcForPapa: 'Código para o papai', wcForMama: 'Código para a mamãe', wcCodeHelp: 'Vê e anota tudo. Vale por uma semana.', wcCareHelp: 'A avó ou quem cuida você convida em Ajustes: anota e vê só o dia de hoje. Ninguém divide senha.', wcShare: 'Enviar o código', wcLater: 'Depois',
 };

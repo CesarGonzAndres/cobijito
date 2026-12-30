@@ -1015,7 +1015,7 @@ function foodBody(tab) {
     }),
   };
 }
-let foodTab = null;
+let foodTab = localStorage.getItem('feed') === 'm' ? 'bottle' : null; // answered in the welcome steps, on this phone only
 function onFood(tab) {
   const r = running('nursing');
   if (r) return nursingRunning(r);
@@ -1449,22 +1449,48 @@ const urlJoin = new URLSearchParams(location.search).get('join');
 if (urlJoin) { localStorage.setItem('joinCode', urlJoin.toUpperCase()); history.replaceState(null, '', location.pathname); }
 
 function showFamilyScreen() {
-  hideGate(); $('#app').classList.add('hidden'); $('#login').classList.add('hidden'); $('#family').classList.remove('hidden');
+  hideGate(); $('#app').classList.add('hidden'); $('#login').classList.add('hidden'); $('#welcome').classList.add('hidden'); $('#family').classList.remove('hidden');
   $('#fam-code').value = localStorage.getItem('joinCode') || '';
-  $('#fam-error').textContent = '';
+  famStep(localStorage.getItem('joinCode') ? 'fam-join' : 'fam-new'); // opened from an invitation link: the code is already there
 }
+function famStep(id) {
+  for (const s of ['fam-new', 'fam-join', 'fam-invite-step']) $('#' + s).classList.toggle('hidden', s !== id);
+  $('#fam-error').textContent = ''; $('#join-error').textContent = ''; window.scrollTo(0, 0);
+}
+$('#btn-has-code').onclick = () => famStep('fam-join');
+$('#btn-no-code').onclick = () => { localStorage.removeItem('joinCode'); famStep('fam-new'); };
+// one choice per group (how the baby eats, who you are)
+const chosen = (box) => box.querySelector('[aria-pressed=true]')?.dataset.v || '';
+for (const box of [$('#fam-feed'), $('#fam-role')]) box.onclick = (e) => { const b = e.target.closest('button'); if (b) box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#fam-error').textContent = ''; };
 let famWorking = false;
-const famBusy = async (fn) => {
+const famBusy = async (fn, next = startApp) => {
   if (famWorking) return; // a double tap must not send the join twice
   famWorking = true;
-  $('#fam-error').textContent = '';
-  try { await fn(); localStorage.removeItem('joinCode'); startApp(); }
-  catch (e) { console.error(e); $('#fam-error').textContent = e.code === 'invalid-code' ? t('badCode') : e.code === 'family-full' ? t('famFull') : friendly(e, t); }
+  $('#fam-error').textContent = ''; $('#join-error').textContent = '';
+  try { await fn(); localStorage.removeItem('joinCode'); next(); }
+  catch (e) { console.error(e); $('#fam-error').textContent = $('#join-error').textContent = e.code === 'invalid-code' ? t('badCode') : e.code === 'family-full' ? t('famFull') : friendly(e, t); }
   finally { famWorking = false; }
 };
-$('#btn-create').onclick = () => famBusy(() => store.createFamily($('#fam-baby').value.trim(), $('#fam-role').value));
+$('#btn-create').onclick = () => {
+  const role = chosen($('#fam-role')), birth = $('#fam-birth').value, feed = chosen($('#fam-feed'));
+  if (!role) { $('#fam-error').textContent = t('wcNeedRole'); return; }
+  localStorage.setItem('feed', feed); foodTab = feed === 'm' ? 'bottle' : null;
+  famBusy(() => store.createFamily($('#fam-baby').value.trim(), role, birth ? { birthDate: birth } : {}), () => showInviteStep(role));
+};
+// The family exists from here on: closing the app now simply opens Home next time.
+let inviteReady = '';
+async function showInviteStep(role) {
+  famStep('fam-invite-step');
+  $('#wc-code-role').textContent = t(role === 'mama' ? 'wcForPapa' : 'wcForMama');
+  $('#wc-care').classList.toggle('hidden', !appConfig.caregivers);
+  $('#btn-wc-share').disabled = true;
+  try { inviteReady = await store.inviteCode(); $('#wc-code').textContent = inviteReady.replace(/(.{5})(?=.)/g, '$1 '); $('#btn-wc-share').disabled = false; }
+  catch (e) { console.error(e); $('#wc-code').textContent = '–'; } // no connection: the code is always in Settings too
+}
+$('#btn-wc-share').onclick = async () => { await shareInvite(inviteReady); startApp(); };
+$('#btn-wc-later').onclick = () => startApp();
 $('#btn-join').onclick = () => famBusy(() => store.joinFamily($('#fam-code').value));
-$('#btn-fam-logout').onclick = () => store.logout();
+$('#btn-fam-logout').onclick = $('#btn-join-logout').onclick = () => store.logout();
 
 function renderFamilyPlan() {
   const pl = planInfo; if (!pl) return;
@@ -1538,13 +1564,14 @@ async function renderFamily() {
     $('#btn-import').classList.toggle('hidden', !legacy);
   } catch (e) { console.error(e); }
 }
-$('#btn-invite-share').onclick = async () => {
-  const code = $('#fam-invite').value; if (!code) return;
+$('#btn-invite-share').onclick = () => shareInvite($('#fam-invite').value);
+async function shareInvite(code) {
+  if (!code) return;
   const text = t('inviteText', { c: code, u: inviteUrl(location, code) });
   if (await native.shareText(text, t('famShare'))) return;
   if (navigator.share) { try { await navigator.share({ text }); } catch {} }
-  else { await navigator.clipboard?.writeText(text); toast(t('inviteCopied')); }
-};
+  else { await navigator.clipboard?.writeText(text).catch(() => {}); toast(t('inviteCopied')); }
+}
 $('#btn-import').onclick = async () => { await store.importLegacy(); localStorage.setItem('imported', '1'); $('#btn-import').classList.add('hidden'); toast(t('famImported')); };
 $('#btn-leave').onclick = async () => { if (confirm(t('famLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
 $('#btn-delete-account').onclick = $('#btn-gate-delete').onclick = async () => {
@@ -1784,7 +1811,7 @@ async function openDeleteBaby() {
   });
 }
 function startApp() {
-  $('#login').classList.add('hidden'); $('#family').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#welcome').classList.add('hidden'); $('#login').classList.add('hidden'); $('#family').classList.add('hidden'); $('#app').classList.remove('hidden');
   renderFamily(); checkMinBuild();
   if (!store._guarded) { const o = store.saveSettings.bind(store); store.saveSettings = (x) => (isLocked() ? (toast(t('lockedToast')), Promise.resolve()) : o(x)); store._guarded = true; }
   purchases.setup(store.familyId()).catch(() => {});
@@ -1795,6 +1822,10 @@ function startApp() {
 function renderHeaderName() { $('#baby-name').textContent = settings.babyName || t('addName'); $('#baby-name').classList.toggle('hidden', babies.length > 1); }
 
 // ---------- boot ----------
+// Signed out: the welcome is for people who have never been here. Anyone who used the app on this device goes straight to the sign-in.
+const usedBefore = () => !!localStorage.getItem('welcomed') || !!localStorage.getItem('consentPending') || Object.keys(localStorage).some((k) => k.startsWith('bid:'));
+function showSignIn() { const first = !usedBefore(); $('#welcome').classList.toggle('hidden', !first); $('#login').classList.toggle('hidden', first); }
+$('#btn-start').onclick = $('#btn-have-account').onclick = () => { localStorage.setItem('welcomed', '1'); showSignIn(); window.scrollTo(0, 0); };
 // The first screen shows only a moon. If the store or the sign-in never answers (slow network, blocked Firebase), say so and offer a retry instead of waiting forever. Local data is never touched.
 let bootTimer = null;
 function hideBoot() { clearTimeout(bootTimer); $('#boot').classList.add('hidden'); }
@@ -1809,9 +1840,9 @@ async function boot() {
     clearTimeout(bootTimer); if (user) bootTimer = setTimeout(bootStuck, 15000); // signed in: the family lookup below must hide the boot screen soon
     else hideBoot();
     unsub?.(); unsub = null; unsubSet?.(); unsubSet = null; unsubBabies?.(); unsubBabies = null; unsubPlan?.(); unsubPlan = null;
-    if (!user) { hideGate(); $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
+    if (!user) { hideGate(); $('#app').classList.add('hidden'); $('#family').classList.add('hidden'); showSignIn(); return; }
     if (!user.verified) { // password account that has not confirmed its email yet
-      $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); hideBoot(); return;
+      $('#login').classList.add('hidden'); $('#welcome').classList.add('hidden'); $('#app').classList.add('hidden'); $('#verify').classList.remove('hidden'); hideBoot(); return;
     }
     $('#verify').classList.add('hidden');
     if (localStorage.getItem('consentPending')) { store.saveConsent().then(() => localStorage.removeItem('consentPending')).catch(() => {}); }
