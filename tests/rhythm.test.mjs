@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { upcoming } from '../public/rhythm.js';
+import { upcoming, sleepAdvice } from '../public/rhythm.js';
 const M = 60000, H = 60 * M;
 const night = { from: 19 * 60, to: 7 * 60 };
 const day0 = new Date(2026, 11, 20, 0, 0, 0, 0).getTime();
@@ -27,6 +27,16 @@ assert.equal(p.some((x) => x.kind === 'nap' || x.kind === 'bed'), false);
 assert.deepEqual(upcoming(ev, at(12, 20), night, { ready: false, wakeMs: null, napMs: null, feedMs: null, bedMin: null }), []);
 // Nursing in progress: no feed guess.
 assert.equal(upcoming([{ type: 'nursing', start: at(11), end: null }], at(11, 10), night, pat).some((x) => x.kind === 'feed'), false);
+// Asleep: a nap past its timer can be ended; a feed that is due waits for her to wake, except for newborns after 4 h.
+const now = at(21);
+assert.equal(sleepAdvice({ now, feedLate: true, ageDays: 120 }), 'feedOnWake');
+assert.equal(sleepAdvice({ now, napDue: at(20), ageDays: 120 }), 'wakeNap');
+assert.equal(sleepAdvice({ now, napDue: at(20), feedLate: true, ageDays: 120 }), 'wakeNapFeed');
+assert.equal(sleepAdvice({ now, napDue: at(22), ageDays: 120 }), null);
+assert.equal(sleepAdvice({ now, lastFeedAt: at(17), ageDays: 20 }), 'wakeFeed');
+assert.equal(sleepAdvice({ now, lastFeedAt: at(18), ageDays: 20 }), null);
+assert.equal(sleepAdvice({ now, lastFeedAt: at(12), ageDays: 31 }), null);
+assert.equal(sleepAdvice({ now, lastFeedAt: at(12), ageDays: null }), null);
 console.log('ok: rhythm');
 // Sky phase: day between night.to and night.from, night across midnight.
 import { phase } from '../public/dayclock.js';

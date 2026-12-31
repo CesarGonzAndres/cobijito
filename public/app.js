@@ -9,7 +9,7 @@ import { summary, periodStats, nightOf, nightOverlap, sleepToday, lastNapsByDay,
 import { sleepLabels, windowNumber, morningWake, isNightSleep } from './naps.js';
 import { pattern, HOWS } from './pattern.js';
 import { learned } from './learned.js';
-import { upcoming } from './rhythm.js';
+import { upcoming, sleepAdvice, NEWBORN_DAYS } from './rhythm.js';
 import { bedPlan, newPlan, STEPS, EVERY } from './bedplan.js';
 import { skySvg } from './dayclock.js';
 import { dayPlan } from './dayplan.js';
@@ -170,7 +170,7 @@ function alertText(a) {
   if (a.key === 'nap') return [t('alertNapTitle', { n }), t('alertNapBody', { d: dur(a.at - (a.due - a.ms)) })];
   if (a.key === 'lastNap') return [t('alertLastNapTitle', { n }), t('alertLastNapBody', { b: clock(a.bed) })];
   if (a.key === 'bed') return [t('alertBedTitle', { n }), t(a.source === 'plan' ? 'alertBedPlanBody' : 'alertBedBody', { b: clock(a.due) })];
-  if (a.key === 'feed') return [t('alertFeedTitle', { n }), t('alertFeedBody', { d: dur(a.due - a.since) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
+  if (a.key === 'feed') return [t('alertFeedTitle', { n }), t(running('sleep') && !(ageDays() <= NEWBORN_DAYS) ? 'alertFeedAsleepBody' : 'alertFeedBody', { d: dur(a.due - a.since) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
   return [t('napAlertTitle', { n }), t('napAlertBody', { b: clock(a.to) }) + (a.source === 'pattern' ? t('alertByPattern') : '')];
 }
 let alertTimers = [];
@@ -368,7 +368,12 @@ const CLOCK_ICON = { feed: 'bottle', nap: 'moonDay', bed: 'moon', wake: 'moonDay
 function renderDayClock(now) {
   const night = nightOf(settings), pat = withBedPlan(pattern(events, now, night), now), preds = upcoming(events, now, night, pat);
   const hasPlan = !!dayPlan({ events, now, night, pat, ageDays: ageDays() });
-  const key = [hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin, !!openWaking(running('sleep'))].join('|');
+  // asleep: say whether to wake her instead of a bare "feed: due now"
+  const sleeping = running('sleep');
+  const lastFeed = events.filter((e) => e.type === 'nursing' || e.type === 'bottle').reduce((m, e) => Math.max(m, e.start), 0) || null;
+  const advice = sleeping && !(wakingsOn() && openWaking(sleeping))
+    ? sleepAdvice({ now, napDue: napTimer()?.due, lastFeedAt: lastFeed, feedLate: preds.some((p) => p.kind === 'feed' && p.late), ageDays: ageDays() }) : null;
+  const key = [advice, getLang(), hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin, !!openWaking(running('sleep'))].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
   $('#dayclock-svg').innerHTML = sky.svg;
@@ -377,7 +382,7 @@ function renderDayClock(now) {
   const aw = wakingsOn() ? openWaking(run) : null; // awake in the middle of the night
   const state = aw ? `${t('awakeNightFor')} ${dur(now - aw.start)}` : run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
   const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
-  const nxt = preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
+  const nxt = advice ? `<span class="sc-next sc-advice${advice === 'feedOnWake' ? '' : ' late'}"><b>${esc(t('sa_' + advice))}</b></span>` : preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
   $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
   $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }

@@ -188,6 +188,8 @@ export default {
     dnGroup: '🛌 {l} · ⏰ {w}',
     dnNote: 'Cada linha é um dia e a noite que veio depois, com os dados do bebê. Aparecem juntos só para olhar, não quer dizer que um cause o outro.',
     napGentle: 'Podem acordar com calma',
+    sa_wakeNap: 'Já podem acordá-la', sa_wakeNapFeed: 'Já podem acordá-la e oferecer mamada', sa_wakeFeed: '4 h sem mamar: podem acordá-la', sa_feedOnWake: 'Mamada: quando ela acordar', alertFeedAsleepBody: '{d} desde a última mamada. Está dormindo: pode mamar ao acordar.',
+    sa_wakeNap_m: 'Já podem acordá-lo', sa_wakeNapFeed_m: 'Já podem acordá-lo e oferecer mamada', sa_wakeFeed_m: '4 h sem mamar: podem acordá-lo', sa_feedOnWake_m: 'Mamada: quando ele acordar',
     secBabies: "Bebês",
     babyAddBtn: "+ Adicionar bebê",
     babyActive: "Ativo",
