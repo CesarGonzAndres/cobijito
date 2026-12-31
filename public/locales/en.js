@@ -191,6 +191,8 @@ screen: 'Screen time', screenSetting: 'Track screen time', screenHelp: 'To log b
     dnGroup: '🛌 {l} · ⏰ {w}',
     dnNote: 'Each row is one day and the night that followed, from the baby\'s own log. They are shown together to look at, not to say one causes the other.',
     napGentle: 'You can wake gently',
+    sa_wakeNap: 'You can wake her now', sa_wakeNapFeed: 'You can wake her and offer a feed', sa_wakeFeed: '4 h without a feed: you can wake her', sa_feedOnWake: 'Feed: when she wakes', alertFeedAsleepBody: '{d} since the last feed. She is asleep: she can eat when she wakes.',
+    sa_wakeNap_m: 'You can wake him now', sa_wakeNapFeed_m: 'You can wake him and offer a feed', sa_wakeFeed_m: '4 h without a feed: you can wake him', sa_feedOnWake_m: 'Feed: when he wakes', alertFeedAsleepBody_m: '{d} since the last feed. He is asleep: he can eat when he wakes.',
     secBabies: "Babies",
     babyAddBtn: "+ Add baby",
     babyActive: "Active",

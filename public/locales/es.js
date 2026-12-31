@@ -190,6 +190,8 @@ screen: 'Pantalla', screenSetting: 'Registrar tiempo de pantalla', screenHelp: '
     dnGroup: '🛌 {l} · ⏰ {w}',
     dnNote: 'Cada fila es un día y la noche que le siguió, con sus propios datos. Se muestran juntos para mirarlos, no significa que uno cause el otro.',
     napGentle: 'Pueden despertar con calma',
+    sa_wakeNap: 'Ya pueden despertarla', sa_wakeNapFeed: 'Ya pueden despertarla y ofrecer comida', sa_wakeFeed: '4 h sin comer: pueden despertarla', sa_feedOnWake: 'Comida: cuando despierte', alertFeedAsleepBody: 'Van {d} desde la última comida. Está durmiendo: puede comer al despertar.',
+    sa_wakeNap_m: 'Ya pueden despertarlo', sa_wakeNapFeed_m: 'Ya pueden despertarlo y ofrecer comida', sa_wakeFeed_m: '4 h sin comer: pueden despertarlo',
     secBabies: "Bebés",
     babyAddBtn: "+ Agregar bebé",
     babyActive: "Activo",
