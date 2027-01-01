@@ -70,7 +70,9 @@ service cloud.firestore {
       allow update: if isParent(fid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inviteCode', 'inviteExpiresAt', 'careCode', 'careExpiresAt'])
         && str(request.resource.data, 'inviteCode', 12) && str(request.resource.data, 'careCode', 12);
-      allow delete: if isMember(fid) && resource.data.ownerUid == request.auth.uid;
+      // The owner, or the other parent once the owner has left (otherwise nobody could ever remove the emptied family).
+      allow delete: if isMember(fid) && (resource.data.ownerUid == request.auth.uid
+        || (isParent(fid) && !exists(/databases/$(database)/documents/families/$(fid)/members/$(resource.data.ownerUid))));
 
       // Exactly two seats per family: 'papa' and 'mama'. A seat is a create-only document, so it can never be taken twice,
       // and it can only be created together with the member document that claims it (no squatting someone else's family).

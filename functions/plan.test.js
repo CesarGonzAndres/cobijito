@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planFromEvent, kindOf } from './plan.js';
+import { planFromEvent, kindOf, transferFromEvent } from './plan.js';
 
 const base = { app_user_id: 'fam1', event_timestamp_ms: 1000, expiration_at_ms: 5000 };
 test('first purchase of an annual product sets annual until the expiration', () => {
@@ -36,4 +36,11 @@ test('a trial start records that the free trial was used; a plain renewal does n
   assert.equal(planFromEvent({ ...base, type: 'INITIAL_PURCHASE', period_type: 'TRIAL', product_id: 'cobijito_monthly_499' }).patch.trialUsedAt, 1000);
   assert.equal(planFromEvent({ ...base, type: 'RENEWAL', period_type: 'NORMAL', product_id: 'cobijito_monthly_499' }).patch.trialUsedAt, undefined);
   assert.equal(planFromEvent({ ...base, type: 'INITIAL_PURCHASE', period_type: 'NORMAL', product_id: 'cobijito_monthly_499' }).patch.trialUsedAt, undefined);
+});
+test('a billing issue with a grace period keeps access until the grace ends', () => {
+  assert.equal(planFromEvent({ ...base, type: 'BILLING_ISSUE', product_id: 'x', grace_period_expiration_at_ms: 9000 }).patch.planEndsAt, 9000);
+});
+test('a transfer names the old and new family, ignoring anonymous ids', () => {
+  assert.deepEqual(transferFromEvent({ type: 'TRANSFER', event_timestamp_ms: 7, transferred_from: ['$RCAnonymousID:a', 'old'], transferred_to: ['new'] }), { from: ['old'], to: 'new', at: 7 });
+  assert.equal(transferFromEvent({ type: 'TRANSFER', transferred_from: ['$RCAnonymousID:a'], transferred_to: ['new'] }), null);
 });
