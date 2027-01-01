@@ -22,7 +22,7 @@ if (location.search.includes('wakings=')) localStorage.setItem('wakings', locati
 const wakingsOn = () => appConfig.nightWakings || localStorage.getItem('wakings') === '1';
 const CALMS = ['pacifier', 'settled', 'fed'];
 // There is no pacifier emoji (the bottle one reads as food), so it is drawn.
-const PACIFIER = '<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="28" r="8" fill="none" stroke="#b9a6ff" stroke-width="3.4"/><path d="M3.5 14.5C3.5 9 9 7 14.5 8.4c3.2.8 7.8.8 11 0C31 7 36.5 9 36.5 14.5c0 5.2-5.5 8.5-16.5 8.5S3.5 19.7 3.5 14.5z" fill="#ffb3c7" stroke="#e8809f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="15.2" r="4.8" fill="#ffd98a" stroke="#e0a93a" stroke-width="1.6"/><ellipse cx="9.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/><ellipse cx="30.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/></svg>';
+const PACIFIER = '<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="28" r="8" fill="none" stroke="#8fc4c9" stroke-width="3.4"/><path d="M3.5 14.5C3.5 9 9 7 14.5 8.4c3.2.8 7.8.8 11 0C31 7 36.5 9 36.5 14.5c0 5.2-5.5 8.5-16.5 8.5S3.5 19.7 3.5 14.5z" fill="#ffb3c7" stroke="#e8809f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="15.2" r="4.8" fill="#ffd98a" stroke="#e0a93a" stroke-width="1.6"/><ellipse cx="9.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/><ellipse cx="30.5" cy="14.5" rx="2.2" ry="1.8" fill="#e8809f"/></svg>';
 const CALM_ICON = { pacifier: PACIFIER, settled: '💤', fed: '🤱' };
 import { BANDS, SOURCES, bandFor, sleepRef, wakeRange as refWake, feedRef, bandStart } from './refs.js';
 import * as R from './rewards.js';
@@ -360,7 +360,7 @@ function renderHome() {
   renderRecent();
   const dim = settings.dimNight !== false && isNightNow(settings);
   document.body.classList.toggle('night', dim);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dim ? '#090b14' : '#0e1013');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dim ? '#061b1f' : '#0c2f34');
 }
 
 // Home sky: sun or moon crossing the sky + rows with the next probable feed / nap / bedtime, from her own pattern.
@@ -690,7 +690,7 @@ function learnedCard() {
 function rhythmCard() {
   const today = startOfToday();
   const axis = `<div class="tl-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
-  const legend = `<p class="legend"><span><i style="background:#7a5cf0"></i>${t('sleep')}</span><span><i style="background:var(--gold);border-radius:50%"></i>${t('food')}</span><span><i style="background:#9aa3c7;border-radius:50%"></i>${t('diaper')}</span></p>`;
+  const legend = `<p class="legend"><span><i style="background:var(--sleep)"></i>${t('sleep')}</span><span><i style="background:var(--food);border-radius:50%"></i>${t('food')}</span><span><i style="background:var(--diaper);border-radius:50%"></i>${t('diaper')}</span></p>`;
   if (period === 'month') return '';
   if (period === 'day') return `<section class="card"><h3>🕒 ${t('rhythmTitle')}</h3>${dayStrip(today)}${axis}${legend}</section>`;
   const rows = [];
@@ -704,7 +704,7 @@ function nightBars(series) {
   const max = Math.max(1, ...series.map((s) => s.sleep));
   const long = series.length > 7;
   return `<div class="${barsCls(series)}">${series.map((s, i) => `<div class="bar"><b>${s.sleep && !long ? num(s.sleep / HOUR) + 'h' : ''}</b><i class="day" style="height:${Math.round((s.day / max) * 62)}%"></i><i class="night" style="height:${Math.round((s.night / max) * 62)}%"></i><small>${barLabel(series, s, i)}</small></div>`).join('')}</div>`
-    + `<p class="legend"><span><i style="background:#3b3399"></i>${t('nightLabel')}</span><span><i style="background:#7a5cf0"></i>${t('dayLabel2')}</span></p>`;
+    + `<p class="legend"><span><i style="background:var(--sleep-deep)"></i>${t('nightLabel')}</span><span><i style="background:var(--sleep)"></i>${t('dayLabel2')}</span></p>`;
 }
 
 // ---- day by day (week view): table of the last 7 days; tap one or two days to see them side by side ----

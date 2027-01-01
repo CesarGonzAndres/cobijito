@@ -35,6 +35,9 @@ export async function phone(browser, { w = 390, h = 780, lang = 'es-CL', shots }
 
 export function reporter() {
   let fails = 0;
-  const ok = (name, cond, extra = '') => { console.log(cond ? 'ok  ' : 'FAIL', name, cond ? '' : extra); if (!cond) fails++; };
+  const ok = (name, cond, extra = '') => {
+    console.log(cond ? 'ok  ' : 'FAIL', name, cond ? '' : extra);
+    if (!cond) { fails++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name.replace(/[:,%\n]/g, ' ').slice(0, 120)}::${String(extra).replace(/%/g, '%25').replace(/\n/g, ' ').slice(0, 400)}`); } // shows up on the pull request, not only in the log
+  };
   return { ok, done: () => fails };
 }
