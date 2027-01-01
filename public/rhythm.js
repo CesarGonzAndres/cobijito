@@ -52,12 +52,14 @@ export function upcoming(events, now, night, pat) {
 // Newborns (first month) with 4 h or more since the last feed: waking to feed is reasonable (Mayo Clinic, until birth weight
 // is regained; the app does not know weight, so it stays a "you can"). Older: feeding can wait until she wakes.
 // A nap past its suggested length (nap timer) can be ended gently; a night sleep has no nap timer.
+// During the night sleep (older than a month) a feed countdown reads as "wake her then", so it says there is no need to.
 export const NEWBORN_DAYS = 30;
 export const NEWBORN_FEED_GAP = 4 * HOUR;
-export function sleepAdvice({ now, napDue = null, lastFeedAt = null, feedLate = false, ageDays = null }) {
+export function sleepAdvice({ now, napDue = null, lastFeedAt = null, feedLate = false, ageDays = null, atNight = false }) {
   const napOver = napDue != null && now >= napDue;
   const newborn = ageDays != null && ageDays <= NEWBORN_DAYS && lastFeedAt != null && now - lastFeedAt >= NEWBORN_FEED_GAP;
   if (napOver) return feedLate || newborn ? 'wakeNapFeed' : 'wakeNap';
   if (newborn) return 'wakeFeed';
+  if (atNight && ageDays != null && ageDays > NEWBORN_DAYS) return 'night';
   return feedLate ? 'feedOnWake' : null;
 }

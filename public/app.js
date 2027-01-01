@@ -372,7 +372,9 @@ function renderDayClock(now) {
   const sleeping = running('sleep');
   const lastFeed = events.filter((e) => e.type === 'nursing' || e.type === 'bottle').reduce((m, e) => Math.max(m, e.start), 0) || null;
   const advice = sleeping && !(wakingsOn() && openWaking(sleeping))
-    ? sleepAdvice({ now, napDue: napTimer()?.due, lastFeedAt: lastFeed, feedLate: preds.some((p) => p.kind === 'feed' && p.late), ageDays: ageDays() }) : null;
+    ? sleepAdvice({ now, napDue: napTimer()?.due, lastFeedAt: lastFeed, feedLate: preds.some((p) => p.kind === 'feed' && p.late), ageDays: ageDays(),
+      // only while it is still night, and not when a bedtime plan says it is time to get up
+      atNight: isNightSleep(sleeping, night, now) && isNightNow(settings) && !preds.some((p) => p.kind === 'wake' && p.late) }) : null;
   const key = [advice, getLang(), hasPlan, Math.floor(now / 30000), events.length, preds.map((p) => p.kind + p.at).join(), night.from, night.to, pat.bedMin, pat.planned, pat.planWakeMin, !!openWaking(running('sleep'))].join('|');
   const box = $('#dayclock'); if (box.dataset.k === key) return; box.dataset.k = key;
   const sky = skySvg({ events, now, night, preds, icon });
@@ -382,7 +384,7 @@ function renderDayClock(now) {
   const aw = wakingsOn() ? openWaking(run) : null; // awake in the middle of the night
   const state = aw ? `${t('awakeNightFor')} ${dur(now - aw.start)}` : run ? `${t('asleepFor')} ${dur(now - run.start)}` : last ? `${t('awakeFor')} ${dur(now - last.end)}` : '';
   const r5 = (ms) => Math.round(ms / 300000) * 300000; // predictions are estimates: shown rounded to 5 minutes with a ~
-  const nxt = advice ? `<span class="sc-next sc-advice${advice === 'feedOnWake' ? '' : ' late'}"><b>${esc(t('sa_' + advice))}</b></span>` : preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
+  const nxt = advice ? `<span class="sc-next sc-advice${advice === 'feedOnWake' || advice === 'night' ? '' : ' late'}"><b>${esc(t('sa_' + advice))}</b></span>` : preds.slice(0, 1).map((p) => `<span class="sc-next k-${p.kind}${p.late ? ' late' : ''}"><b>${esc(t('dc_' + p.kind))}</b> ${esc(p.late ? t('dcNow') : t('dcIn', { d: '~' + dur(Math.max(r5(p.at - now), 300000)) }))}${p.late ? '' : ` · ~${clock(r5(p.at))}`}</span>`).join('');
   $('#sky-center').innerHTML = state || nxt ? `${state ? `<b class="sc-state">${esc(state)}</b>` : ''}${nxt}` : '';
   $('#dayclock-next').innerHTML = preds.length || hasPlan ? '' : `<span class="muted small">${esc(t('dcLearning'))}</span>`;
 }
