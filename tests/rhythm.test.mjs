@@ -37,6 +37,10 @@ assert.equal(sleepAdvice({ now, lastFeedAt: at(17), ageDays: 20 }), 'wakeFeed');
 assert.equal(sleepAdvice({ now, lastFeedAt: at(18), ageDays: 20 }), null);
 assert.equal(sleepAdvice({ now, lastFeedAt: at(12), ageDays: 31 }), null);
 assert.equal(sleepAdvice({ now, lastFeedAt: at(12), ageDays: null }), null);
+assert.equal(sleepAdvice({ now, atNight: true, ageDays: 90 }), 'night');
+assert.equal(sleepAdvice({ now, atNight: true, feedLate: true, ageDays: 90 }), 'night');
+assert.equal(sleepAdvice({ now, atNight: true, ageDays: 20 }), null);
+assert.equal(sleepAdvice({ now, atNight: true, lastFeedAt: at(16), ageDays: 20 }), 'wakeFeed');
 console.log('ok: rhythm');
 // Sky phase: day between night.to and night.from, night across midnight.
 import { phase } from '../public/dayclock.js';
