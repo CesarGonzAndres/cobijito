@@ -51,6 +51,15 @@ await chk('C cannot read legacy events', assertFails(getDoc(doc(C,'events/x'))))
 const L = env.authenticatedContext('l', { email: 'cesargonzandres@gmail.com', email_verified: true }).firestore();
 await chk('legacy account reads legacy', assertSucceeds(getDoc(doc(L,'events/x'))));
 await chk('owner deletes family', assertSucceeds(deleteDoc(doc(A,'families/f1'))));
+// ---- the owner left first: the other parent can still remove the emptied family ----
+await env.withSecurityRulesDisabled(async (ctx) => {
+  const d = ctx.firestore();
+  await setDoc(doc(d,'families/left'), { ownerUid: 'a', plan: 'free' }); await setDoc(doc(d,'families/left/members/b'), { role: 'mama' });
+  await setDoc(doc(d,'families/stay'), { ownerUid: 'a', plan: 'free' }); await setDoc(doc(d,'families/stay/members/a'), { role: 'papa' }); await setDoc(doc(d,'families/stay/members/b'), { role: 'mama' });
+});
+await chk('partner cannot delete the family while the owner is in it', assertFails(deleteDoc(doc(B,'families/stay'))));
+await chk('stranger cannot delete an owner-less family', assertFails(deleteDoc(doc(C,'families/left'))));
+await chk('partner deletes the family once the owner left', assertSucceeds(deleteDoc(doc(B,'families/left'))));
 // ---- plan enforcement ----
 await env.withSecurityRulesDisabled(async (ctx) => {
   const d = ctx.firestore();
