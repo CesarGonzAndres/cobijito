@@ -20,7 +20,7 @@
     "@capacitor/ios": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.2",
-    "@revenuecat/purchases-capacitor": "^15.4.0",
+    "@revenuecat/purchases-capacitor": "^15.5.0",
     "firebase": "^13.4.0"
   },
   "devDependencies": {
