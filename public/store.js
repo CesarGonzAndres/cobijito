@@ -6,6 +6,7 @@
 import { firebaseConfig } from './firebase-config.js';
 import { appConfig } from './app-config.js';
 import { parseInviteCode } from './invite-link.js';
+import { t } from './i18n.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 export const RECENT_DAYS = 14;
@@ -113,11 +114,28 @@ async function firebaseStore() {
   const healthCol = () => F.collection(db, 'families', fid, 'babies', bid, 'health');
   const babiesCol = () => F.collection(db, 'families', fid, 'babies');
   const pickBaby = (list) => { const saved = localStorage.getItem('bid:' + fid); bid = list.find((b) => b.id === saved)?.id || list[0].id; };
-  const memberData = (extra = {}) => ({ email: me().email, name: (me().displayName || me().email).split(' ')[0], joinedAt: Date.now(), ...extra });
+  const memberData = (extra = {}) => ({ email: me().email, name: (me().displayName || me().email.split('@')[0]).split(' ')[0], joinedAt: Date.now(), ...extra });
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
   const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
   const batched = async (refs, fn) => { // Firestore batches hold up to 500 writes
     for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(db); refs.slice(i, i + 400).forEach((r) => fn(b, r)); await b.commit(); }
+  };
+
+  // Confirm the signed-in person again, with whatever they used to sign in (the store apps cannot open Google popups).
+  const reauth = async (u) => {
+    const ids = u.providerData.map((p) => p.providerId), native = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.FirebaseAuthentication;
+    if (ids.includes('password')) {
+      const pw = window.prompt(t('reauthPass'));
+      if (!pw) throw Object.assign(new Error('reauth-cancelled'), { code: 'auth/user-cancelled' });
+      await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, pw));
+    } else if (native) {
+      const apple = ids.includes('apple.com');
+      const r = apple ? await native.signInWithApple() : await native.signInWithGoogle();
+      await A.reauthenticateWithCredential(u, apple
+        ? new A.OAuthProvider('apple.com').credential({ idToken: r.credential?.idToken, rawNonce: r.credential?.nonce })
+        : A.GoogleAuthProvider.credential(r.credential?.idToken));
+    } else await A.reauthenticateWithPopup(u, new A.GoogleAuthProvider());
+    await u.getIdToken(true);
   };
 
   const store = {
@@ -128,7 +146,7 @@ async function firebaseStore() {
         if (!u) fid = null;
         // Password accounts must prove they own the email (stops someone registering a password on another person's address first).
         const verified = !!u && (u.emailVerified || u.providerData.some((p) => p.providerId !== 'password'));
-        store.user = u ? { email: u.email, name: (u.displayName || u.email).split(' ')[0], verified } : null;
+        store.user = u ? { email: u.email, name: (u.displayName || u.email.split('@')[0]).split(' ')[0], verified } : null;
         cb(store.user);
       });
     },
@@ -323,7 +341,9 @@ async function firebaseStore() {
         const f = await F.getDoc(fam());
         if (f.data()?.inviteCode) await F.deleteDoc(F.doc(db, 'invites', f.data().inviteCode));
         if (f.data()?.careCode) await F.deleteDoc(F.doc(db, 'invites', f.data().careCode));
-        await F.deleteDoc(fam()); // the family doc goes before our membership, which the rule depends on
+        // The family doc goes before our membership, which the rule depends on. Only its owner may delete it: if the owner left
+        // first, the (now empty) doc stays and the rest of the leave / account deletion must still finish.
+        try { await F.deleteDoc(fam()); } catch (e) { if (e.code !== 'permission-denied') throw e; }
       }
       const mine = ms.find((m) => m.uid === uid);
       await F.deleteDoc(fam('members', uid));
@@ -342,14 +362,13 @@ async function firebaseStore() {
         }
         fid = null; await A.signOut(auth).catch(() => {}); return;
       }
-      if (fid) await store.leaveFamily();
+      // Firebase only removes a sign-in that is recent. Confirm who it is BEFORE deleting any data, so a refused or cancelled
+      // confirmation never leaves an account whose records are already gone.
       const u = me();
-      try { await A.deleteUser(u); }
-      catch (e) {
-        if (e.code !== 'auth/requires-recent-login') throw e;
-        await A.reauthenticateWithPopup(u, new A.GoogleAuthProvider());
-        await A.deleteUser(u);
-      }
+      const signedAt = Date.parse((await u.getIdTokenResult()).authTime);
+      if (Date.now() - signedAt > 4 * 60000) await reauth(u);
+      if (fid) await store.leaveFamily();
+      await A.deleteUser(u);
     },
 
     // ----- one-time import of the v1 data (only the original two accounts can read it) -----
@@ -404,8 +423,9 @@ async function firebaseStore() {
     setBaby(id) { bid = id; localStorage.setItem('bid:' + fid, id); },
     async addBaby(name, extra = {}) {
       const r = F.doc(babiesCol());
-      await F.setDoc(r, { name, createdAt: Date.now() });
-      await F.setDoc(fam('babies', r.id, 'meta', 'settings'), { babyName: name, ...extra });
+      // like events: saved on the phone at once and synced later, so adding a child without signal does not hang
+      fire(F.setDoc(r, { name, createdAt: Date.now() }));
+      fire(F.setDoc(fam('babies', r.id, 'meta', 'settings'), { babyName: name, ...extra }));
       return r.id;
     },
     async babyInfo(id) { return (await F.getDoc(fam('babies', id, 'meta', 'settings'))).data() || {}; },
