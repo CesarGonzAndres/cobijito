@@ -1,4 +1,4 @@
-import './monitor.js';
+import { report } from './monitor.js';
 import { t, setLang, setSex, getLang, applyStatic } from './i18n.js';
 import { createStore, isLocal } from './store.js';
 import { appConfig } from './app-config.js';
@@ -913,7 +913,7 @@ const updU = async (e, patch) => {
   await store.update(e.id, patch); older = older.map((x) => (x.id === e.id ? { ...x, ...patch } : x)); return () => store.update(e.id, before);
 };
 const delU = async (e) => { const { id, ...rest } = e; await store.remove(id); older = older.filter((x) => x.id !== id); return () => store.add(rest); };
-window.addEventListener('store-error', (ev) => toast(ev.detail?.code === 'permission-denied' ? t('notAllowed') : (ev.detail?.message || 'Error')));
+window.addEventListener('store-error', (ev) => (report(ev.detail, 'save'), toast(ev.detail?.code === 'permission-denied' ? t('notAllowed') : (ev.detail?.message || 'Error'))));
 
 // ---------- tile actions ----------
 function onSleep() {
@@ -1556,7 +1556,8 @@ $('#btn-import').onclick = async () => { await store.importLegacy(); localStorag
 $('#btn-leave').onclick = async () => { if (confirm(t('famLeaveAsk'))) { await store.leaveFamily(); location.reload(); } };
 $('#btn-delete-account').onclick = $('#btn-gate-delete').onclick = async () => {
   if (!confirm(t('deleteAsk'))) return;
-  try { await store.deleteAccount(); location.reload(); } catch (e) { console.error(e); toast(friendly(e, t)); }
+  try { await store.deleteAccount(); location.reload(); }
+  catch (e) { console.error(e); const msg = friendly(e, t); if (msg) { report(e, 'delete-account'); toast(msg); } } // empty = the person cancelled
 };
 
 // ---------- plan, lock and paywall ----------
@@ -1583,7 +1584,7 @@ async function fillPaywall(box, onDone, head) {
     <button class="primary pay-cta hidden" id="pay-cta"></button><p class="muted center small hidden" id="pay-sum"></p>
     <p class="muted center small hidden" id="pay-renew"></p>
     <div class="pay-secondary"><button class="linklike" id="pay-restore">${t('payRestore')}</button> · <a href="${manage}" target="_blank" rel="noopener">${t('payManage')}</a></div>${legal}`;
-  box.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); onDone?.(); } catch (e) { toast(t('payFail')); } };
+  box.querySelector('#pay-restore').onclick = async () => { try { await purchases.restore(); toast(t('payThanks')); onDone?.(); } catch (e) { report(e, 'restore'); toast(t('payFail')); } };
   let pk = [], used = false;
   try { await purchases.setup(store.familyId()); pk = await purchases.packages(); } catch (e) { console.error(e); }
   try { used = await store.trialUsed(); } catch { used = false; }
@@ -1608,7 +1609,7 @@ async function fillPaywall(box, onDone, head) {
   draw();
   cta.onclick = async () => {
     cta.disabled = true;
-    try { if (await purchases.buy(pk[sel])) { toast(t('payThanks')); onDone?.(); } } catch (e) { console.error(e); toast(t('payFail')); }
+    try { if (await purchases.buy(pk[sel])) { toast(t('payThanks')); onDone?.(); } } catch (e) { console.error(e); report(e, 'purchase'); toast(t('payFail')); }
     cta.disabled = false;
   };
 }

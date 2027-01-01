@@ -7,6 +7,11 @@ const keep = (m, src) => {
 };
 window.addEventListener('error', (e) => keep(e.message, 'error'));
 window.addEventListener('unhandledrejection', (e) => keep(e.reason?.message || e.reason, 'promise'));
+// Errors the app catches itself (a save the server refused, a failed purchase or deletion) never reach the global handlers.
+export function report(e, src) {
+  keep(e?.code || e?.message || e, src);
+  try { window.Sentry?.captureException(e, { tags: { src } }); } catch {}
+}
 if (appConfig.sentryLoaderKey) {
   window.sentryOnLoad = () => window.Sentry.init({
     sendDefaultPii: false, tracesSampleRate: 0, release: String(appConfig.appBuild),
